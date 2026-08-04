@@ -38,3 +38,9 @@ restored_*
 rebuilt_*
 patched_*
 extracted_*
+
+# Environment variables
+.env
+.env.*
+server/.env
+
