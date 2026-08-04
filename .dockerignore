@@ -1,0 +1,9 @@
+node_modules
+server/node_modules
+.git
+.agents
+.vscode
+chrome-profile
+dist
+*.log
+.gemini
