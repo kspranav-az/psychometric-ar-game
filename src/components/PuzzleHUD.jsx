@@ -66,41 +66,41 @@ const PATTERNS = [
   },
   {
     id: 4,
-    title: "Ascending Alphabet Progression",
-    description: "Follow the alphabetical steps and shape transitions.",
-    explanation: "Letters step forward by 3 (A ➔ D ➔ G ➔ J ➔ M) with a yellow cone shape.",
+    title: "Ascending Numeric Progression",
+    description: "Follow the numerical steps and shape transitions.",
+    explanation: "Sequence steps forward by 3 (1 ➔ 4 ➔ 7 ➔ 10 ➔ 13) with a yellow cone shape.",
     sequence: [
-      { shape: "cone", color: "#eab308", label: "A", heightOffset: -0.3 },
-      { shape: "torus", color: "#ec4899", label: "D", heightOffset: 0.0 },
-      { shape: "sphere", color: "#06b6d4", label: "G", heightOffset: 0.3 },
-      { shape: "cylinder", color: "#22c55e", label: "J", heightOffset: 0.6 },
+      { shape: "cone", color: "#eab308", label: "1", heightOffset: -0.3 },
+      { shape: "torus", color: "#ec4899", label: "4", heightOffset: 0.0 },
+      { shape: "sphere", color: "#06b6d4", label: "7", heightOffset: 0.3 },
+      { shape: "cylinder", color: "#22c55e", label: "10", heightOffset: 0.6 },
       { shape: "question", color: "#ffe600", label: "?", heightOffset: 0.9 }
     ],
     options: [
-      { id: "A", shape: "cone", color: "#eab308", label: "M", desc: "Yellow Cone (M)" },
-      { id: "B", shape: "cone", color: "#22c55e", label: "L", desc: "Green Cone (L)" },
-      { id: "C", shape: "sphere", color: "#ec4899", label: "M", desc: "Pink Sphere (M)" },
-      { id: "D", shape: "torus", color: "#eab308", label: "K", desc: "Yellow Torus (K)" }
+      { id: "A", shape: "cone", color: "#eab308", label: "13", desc: "Yellow Cone (13)" },
+      { id: "B", shape: "cone", color: "#22c55e", label: "12", desc: "Green Cone (12)" },
+      { id: "C", shape: "sphere", color: "#ec4899", label: "13", desc: "Pink Sphere (13)" },
+      { id: "D", shape: "torus", color: "#eab308", label: "11", desc: "Yellow Torus (11)" }
     ],
     correctOption: "A"
   },
   {
     id: 5,
-    title: "Binary Scale Shift",
-    description: "Observe the pattern of doubling sizes, alternating shapes, and letters.",
-    explanation: "Letters step backward by 2 (X ➔ V ➔ T ➔ R ➔ P) with a blue sphere shape.",
+    title: "Descending Binary Scale Shift",
+    description: "Observe the pattern of doubling sizes, alternating shapes, and numbers.",
+    explanation: "Sequence steps backward by 2 (24 ➔ 22 ➔ 20 ➔ 18 ➔ 16) with a blue sphere shape.",
     sequence: [
-      { shape: "sphere", color: "#3b82f6", label: "X", scale: "0.15 0.15 0.15" },
-      { shape: "box", color: "#a855f7", label: "V", scale: "0.25 0.25 0.25" },
-      { shape: "sphere", color: "#3b82f6", label: "T", scale: "0.4 0.4 0.4" },
-      { shape: "box", color: "#a855f7", label: "R", scale: "0.6 0.6 0.6" },
+      { shape: "sphere", color: "#3b82f6", label: "24", scale: "0.15 0.15 0.15" },
+      { shape: "box", color: "#a855f7", label: "22", scale: "0.25 0.25 0.25" },
+      { shape: "sphere", color: "#3b82f6", label: "20", scale: "0.4 0.4 0.4" },
+      { shape: "box", color: "#a855f7", label: "18", scale: "0.6 0.6 0.6" },
       { shape: "question", color: "#39ff14", label: "?" }
     ],
     options: [
-      { id: "A", shape: "sphere", color: "#3b82f6", label: "P", desc: "XXL Blue Sphere (P)" },
-      { id: "B", shape: "box", color: "#3b82f6", label: "P", desc: "XXL Blue Box (P)" },
-      { id: "C", shape: "sphere", color: "#a855f7", label: "Q", desc: "XXL Purple Sphere (Q)" },
-      { id: "D", shape: "sphere", color: "#ef4444", label: "O", desc: "XXL Red Sphere (O)" }
+      { id: "A", shape: "sphere", color: "#3b82f6", label: "16", desc: "Blue Sphere (16)" },
+      { id: "B", shape: "box", color: "#3b82f6", label: "16", desc: "Blue Box (16)" },
+      { id: "C", shape: "sphere", color: "#a855f7", label: "17", desc: "Purple Sphere (17)" },
+      { id: "D", shape: "sphere", color: "#ef4444", label: "15", desc: "Red Sphere (15)" }
     ],
     correctOption: "A"
   }
@@ -362,8 +362,8 @@ function WalkthroughDemo({ activePuzzle }) {
 
         const npcs = [
           { name: 'Dr. Evelyn', x: width / 2 - 28, y: height / 2 - 20, color: '#00f2fe' },
-          { name: 'Marcus', x: width / 2 + 25, y: height / 2 - 10, color: '#ffe600' },
-          { name: 'Leo', x: width / 2 - 8, y: height / 2 + 28, color: '#ff2a5f' }
+          { name: 'Marcus', x: width / 2 + 25, y: height / 2 - 10, color: '#00f2fe' },
+          { name: 'Leo', x: width / 2 - 8, y: height / 2 + 28, color: '#00f2fe' }
         ];
 
         npcs.forEach((npc, idx) => {
@@ -606,6 +606,49 @@ function WalkthroughDemo({ activePuzzle }) {
 }
 
 
+const renderOptionShapeIcon = (shape, color) => {
+  const style = { width: '100%', height: '100%', display: 'block' };
+  if (shape === 'sphere') {
+    return (
+      <svg viewBox="0 0 64 64" style={style}>
+        <circle cx="32" cy="32" r="26" fill="none" stroke={color} strokeWidth="3.2" />
+      </svg>
+    );
+  }
+  if (shape === 'cone') {
+    return (
+      <svg viewBox="0 0 64 64" style={style}>
+        <polygon points="32,6 58,56 6,56" fill="none" stroke={color} strokeWidth="3.5" />
+      </svg>
+    );
+  }
+  if (shape === 'cylinder') {
+    return (
+      <svg viewBox="0 0 64 64" style={style}>
+        <path d="M16,14 C16,8 48,8 48,14 L48,50 C48,56 16,56 16,50 Z" fill="none" stroke={color} strokeWidth="3.5"/>
+        <ellipse cx="32" cy="14" rx="16" ry="6" fill="none" stroke={color} strokeWidth="1.5" opacity="0.6"/>
+      </svg>
+    );
+  }
+  if (shape === 'box') {
+    return (
+      <svg viewBox="0 0 64 64" style={style}>
+        <rect x="10" y="10" width="44" height="44" rx="4" fill="none" stroke={color} strokeWidth="3.5" />
+      </svg>
+    );
+  }
+  if (shape === 'torus') {
+    return (
+      <svg viewBox="0 0 64 64" style={style}>
+        <circle cx="32" cy="32" r="22" fill="none" stroke={color} strokeWidth="11" />
+        <circle cx="32" cy="32" r="22" fill="none" stroke={color} strokeOpacity="0.3" strokeWidth="3" />
+      </svg>
+    );
+  }
+  return null;
+};
+
+
 export default function PuzzleHUD({
   activePuzzle,
   onPuzzleComplete,
@@ -625,9 +668,9 @@ export default function PuzzleHUD({
   const [hoveredConstructor, setHoveredConstructor] = useState(null);
 
   const [logLines, setLogLines] = useState([
-    "System initialized.",
-    "Neural link established.",
-    "System ready."
+    "Calibrating cognitive logic engine...",
+    "Ready for candidate response pattern capture...",
+    "Telemetry logging active."
   ]);
 
   const getLevelMeta = () => {
@@ -645,41 +688,41 @@ export default function PuzzleHUD({
     let newLog = "";
     if (activePuzzle === 1) {
       if (puzzleState.p1Ball?.active) {
-        newLog = "Physics simulation engine active.";
+        newLog = "Physics simulation engine active. Evaluating trial trajectory...";
       } else if (puzzleState.p1Ball?.status === 'success') {
-        newLog = "Success: Ball trajectory aligned.";
+        newLog = "Objective aligned. Analyzing planning efficiency and logic path.";
       } else if (puzzleState.p1Ball?.status === 'failed') {
-        newLog = "Warning: Trajectory match failed. Retrying.";
+        newLog = "Trajectory deviation detected. Measuring adjustment latency...";
       } else if ((puzzleState.p1Items || []).length > 0) {
-        newLog = `Sandbox tool placed. Current items: ${puzzleState.p1Items.length}`;
+        newLog = `Spatial planning active: candidate placed sandbox component (${puzzleState.p1Items.length} items total).`;
       }
     } else if (activePuzzle === 2) {
       if (puzzleState.p2Status === 'playing') {
-        newLog = `Logical patterns initialized. Trial ${puzzleState.p2CurrentTrialIndex + 1}/5.`;
+        newLog = `Shape pattern trial initialized. Measuring recognition speed (Trial ${puzzleState.p2CurrentTrialIndex + 1}/5).`;
       } else if (puzzleState.p2Status === 'success') {
-        newLog = "Logical patterns complete. Streaks synced.";
+        newLog = "Shape patterns finalized. Calculating reasoning accuracy index.";
       }
     } else if (activePuzzle === 3) {
       if (puzzleState.p3SelectedNPC) {
-        newLog = `Scanned bio-link: inspecting ${puzzleState.p3SelectedNPC}.`;
+        newLog = `Inspecting crew profile. Logging social evaluation choices...`;
       } else if (puzzleState.p3Status === 'deciding') {
-        newLog = "Prioritization protocol active: select crew target.";
+        newLog = "Prioritization protocol active: analyzing candidate value ranking...";
       }
     } else if (activePuzzle === 4) {
       if (puzzleState.p4State === 'memorizing') {
-        newLog = "Memory grid lookup active. Commencing look window.";
+        newLog = "Memory matrix active. Measuring digit span retention time...";
       } else if (puzzleState.p4State === 'playing') {
-        newLog = `Decryption game ready. Pairs cleared: ${puzzleState.p4PairsMatched}/6.`;
+        newLog = `Holographic pair matched. Tracking recall rate and click efficiency (${puzzleState.p4PairsMatched}/6 cleared).`;
       } else if (puzzleState.p4State === 'success') {
-        newLog = "Memory decryption complete. All pairs aligned.";
+        newLog = "Grid decrypted. Memory retention calibration complete.";
       }
     } else if (activePuzzle === 5) {
       if (puzzleState.p5State === 'shuffling') {
-        newLog = "Cylinder tracking: containment pods swapping.";
+        newLog = "Cylinder tracking: containment pods swapping. Capturing attention tracking accuracy...";
       } else if (puzzleState.p5State === 'guess') {
-        newLog = "Visual tracker: select target cup slot.";
+        newLog = "Selection prompt active. Evaluating tracking focus retention...";
       } else if (puzzleState.p5State === 'success') {
-        newLog = "Sentinel core synced. Target acquired.";
+        newLog = "Sentinel core synced. High attention accuracy logged.";
       }
     }
 
@@ -1652,11 +1695,24 @@ export default function PuzzleHUD({
                 key={opt.id}
                 onClick={() => handleP2HUDAction('submit', opt.id)}
                 className="cyber-button outline-hover-purple"
-                style={{ padding: '12px 6px', display: 'flex', flexDirection: 'column', gap: '6px' }}
+                style={{
+                  padding: '8px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: '4px',
+                  height: '110px',
+                  justifyContent: 'space-between',
+                  border: '1px solid var(--border-color)',
+                  background: 'var(--bg-dark)'
+                }}
                 disabled={!!p2Toast}
               >
-                <strong style={{ fontSize: '1rem', color: '#fafafa' }}>{opt.id}</strong>
-                <span style={{ fontSize: '0.64rem', color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', width: '100%' }}>{opt.desc}</span>
+                <strong style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>{opt.id}</strong>
+                <div style={{ width: '48px', height: '48px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  {renderOptionShapeIcon(opt.shape, opt.color)}
+                </div>
+                <strong style={{ fontSize: '0.85rem', color: '#fafafa', fontFamily: 'monospace' }}>{opt.label}</strong>
               </button>
             ))}
           </div>
@@ -1976,17 +2032,25 @@ export default function PuzzleHUD({
             <span>TIME: <strong style={{ color: '#fafafa', fontFamily: 'monospace' }}>{formatTime(sessionTime)}</strong></span>
           </div>
 
-          <div style={{
-            fontSize: '0.72rem',
-            padding: '3px 8px',
-            borderRadius: '4px',
-            background: 'rgba(168, 85, 247, 0.05)',
-            border: '1px solid rgba(168, 85, 247, 0.15)',
-            color: 'var(--accent-purple)',
-            fontWeight: 600,
-            fontFamily: 'var(--font-title)'
-          }}>
-            MULTIPLIER: x{(1.0 + (puzzleState.p2Streak || 0) * 0.2).toFixed(1)}
+          <div 
+            title="Earned by answering consecutive Shape Patterns correctly. Increases cognitive score on subsequent modules."
+            style={{
+              fontSize: '0.72rem',
+              padding: '3px 8px',
+              borderRadius: '4px',
+              background: 'rgba(168, 85, 247, 0.05)',
+              border: '1px solid rgba(168, 85, 247, 0.15)',
+              color: 'var(--accent-purple)',
+              fontWeight: 600,
+              fontFamily: 'var(--font-title)',
+              cursor: 'help',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '4px'
+            }}
+          >
+            <TrendingUp size={12} />
+            <span>MULTIPLIER: x{(1.0 + (puzzleState.p2Streak || 0) * 0.2).toFixed(1)}</span>
           </div>
         </div>
       </div>
@@ -2021,65 +2085,25 @@ export default function PuzzleHUD({
             </div>
 
             {/* Level Meta metrics */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-              <div style={{ padding: '8px 4px', background: 'var(--bg-dark)', border: '1px solid var(--border-color)', borderRadius: '6px', textAlign: 'center' }}>
-                <span style={{ fontSize: '0.55rem', color: 'var(--text-muted)', display: 'block', textTransform: 'uppercase', marginBottom: '2px' }}>DIFFICULTY</span>
-                <span style={{ fontSize: '0.72rem', color: getLevelMeta().diffColor, fontWeight: 'bold' }}>{getLevelMeta().diff}</span>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '6px' }}>
+              <div style={{ padding: '6px 2px', background: 'var(--bg-dark)', border: '1px solid var(--border-color)', borderRadius: '6px', textAlign: 'center' }}>
+                <span style={{ fontSize: '0.52rem', color: 'var(--text-muted)', display: 'block', textTransform: 'uppercase', marginBottom: '2px' }}>DIFFICULTY</span>
+                <span style={{ fontSize: '0.68rem', color: getLevelMeta().diffColor, fontWeight: 'bold' }}>{getLevelMeta().diff}</span>
               </div>
-              <div style={{ padding: '8px 4px', background: 'var(--bg-dark)', border: '1px solid var(--border-color)', borderRadius: '6px', textAlign: 'center' }}>
-                <span style={{ fontSize: '0.55rem', color: 'var(--text-muted)', display: 'block', textTransform: 'uppercase', marginBottom: '2px' }}>EST. TIME</span>
-                <span style={{ fontSize: '0.72rem', color: 'var(--text-main)', fontWeight: 'bold' }}>{getLevelMeta().time}</span>
+              <div style={{ padding: '6px 2px', background: 'var(--bg-dark)', border: '1px solid var(--border-color)', borderRadius: '6px', textAlign: 'center' }}>
+                <span style={{ fontSize: '0.52rem', color: 'var(--text-muted)', display: 'block', textTransform: 'uppercase', marginBottom: '2px' }}>EST. TIME</span>
+                <span style={{ fontSize: '0.68rem', color: 'var(--text-main)', fontWeight: 'bold' }}>{getLevelMeta().time}</span>
+              </div>
+              <div style={{ padding: '6px 2px', background: 'var(--bg-dark)', border: '1px solid var(--border-color)', borderRadius: '6px', textAlign: 'center' }}>
+                <span style={{ fontSize: '0.52rem', color: 'var(--text-muted)', display: 'block', textTransform: 'uppercase', marginBottom: '2px' }}>LOGIC</span>
+                <span style={{ fontSize: '0.68rem', color: 'var(--accent-cyan)', fontWeight: 'bold', fontFamily: 'monospace' }}>{getLevelMeta().code}</span>
               </div>
             </div>
 
             <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', lineHeight: '1.4', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <div style={{ display: 'flex', gap: '6px', alignItems: 'flex-start' }}>
-                <Shield size={12} style={{ color: 'var(--accent-cyan)', marginTop: '2px', flexShrink: 0 }} />
-                <span style={{ fontSize: '0.7rem' }}><strong>SYSTEM LOGIC:</strong> {getLevelMeta().code}</span>
-              </div>
-              <div style={{ display: 'flex', gap: '6px', alignItems: 'flex-start' }}>
-                <Activity size={12} style={{ color: 'var(--accent-cyan)', marginTop: '2px', flexShrink: 0 }} />
-                <span style={{ fontSize: '0.7rem' }}>{getLevelDescription()}</span>
-              </div>
-            </div>
-
-            {/* Checklist goals */}
-            <div style={{
-              background: 'var(--bg-dark)',
-              border: '1px solid var(--border-color)',
-              padding: '10px 12px',
-              borderRadius: '6px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '8px'
-            }}>
-              <span style={{ fontSize: '0.6rem', fontWeight: 600, color: '#fafafa', display: 'block', textTransform: 'uppercase', fontFamily: 'var(--font-title)' }}>
-                OBJECTIVES
-              </span>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                {getChecklistItems().map((item, idx) => (
-                  <div key={idx} style={{ display: 'flex', gap: '6px', alignItems: 'center', fontSize: '0.68rem' }}>
-                    <div style={{
-                      width: '10px',
-                      height: '10px',
-                      borderRadius: '2.5px',
-                      border: '1px solid',
-                      borderColor: item.completed ? 'var(--accent-green)' : 'var(--border-color)',
-                      background: item.completed ? 'rgba(16, 185, 129, 0.1)' : 'transparent',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: 'var(--accent-green)',
-                      flexShrink: 0
-                    }}>
-                      {item.completed && <CheckCircle size={7} />}
-                    </div>
-                    <span style={{ color: item.completed ? 'var(--text-muted)' : '#fafafa', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={item.label}>
-                      {item.label}
-                    </span>
-                  </div>
-                ))}
-              </div>
+              <p style={{ fontSize: '0.74rem', color: 'var(--text-muted)', lineHeight: '1.35', margin: 0, textAlign: 'left' }}>
+                {getLevelDescription()}
+              </p>
             </div>
 
             {/* Interactive Walkthrough tooltip embedded directly in Left Panel */}
@@ -2228,7 +2252,7 @@ export default function PuzzleHUD({
                 <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>Overall Progress</span>
                 <div style={{ display: 'flex', gap: '3px', alignItems: 'center' }}>
                   {Array.from({ length: 10 }).map((_, i) => {
-                    const percentFilled = ((PUZZLE_SEQUENCE || [2, 4, 3, 1, 5]).indexOf(activePuzzle) + 1) / 5 * 100;
+                    const percentFilled = ((PUZZLE_SEQUENCE || [2, 4, 3, 1, 5]).indexOf(activePuzzle)) / 5 * 100;
                     const isFilled = (i + 1) * 10 <= percentFilled;
                     return (
                       <div
@@ -2245,7 +2269,7 @@ export default function PuzzleHUD({
                     );
                   })}
                   <span style={{ marginLeft: '6px', color: '#fafafa', fontWeight: 'bold', fontSize: '0.74rem', fontFamily: 'monospace' }}>
-                    {Math.round(((PUZZLE_SEQUENCE || [2, 4, 3, 1, 5]).indexOf(activePuzzle) + 1) / 5 * 100)}%
+                    {Math.round(((PUZZLE_SEQUENCE || [2, 4, 3, 1, 5]).indexOf(activePuzzle)) / 5 * 100)}%
                   </span>
                 </div>
               </div>
@@ -2298,13 +2322,7 @@ export default function PuzzleHUD({
                 </span>
               </div>
 
-              {/* Time Remaining */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>Time Remaining</span>
-                <span style={{ fontSize: '0.8rem', color: '#fafafa', fontWeight: 600, fontFamily: 'monospace' }}>
-                  {activePuzzle === 4 ? formatTime(puzzleState.p4TimeRemaining) : formatTime(Math.max(180 - sessionTime, 0))}
-                </span>
-              </div>
+
             </div>
           </div>
 

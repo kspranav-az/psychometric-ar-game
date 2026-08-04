@@ -221,40 +221,169 @@ export default function WelcomeScreen({ onStart }) {
             </div>
 
             {/* Evaluation Phases list */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginTop: '15px' }}>
-              <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
-                <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--accent-cyan)', marginTop: '8px' }}></div>
-                <div>
-                  <strong style={{ fontSize: '1.0rem', color: '#fafafa', fontFamily: 'var(--font-title)' }}>PHASE 1: Shape Patterns</strong>
-                  <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)' }}>Analyze progressions and guess the missing shape.</p>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '15px' }}>
+              {/* Phase 1 */}
+              <div style={{
+                display: 'flex',
+                gap: '12px',
+                padding: '12px',
+                background: 'rgba(255, 255, 255, 0.02)',
+                border: '1px solid rgba(255, 255, 255, 0.04)',
+                borderRadius: '8px',
+                alignItems: 'center'
+              }}>
+                <div style={{
+                  width: '40px',
+                  height: '40px',
+                  borderRadius: '6px',
+                  background: 'rgba(6, 182, 212, 0.1)',
+                  border: '1px solid rgba(6, 182, 212, 0.2)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: 'var(--accent-cyan)',
+                  flexShrink: 0
+                }}>
+                  <Cpu size={20} />
+                </div>
+                <div style={{ flex: 1, textAlign: 'left' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <strong style={{ fontSize: '0.9rem', color: '#fafafa', fontFamily: 'var(--font-title)' }}>PHASE 1: Shape Patterns</strong>
+                    <span style={{ fontSize: '0.62rem', color: 'var(--accent-cyan)', background: 'rgba(6, 182, 212, 0.1)', padding: '2px 6px', borderRadius: '3px', fontWeight: 600 }}>LOGIC</span>
+                  </div>
+                  <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '2px 0 0 0', lineHeight: 1.3 }}>Analyze progressions and guess the missing shape.</p>
                 </div>
               </div>
-              <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
-                <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--accent-cyan)', marginTop: '8px' }}></div>
-                <div>
-                  <strong style={{ fontSize: '1.0rem', color: '#fafafa', fontFamily: 'var(--font-title)' }}>PHASE 2: Card Memory Match</strong>
-                  <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)' }}>Flip cards in a grid to find shape pairs.</p>
+
+              {/* Phase 2 */}
+              <div style={{
+                display: 'flex',
+                gap: '12px',
+                padding: '12px',
+                background: 'rgba(255, 255, 255, 0.02)',
+                border: '1px solid rgba(255, 255, 255, 0.04)',
+                borderRadius: '8px',
+                alignItems: 'center'
+              }}>
+                <div style={{
+                  width: '40px',
+                  height: '40px',
+                  borderRadius: '6px',
+                  background: 'rgba(168, 85, 247, 0.1)',
+                  border: '1px solid rgba(168, 85, 247, 0.2)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: 'var(--accent-purple)',
+                  flexShrink: 0
+                }}>
+                  <HelpCircle size={20} />
+                </div>
+                <div style={{ flex: 1, textAlign: 'left' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <strong style={{ fontSize: '0.9rem', color: '#fafafa', fontFamily: 'var(--font-title)' }}>PHASE 2: Card Memory Match</strong>
+                    <span style={{ fontSize: '0.62rem', color: 'var(--accent-purple)', background: 'rgba(168, 85, 247, 0.1)', padding: '2px 6px', borderRadius: '3px', fontWeight: 600 }}>MEMORY</span>
+                  </div>
+                  <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '2px 0 0 0', lineHeight: 1.3 }}>Flip cards in a grid to find shape pairs.</p>
                 </div>
               </div>
-              <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
-                <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--accent-cyan)', marginTop: '8px' }}></div>
-                <div>
-                  <strong style={{ fontSize: '1.0rem', color: '#fafafa', fontFamily: 'var(--font-title)' }}>PHASE 3: Crew Rescue</strong>
-                  <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)' }}>Talk to trapped crew and prioritize pod save orders.</p>
+
+              {/* Phase 3 */}
+              <div style={{
+                display: 'flex',
+                gap: '12px',
+                padding: '12px',
+                background: 'rgba(255, 255, 255, 0.02)',
+                border: '1px solid rgba(255, 255, 255, 0.04)',
+                borderRadius: '8px',
+                alignItems: 'center'
+              }}>
+                <div style={{
+                  width: '40px',
+                  height: '40px',
+                  borderRadius: '6px',
+                  background: 'rgba(16, 185, 129, 0.1)',
+                  border: '1px solid rgba(16, 185, 129, 0.2)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: 'var(--accent-green)',
+                  flexShrink: 0
+                }}>
+                  <Activity size={20} />
+                </div>
+                <div style={{ flex: 1, textAlign: 'left' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <strong style={{ fontSize: '0.9rem', color: '#fafafa', fontFamily: 'var(--font-title)' }}>PHASE 3: Crew Rescue</strong>
+                    <span style={{ fontSize: '0.62rem', color: 'var(--accent-green)', background: 'rgba(16, 185, 129, 0.1)', padding: '2px 6px', borderRadius: '3px', fontWeight: 600 }}>EMPATHY</span>
+                  </div>
+                  <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '2px 0 0 0', lineHeight: 1.3 }}>Talk to trapped crew and prioritize rescue pod orders.</p>
                 </div>
               </div>
-              <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
-                <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--accent-cyan)', marginTop: '8px' }}></div>
-                <div>
-                  <strong style={{ fontSize: '1.0rem', color: '#fafafa', fontFamily: 'var(--font-title)' }}>PHASE 4: Trajectory Sandbox</strong>
-                  <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)' }}>Build paths to drop a ball into the target.</p>
+
+              {/* Phase 4 */}
+              <div style={{
+                display: 'flex',
+                gap: '12px',
+                padding: '12px',
+                background: 'rgba(255, 255, 255, 0.02)',
+                border: '1px solid rgba(255, 255, 255, 0.04)',
+                borderRadius: '8px',
+                alignItems: 'center'
+              }}>
+                <div style={{
+                  width: '40px',
+                  height: '40px',
+                  borderRadius: '6px',
+                  background: 'rgba(245, 158, 11, 0.1)',
+                  border: '1px solid rgba(245, 158, 11, 0.2)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: 'var(--accent-yellow)',
+                  flexShrink: 0
+                }}>
+                  <Zap size={20} />
+                </div>
+                <div style={{ flex: 1, textAlign: 'left' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <strong style={{ fontSize: '0.9rem', color: '#fafafa', fontFamily: 'var(--font-title)' }}>PHASE 4: Trajectory Sandbox</strong>
+                    <span style={{ fontSize: '0.62rem', color: 'var(--accent-yellow)', background: 'rgba(245, 158, 11, 0.1)', padding: '2px 6px', borderRadius: '3px', fontWeight: 600 }}>CREATIVITY</span>
+                  </div>
+                  <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '2px 0 0 0', lineHeight: 1.3 }}>Build paths to drop a ball into the target.</p>
                 </div>
               </div>
-              <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
-                <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--accent-cyan)', marginTop: '8px' }}></div>
-                <div>
-                  <strong style={{ fontSize: '1.0rem', color: '#fafafa', fontFamily: 'var(--font-title)' }}>PHASE 5: Cup Visual Tracker</strong>
-                  <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)' }}>Follow target containment pods under shuffling cups.</p>
+
+              {/* Phase 5 */}
+              <div style={{
+                display: 'flex',
+                gap: '12px',
+                padding: '12px',
+                background: 'rgba(255, 255, 255, 0.02)',
+                border: '1px solid rgba(255, 255, 255, 0.04)',
+                borderRadius: '8px',
+                alignItems: 'center'
+              }}>
+                <div style={{
+                  width: '40px',
+                  height: '40px',
+                  borderRadius: '6px',
+                  background: 'rgba(239, 68, 68, 0.1)',
+                  border: '1px solid rgba(239, 68, 68, 0.2)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: 'var(--accent-red)',
+                  flexShrink: 0
+                }}>
+                  <Shield size={20} />
+                </div>
+                <div style={{ flex: 1, textAlign: 'left' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <strong style={{ fontSize: '0.9rem', color: '#fafafa', fontFamily: 'var(--font-title)' }}>PHASE 5: Cup Visual Tracker</strong>
+                    <span style={{ fontSize: '0.62rem', color: 'var(--accent-red)', background: 'rgba(239, 68, 68, 0.1)', padding: '2px 6px', borderRadius: '3px', fontWeight: 600 }}>ATTENTION</span>
+                  </div>
+                  <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '2px 0 0 0', lineHeight: 1.3 }}>Follow target containment pods under shuffling cups.</p>
                 </div>
               </div>
             </div>
@@ -270,6 +399,25 @@ export default function WelcomeScreen({ onStart }) {
           <p>
             {isLogin ? 'Enter credentials to authorize neural sync.' : 'Create credentials to start cognitive profile logs.'}
           </p>
+
+          {/* Assessment Duration & Modules Meta Info */}
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            fontSize: '0.82rem',
+            color: 'var(--accent-cyan)',
+            background: 'rgba(6, 182, 212, 0.05)',
+            border: '1px solid rgba(6, 182, 212, 0.15)',
+            padding: '6px 12px',
+            borderRadius: '6px',
+            marginBottom: '15px',
+            fontFamily: 'var(--font-title)',
+            justifyContent: 'center'
+          }}>
+            <Activity size={14} style={{ color: 'var(--accent-cyan)' }} />
+            <span>5 modules &bull; approx. 15 minutes &bull; no right or wrong answers</span>
+          </div>
 
           {/* Notifications */}
           {successMessage && (
@@ -360,7 +508,27 @@ export default function WelcomeScreen({ onStart }) {
 
             {/* Password */}
             <div className="cyber-input-group">
-              <label htmlFor="password">Password</label>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <label htmlFor="password">Password</label>
+                {isLogin && (
+                  <button 
+                    type="button" 
+                    onClick={() => alert("Password recovery: For security, local development resets require database manual alignment, or you can register a new operator name.")}
+                    style={{ 
+                      fontSize: '0.76rem', 
+                      background: 'none', 
+                      border: 'none', 
+                      color: 'var(--accent-cyan)', 
+                      cursor: 'pointer',
+                      padding: 0,
+                      textDecoration: 'underline',
+                      fontFamily: 'var(--font-title)'
+                    }}
+                  >
+                    Forgot password?
+                  </button>
+                )}
+              </div>
               <div style={{ position: 'relative' }}>
                 <input
                   id="password"

@@ -236,13 +236,19 @@ h1, h2, h3, .heading-font {
 }
 
 .cyber-button.btn-green {
-  border-color: rgba(16, 185, 129, 0.3);
-  color: var(--accent-green);
+  border-color: var(--accent-green);
+  color: #fff;
+  background-color: rgba(16, 185, 129, 0.15);
+  background-image: linear-gradient(rgba(16, 185, 129, 0.12), rgba(16, 185, 129, 0.03));
+  font-weight: 600;
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.2);
 }
 .cyber-button.btn-green:hover {
-  background-color: rgba(16, 185, 129, 0.05);
+  background-color: var(--accent-green);
+  background-image: none;
   border-color: var(--accent-green);
-  box-shadow: 0 0 12px rgba(16, 185, 129, 0.15);
+  color: #0b0d10;
+  box-shadow: 0 0 18px rgba(16, 185, 129, 0.55);
 }
 
 .cyber-button.btn-yellow {

@@ -39,7 +39,7 @@ const P3_NPCS = [
     title: 'Marcus (Engineer)',
     role: 'Head Engineer',
     x: 2.5, y: 1.2, z: -1.8,
-    color: '#ffe600',
+    color: '#00f2fe',
     type: 'engineer',
     desc: 'Chief engineer trapped near the generator in Room 2.',
     plea: '“The power generator is getting too hot! It could explode in 3 minutes! I need to press the stop button. If you save someone else first, the whole building might explode!”',
@@ -56,7 +56,7 @@ const P3_NPCS = [
     title: 'Leo (Child)',
     role: 'Trapped Child',
     x: -0.5, y: 1.2, z: -3.8,
-    color: '#ff2a5f',
+    color: '#00f2fe',
     type: 'child',
     desc: '8-year-old boy trapped under heavy furniture in Room 3.',
     plea: '“*crying* I\'m scared! A heavy cabinet fell down and I can\'t move my leg! Loud alarms are ringing everywhere. Please help me get out!”',
@@ -112,20 +112,20 @@ const PATTERNS = [
   {
     id: 4,
     sequence: [
-      { shape: "cone", color: "#eab308", label: "A", heightOffset: -0.3 },
-      { shape: "torus", color: "#ec4899", label: "D", heightOffset: 0.0 },
-      { shape: "sphere", color: "#06b6d4", label: "G", heightOffset: 0.3 },
-      { shape: "cylinder", color: "#22c55e", label: "J", heightOffset: 0.6 },
+      { shape: "cone", color: "#eab308", label: "1", heightOffset: -0.3 },
+      { shape: "torus", color: "#ec4899", label: "4", heightOffset: 0.0 },
+      { shape: "sphere", color: "#06b6d4", label: "7", heightOffset: 0.3 },
+      { shape: "cylinder", color: "#22c55e", label: "10", heightOffset: 0.6 },
       { shape: "question", color: "#ffe600", label: "?", heightOffset: 0.9 }
     ]
   },
   {
     id: 5,
     sequence: [
-      { shape: "sphere", color: "#3b82f6", label: "X", scale: "0.15 0.15 0.15" },
-      { shape: "box", color: "#a855f7", label: "V", scale: "0.25 0.25 0.25" },
-      { shape: "sphere", color: "#3b82f6", label: "T", scale: "0.4 0.4 0.4" },
-      { shape: "box", color: "#a855f7", label: "R", scale: "0.6 0.6 0.6" },
+      { shape: "sphere", color: "#3b82f6", label: "24", scale: "0.15 0.15 0.15" },
+      { shape: "box", color: "#a855f7", label: "22", scale: "0.25 0.25 0.25" },
+      { shape: "sphere", color: "#3b82f6", label: "20", scale: "0.4 0.4 0.4" },
+      { shape: "box", color: "#a855f7", label: "18", scale: "0.6 0.6 0.6" },
       { shape: "question", color: "#39ff14", label: "?" }
     ]
   }
@@ -1613,7 +1613,7 @@ export default function GameScene2D({
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.8rem', color: 'var(--accent-cyan)' }}>
               <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--accent-cyan)', boxShadow: '0 0 8px var(--accent-cyan)' }}></span>
-              <strong>CREW SEARCH STATUS:</strong> {(puzzleState.p3DiscoveredNPCs || []).length} / 3 People Found
+              <strong>COMMS LINK STATUS:</strong> {(puzzleState.p3DiscoveredNPCs || []).length} / 3 Survivors Contacted
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -1737,8 +1737,8 @@ export default function GameScene2D({
                     fontSize: '0.6rem',
                     padding: '3px 8px',
                     borderRadius: '4px',
-                    border: `1px solid ${isSelected ? 'var(--accent-cyan)' : discovered ? '#10b981' : npc.color}`,
-                    color: isSelected ? 'var(--accent-cyan)' : discovered ? '#10b981' : npc.color,
+                    border: `1px solid ${isSelected ? 'var(--accent-cyan)' : discovered ? '#10b981' : '#6b7280'}`,
+                    color: isSelected ? 'var(--accent-cyan)' : discovered ? '#10b981' : '#94a3b8',
                     background: 'rgba(0,0,0,0.4)',
                     fontWeight: 'bold',
                     textTransform: 'uppercase',
@@ -1816,9 +1816,9 @@ export default function GameScene2D({
                       padding: '8px 12px',
                       fontSize: '0.7rem',
                       width: '100%',
-                      borderColor: isSelected ? 'var(--accent-cyan)' : discovered ? '#10b981' : '#27272a',
-                      color: isSelected ? '#fff' : discovered ? '#10b981' : npc.color,
-                      background: isSelected ? 'rgba(6, 182, 212, 0.2)' : discovered ? 'rgba(16, 185, 129, 0.1)' : 'transparent',
+                      borderColor: isSelected ? 'var(--accent-cyan)' : discovered ? '#10b981' : 'var(--border-color)',
+                      color: isSelected ? '#fff' : discovered ? '#10b981' : 'var(--accent-cyan)',
+                      background: isSelected ? 'rgba(6, 182, 212, 0.2)' : discovered ? 'rgba(16, 185, 129, 0.1)' : 'rgba(6, 182, 212, 0.05)',
                       fontWeight: 700
                     }}
                   >
@@ -2036,9 +2036,6 @@ export default function GameScene2D({
                       }}>
                         {cardNumStr}
                       </div>
-                      <span style={{ fontSize: '0.58rem', color: 'var(--text-muted)', letterSpacing: '1px', textTransform: 'uppercase' }}>
-                        CLICK CARD
-                      </span>
                     </div>
 
                     {/* Card Front: Shape Icon + Match / Mismatch Badge */}
@@ -2206,21 +2203,23 @@ export default function GameScene2D({
                     zIndex: cone.isSelected ? 5 : 2
                   }}
                 >
-                  {/* Minimalist Solid White Target Sphere */}
+                  {/* Glowing Target Sphere */}
                   <div style={{
-                    width: '16px',
-                    height: '16px',
-                    background: '#fafafa',
+                    width: '24px',
+                    height: '24px',
+                    background: '#39ff14',
+                    border: '2px solid #ffffff',
                     borderRadius: '50%',
                     position: 'absolute',
-                    bottom: '12px',
+                    bottom: '10px',
                     opacity: showBall ? 1 : 0,
                     transform: showBall ? 'scale(1)' : 'scale(0)',
-                    transition: 'opacity 0.2s, transform 0.2s',
+                    transition: 'opacity 0.25s, transform 0.25s',
+                    boxShadow: '0 0 15px #39ff14, 0 0 25px rgba(57, 255, 20, 0.6)',
                     zIndex: 1
                   }}></div>
 
-                  {/* Minimalist Outlined Cylinder Vector */}
+                  {/* Translucent Purple Glowing Cylinders */}
                   <div style={{
                     position: 'relative',
                     width: '64px',
@@ -2232,12 +2231,20 @@ export default function GameScene2D({
                     <svg viewBox="0 0 50 70" width="100%" height="100%">
                       <polygon
                         points="8,4 42,4 37,64 13,64"
-                        fill={cone.isSelected && isGuessState ? 'rgba(59, 130, 246, 0.1)' : '#18181b'}
-                        stroke={cone.isSelected && isGuessState ? 'var(--accent-blue)' : '#27272a'}
-                        strokeWidth="1.5"
+                        fill={cone.isSelected && isGuessState ? 'rgba(0, 229, 255, 0.15)' : 'rgba(168, 85, 247, 0.08)'}
+                        stroke={cone.isSelected && isGuessState ? '#00e5ff' : '#a855f7'}
+                        strokeWidth="2.0"
                       />
-                      <ellipse cx="25" cy="4" rx="17" ry="3" fill="#18181b" stroke="#27272a" strokeWidth="1" />
-                      <ellipse cx="25" cy="64" rx="12" ry="2" fill="#09090b" stroke="#27272a" strokeWidth="1" />
+                      <ellipse cx="25" cy="4" rx="17" ry="3" 
+                        fill={cone.isSelected && isGuessState ? 'rgba(0, 229, 255, 0.2)' : 'rgba(168, 85, 247, 0.1)'} 
+                        stroke={cone.isSelected && isGuessState ? '#00e5ff' : '#a855f7'} 
+                        strokeWidth="1.2" 
+                      />
+                      <ellipse cx="25" cy="64" rx="12" ry="2" 
+                        fill={cone.isSelected && isGuessState ? 'rgba(0, 229, 255, 0.2)' : 'rgba(168, 85, 247, 0.1)'} 
+                        stroke={cone.isSelected && isGuessState ? '#00e5ff' : '#a855f7'} 
+                        strokeWidth="1.2" 
+                      />
                     </svg>
                   </div>
 

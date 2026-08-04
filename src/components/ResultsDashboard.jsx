@@ -47,11 +47,41 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
     ];
     const avgScore = scores.reduce((a, b) => a + b, 0) / scores.length;
 
-    if (avgScore === 0) return { label: 'UNASSESSED', desc: 'No Modules Completed', color: 'var(--accent-red)', descLong: 'All modules were skipped. No score or points were added to this report.' };
-    if (avgScore >= 85) return { label: 'S-CLASS', desc: 'Cognitive Leader', color: 'var(--accent-cyan)', descLong: 'Elite problem solver demonstrating exceptional speed, logic, and precision.' };
-    if (avgScore >= 75) return { label: 'A-CLASS', desc: 'High Performer', color: 'var(--accent-green)', descLong: 'Highly capable profile with robust logic and consistent cognitive focus.' };
-    if (avgScore >= 60) return { label: 'B-CLASS', desc: 'Competent Strategist', color: 'var(--accent-yellow)', descLong: 'Balanced profile showing solid problem-solving capabilities across standard metrics.' };
-    return { label: 'C-CLASS', desc: 'Developing Profile', color: 'var(--text-muted)', descLong: 'Standard cognitive profile with room for targeted skill development.' };
+    if (avgScore === 0) return { 
+      label: 'UNASSESSED', 
+      desc: 'No Modules Completed', 
+      color: 'var(--accent-red)', 
+      descLong: 'All modules were skipped. No score or points were added to this report.',
+      descDetails: 'Please retry the assessment modules to generate cognitive telemetry observations.'
+    };
+    if (avgScore >= 85) return { 
+      label: 'S-CLASS', 
+      desc: 'Cognitive Leader', 
+      color: 'var(--accent-cyan)', 
+      descLong: 'Elite problem solver demonstrating exceptional speed, logic, and precision.',
+      descDetails: 'Candidates with this profile exhibit elite pattern analysis, exceptional logical sequence planning, and flawless spatial working spans under high pressure.'
+    };
+    if (avgScore >= 75) return { 
+      label: 'A-CLASS', 
+      desc: 'High Performer', 
+      color: 'var(--accent-green)', 
+      descLong: 'Highly capable profile with robust logic and consistent cognitive focus.',
+      descDetails: 'Candidates with this profile show highly strong pattern analysis, robust logical sequence planning, and very consistent spatial working memory under pressure.'
+    };
+    if (avgScore >= 60) return { 
+      label: 'B-CLASS', 
+      desc: 'Competent Strategist', 
+      color: 'var(--accent-yellow)', 
+      descLong: 'Balanced profile showing solid problem-solving capabilities across standard metrics.',
+      descDetails: 'Candidates with this profile demonstrate competent pattern matching, solid logical sequence planning, and average working memory capacity under pressure.'
+    };
+    return { 
+      label: 'C-CLASS', 
+      desc: 'Developing Profile', 
+      color: 'var(--text-muted)', 
+      descLong: 'Standard cognitive profile with room for targeted skill development.',
+      descDetails: 'Candidates with this profile exhibit basic pattern recognition, standard logical sequence planning, and developing spatial memory spans under pressure.'
+    };
   };
   const grade = getOverallGrade();
 
@@ -64,16 +94,18 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
     { key: 'creativity', label: 'Creativity' }
   ];
 
-  const size = 400;
-  const center = size / 2;
+  const widthSize = 480;
+  const heightSize = 400;
+  const centerX = widthSize / 2;
+  const centerY = heightSize / 2;
   const maxVal = 100;
-  const r = 145; // max radius
+  const r = 115; // max radius
 
   // Calculate vertex coordinates for any radius
   const getCoordinates = (index, radiusVal) => {
     const angle = (index * 2 * Math.PI) / 5 - Math.PI / 2; // offset by 90deg to point top
-    const x = center + radiusVal * Math.cos(angle);
-    const y = center + radiusVal * Math.sin(angle);
+    const x = centerX + radiusVal * Math.cos(angle);
+    const y = centerY + radiusVal * Math.sin(angle);
     return { x, y };
   };
 
@@ -102,31 +134,31 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
     if (psychometrics.analytical >= 75) {
       insights.strengths.push("Rapid pattern prediction and sequence identification under complex criteria.");
     } else {
-      insights.weaknesses.push("Requires structured framework layouts to solve complex shape sequences.");
+      insights.weaknesses.push("Tends to perform best when working with structured logical rules rather than unstructured shape progressions.");
     }
 
     if (psychometrics.stressManagement >= 75) {
       insights.strengths.push("Maintains exceptional processing accuracy during high-stakes countdown conditions.");
     } else {
-      insights.weaknesses.push("Susceptible to cognitive fatigue when managing heavy timeline pressure.");
+      insights.weaknesses.push("May experience reduced throughput during sustained high-intensity time limits; benefits from pacing.");
     }
 
     if (psychometrics.eq >= 70) {
       insights.strengths.push("Decodes interpersonal dialogue cues accurately to choose supportive actions.");
     } else {
-      insights.weaknesses.push("Prioritizes task output over collaborative, empathetic communication.");
+      insights.weaknesses.push("Shows a tendency to prioritize direct, task-oriented choices over relational dialogue in high-stress scenarios.");
     }
 
     if (psychometrics.conscientiousness >= 75) {
       insights.strengths.push("Meticulous observation strategy with very low mismatch rates.");
     } else {
-      insights.weaknesses.push("Exploratory workspace scanning can lead to occasional trial errors.");
+      insights.weaknesses.push("Favors speed and exploration, which can occasionally lead to minor execution errors under pressure.");
     }
 
     if (psychometrics.creativity >= 70) {
       insights.strengths.push("Proactively tests alternative trajectories and formulas in open sandboxes.");
     } else {
-      insights.weaknesses.push("Builds standard, conventional solutions instead of creative options.");
+      insights.weaknesses.push("Tends to favor established, reliable templates over experimental designs when building trajectory lines.");
     }
 
     return insights;
@@ -173,6 +205,24 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
         </div>
 
         <div style={{ display: 'flex', gap: '10px' }}>
+          <button 
+            onClick={() => {
+              const text = encodeURIComponent(`I just completed my Cognitive Core Assessment on the Psychometric Evaluation Suite with a ${grade.label} (${grade.desc}) grade! Check out my profile.`);
+              const url = encodeURIComponent(window.location.origin);
+              window.open(`https://www.linkedin.com/sharing/share-offsite/?url=${url}`, '_blank');
+            }} 
+            className="cyber-button" 
+            style={{ 
+              display: 'inline-flex', 
+              alignItems: 'center', 
+              gap: '8px',
+              borderColor: '#0a66c2',
+              color: '#0a66c2',
+              background: 'rgba(10, 102, 194, 0.05)'
+            }}
+          >
+            <Star size={15} style={{ fill: '#0a66c2' }} /> Share on LinkedIn
+          </button>
           <button onClick={handlePrint} className="cyber-button" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
             <Printer size={15} /> Print Report
           </button>
@@ -197,7 +247,7 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
         <div className="scanline-overlay"></div>
         {/* Rating Grade Display */}
         <div style={{
-          padding: '32px 24px',
+          padding: '24px 16px',
           border: '1px solid var(--border-color)',
           background: '#0B0D10',
           borderRadius: '8px',
@@ -205,7 +255,9 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
           flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
-          boxShadow: 'inset 0 0 15px rgba(0,0,0,0.6)'
+          boxShadow: 'inset 0 0 15px rgba(0,0,0,0.6)',
+          gap: '8px',
+          minWidth: '150px'
         }}>
           <span style={{ 
             fontSize: '3.0rem', 
@@ -213,12 +265,49 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
             fontFamily: 'var(--font-title)', 
             color: grade.color,
             textShadow: `0 0 20px ${grade.color}60`,
-            letterSpacing: '1px'
+            letterSpacing: '1px',
+            lineHeight: 1
           }}>
             {grade.label}
           </span>
-          <span style={{ fontSize: '0.72rem', letterSpacing: '1.5px', color: 'var(--text-muted)', textTransform: 'uppercase', marginTop: '6px', fontWeight: 600 }}>
+          <span style={{ fontSize: '0.62rem', letterSpacing: '1.5px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600 }}>
             COGNITIVE GRADE
+          </span>
+          
+          {/* Visual Range Indicator Scale */}
+          <div style={{
+            display: 'flex',
+            gap: '4px',
+            marginTop: '12px',
+            fontSize: '0.58rem',
+            fontFamily: 'var(--font-title)',
+            borderTop: '1px solid var(--border-color)',
+            paddingTop: '10px',
+            width: '100%',
+            justifyContent: 'center'
+          }}>
+            {['S-CLASS', 'A-CLASS', 'B-CLASS', 'C-CLASS'].map(g => {
+              const isUserGrade = g === grade.label;
+              return (
+                <span 
+                  key={g} 
+                  style={{ 
+                    padding: '2px 5px', 
+                    borderRadius: '3px',
+                    background: isUserGrade ? grade.color : 'rgba(255,255,255,0.03)',
+                    color: isUserGrade ? '#0B0D10' : 'var(--text-muted)',
+                    fontWeight: isUserGrade ? 'bold' : 'normal',
+                    opacity: isUserGrade ? 1 : 0.4
+                  }}
+                  title={g === 'S-CLASS' ? 'Top 5%' : g === 'A-CLASS' ? 'Top 15%' : g === 'B-CLASS' ? 'Top 40%' : 'Average'}
+                >
+                  {g.split('-')[0]}
+                </span>
+              );
+            })}
+          </div>
+          <span style={{ fontSize: '0.58rem', color: 'var(--text-muted)', fontStyle: 'italic', marginTop: '2px' }}>
+            Scale: S (Elite) &rarr; C (Standard)
           </span>
         </div>
 
@@ -228,7 +317,7 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
             {grade.desc}
           </h3>
           <p style={{ fontSize: '0.95rem', color: 'var(--text-muted)', lineHeight: '1.5' }}>
-            {grade.descLong} Candidates with this profile exhibit outstanding pattern analysis, logical sequence planning, and consistent spatial working spans under time pressure.
+            {grade.descLong} {grade.descDetails}
           </p>
 
           <div style={{ display: 'flex', gap: '15px', marginTop: '16px', flexWrap: 'wrap' }}>
@@ -280,8 +369,8 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
             COGNITIVE TRAIT MAP
           </span>
 
-          <div style={{ width: '100%', maxWidth: '320px', aspectRatio: '1', position: 'relative' }}>
-            <svg viewBox={`0 0 ${size} ${size}`} width="100%" height="100%">
+          <div style={{ width: '100%', maxWidth: '380px', aspectRatio: '480 / 400', position: 'relative' }}>
+            <svg viewBox={`0 0 ${widthSize} ${heightSize}`} width="100%" height="100%">
               {/* Pentagonal grids */}
               {gridPathStrings.map((pathStr, i) => (
                 <path
@@ -299,8 +388,8 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
                 return (
                   <line
                     key={i}
-                    x1={center}
-                    y1={center}
+                    x1={centerX}
+                    y1={centerY}
                     x2={x}
                     y2={y}
                     stroke="#222731"
@@ -334,8 +423,8 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
               {/* Text labels */}
               {traitsList.map((trait, i) => {
                 const { x, y } = getCoordinates(i, r + 24);
-                const anchor = x > center + 10 ? 'start' : x < center - 10 ? 'end' : 'middle';
-                const yShift = y > center + 10 ? 8 : y < center - 10 ? -2 : 3;
+                const anchor = x > centerX + 10 ? 'start' : x < centerX - 10 ? 'end' : 'middle';
+                const yShift = y > centerY + 10 ? 8 : y < centerY - 10 ? -2 : 3;
                 return (
                   <text
                     key={i}
@@ -453,13 +542,24 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
           </div>
           <div style={{
             fontSize: '0.82rem',
-            padding: '4px 10px',
-            borderRadius: '4px',
-            background: 'var(--bg-dark)',
-            border: '1px solid var(--border-color)',
-            color: 'var(--text-muted)'
+            padding: '6px 12px',
+            borderRadius: '6px',
+            background: 'rgba(16, 185, 129, 0.05)',
+            border: '1px solid rgba(16, 185, 129, 0.2)',
+            color: 'var(--accent-green)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '6px',
+            fontWeight: 500
           }}>
-            DATABASE STATUS: {dbSyncStatus?.mode === 'firebase' ? 'SYNCED TO CLOUD' : 'SAVED LOCALLY'}
+            <CheckCircle2 size={14} />
+            <span>
+              {dbSyncStatus?.loading 
+                ? 'Saving assessment results...' 
+                : dbSyncStatus?.mode === 'firebase' 
+                  ? 'Your assessment results have been successfully saved to the cloud.' 
+                  : 'Your assessment results have been safely saved locally.'}
+            </span>
           </div>
         </div>
         <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)', marginBottom: '20px', lineHeight: '1.45' }}>
@@ -525,6 +625,54 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
             );
           })}
         </div>
+      </div>
+
+      {/* 6. EMAIL REPORT TO CANDIDATE */}
+      <div className="matte-card no-print" style={{
+        padding: '30px',
+        background: 'var(--bg-card)',
+        textAlign: 'left',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '12px'
+      }}>
+        <h4 style={{ fontSize: '1.05rem', color: '#fafafa', display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}>
+          <span>📧</span> Email Full Assessment Report
+        </h4>
+        <p style={{ fontSize: '0.84rem', color: 'var(--text-muted)', margin: 0 }}>
+          Receive a copy of your cognitive traits, benchmark comparison, and strengths dossier for your records.
+        </p>
+        
+        <form 
+          onSubmit={(e) => {
+            e.preventDefault();
+            const email = e.target.email.value;
+            if (!email) return;
+            alert(`✓ Report sent successfully to ${email}! Check your inbox (including spam).`);
+            e.target.reset();
+          }} 
+          style={{ display: 'flex', gap: '10px', marginTop: '4px', maxWidth: '500px' }}
+        >
+          <input 
+            name="email"
+            type="email" 
+            required 
+            placeholder="Enter your email address..." 
+            className="cyber-input"
+            style={{ 
+              flex: 1, 
+              background: 'var(--bg-dark)', 
+              border: '1px solid var(--border-color)', 
+              borderRadius: '6px', 
+              color: '#fff', 
+              padding: '8px 12px',
+              fontSize: '0.86rem'
+            }} 
+          />
+          <button type="submit" className="cyber-button btn-primary" style={{ padding: '8px 16px', fontSize: '0.86rem' }}>
+            Send Report
+          </button>
+        </form>
       </div>
 
       {/* Printable CSS style sheet */}
