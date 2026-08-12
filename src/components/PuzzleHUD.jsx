@@ -1,112 +1,99 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Shield, Sparkles, Clock, HelpCircle, RotateCcw, AlertTriangle, ArrowRight, ArrowLeft, ArrowUp, ArrowDown, RotateCw, Trash2, Zap, TrendingUp, Activity, CheckCircle, Lock, Unlock, Copy } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { generateP5Cones, PUZZLE_SEQUENCE } from '../App';
 
-const PATTERNS = [
+const patternShapeData = [
   {
     id: 1,
-    title: "Numeric & Color Cycle",
-    description: "Analyse the shape progression, color cycle, and arithmetic sequence.",
-    explanation: "Sequence adds +3 at each step (3 ➔ 6 ➔ 9 ➔ 12 ➔ 15) with a purple torus shape.",
     sequence: [
-      { shape: "sphere", color: "#00e5ff", label: "3" },
-      { shape: "cone", color: "#39ff14", label: "6" },
-      { shape: "cylinder", color: "#ff2a5f", label: "9" },
-      { shape: "box", color: "#ffe600", label: "12" },
-      { shape: "question", color: "#a855f7", label: "?" }
+      { shape: "sphere", color: "#00e5ff" },
+      { shape: "cone", color: "#39ff14" },
+      { shape: "cylinder", color: "#ff2a5f" },
+      { shape: "box", color: "#ffe600" },
+      { shape: "question", color: "#a855f7" }
     ],
     options: [
-      { id: "A", shape: "torus", color: "#a855f7", label: "15", desc: "Purple Torus (15)" },
-      { id: "B", shape: "torus", color: "#3b82f6", label: "14", desc: "Blue Torus (14)" },
-      { id: "C", shape: "box", color: "#a855f7", label: "15", desc: "Purple Box (15)" },
-      { id: "D", shape: "torus", color: "#ffe600", label: "18", desc: "Yellow Torus (18)" }
+      { id: "A", shape: "torus", color: "#a855f7" },
+      { id: "B", shape: "torus", color: "#3b82f6" },
+      { id: "C", shape: "box", color: "#a855f7" },
+      { id: "D", shape: "torus", color: "#ffe600" }
     ],
     correctOption: "A"
   },
   {
     id: 2,
-    title: "Fibonacci & Rotational Shift",
-    description: "Look at the sequence of numbers and notice the speed of their spins.",
-    explanation: "Sequence follows Fibonacci numbers (1, 2, 3, 5 ➔ 8) with an orange torus spin.",
     sequence: [
-      { shape: "torus", color: "#39ff14", label: "1", spinSpeed: 20 },
-      { shape: "torus", color: "#00e5ff", label: "2", spinSpeed: 40 },
-      { shape: "torus", color: "#ff2a5f", label: "3", spinSpeed: 60 },
-      { shape: "torus", color: "#ffe600", label: "5", spinSpeed: 80 },
-      { shape: "question", color: "#f97316", label: "?", spinSpeed: 0 }
+      { shape: "torus", color: "#39ff14", spinSpeed: 20 },
+      { shape: "torus", color: "#00e5ff", spinSpeed: 40 },
+      { shape: "torus", color: "#ff2a5f", spinSpeed: 60 },
+      { shape: "torus", color: "#ffe600", spinSpeed: 80 },
+      { shape: "question", color: "#f97316", spinSpeed: 0 }
     ],
     options: [
-      { id: "A", shape: "torus", color: "#ffe600", label: "7", desc: "Yellow Torus (7)" },
-      { id: "B", shape: "torus", color: "#f97316", label: "8", desc: "Orange Torus (8)" },
-      { id: "C", shape: "torus", color: "#39ff14", label: "8", desc: "Green Torus (8)" },
-      { id: "D", shape: "sphere", color: "#f97316", label: "8", desc: "Orange Sphere (8)" }
+      { id: "A", shape: "torus", color: "#ffe600" },
+      { id: "B", shape: "torus", color: "#f97316" },
+      { id: "C", shape: "torus", color: "#39ff14" },
+      { id: "D", shape: "sphere", color: "#f97316" }
     ],
     correctOption: "B"
   },
   {
     id: 3,
-    title: "Symbol Grid Matrix",
-    description: "Decipher the combined transformation of shapes, colors, and alternating operations.",
-    explanation: "Alternating arithmetic pattern (×3, +4): 2×3=6, 6+4=10, 10×3=30... 22×3=66 purple cylinder.",
     sequence: [
-      { shape: "box", color: "#ef4444", label: "2", rotation: "30 0 0" },
-      { shape: "cylinder", color: "#3b82f6", label: "6", rotation: "0 30 0" },
-      { shape: "torus", color: "#22c55e", label: "18", rotation: "0 0 30" },
-      { shape: "box", color: "#f97316", label: "22", rotation: "30 30 0" },
-      { shape: "question", color: "#a855f7", label: "?" }
+      { shape: "box", color: "#ef4444", rotation: "30 0 0" },
+      { shape: "cylinder", color: "#3b82f6", rotation: "0 30 0" },
+      { shape: "torus", color: "#22c55e", rotation: "0 0 30" },
+      { shape: "box", color: "#f97316", rotation: "30 30 0" },
+      { shape: "question", color: "#a855f7" }
     ],
     options: [
-      { id: "A", shape: "cylinder", color: "#a855f7", label: "66", desc: "Purple Cylinder (66)" },
-      { id: "B", shape: "box", color: "#a855f7", label: "66", desc: "Purple Box (66)" },
-      { id: "C", shape: "cylinder", color: "#3b82f6", label: "26", desc: "Blue Cylinder (26)" },
-      { id: "D", shape: "torus", color: "#f97316", label: "66", desc: "Orange Torus (66)" }
+      { id: "A", shape: "cylinder", color: "#a855f7" },
+      { id: "B", shape: "box", color: "#a855f7" },
+      { id: "C", shape: "cylinder", color: "#3b82f6" },
+      { id: "D", shape: "torus", color: "#f97316" }
     ],
     correctOption: "A"
   },
   {
     id: 4,
-    title: "Ascending Numeric Progression",
-    description: "Follow the numerical steps and shape transitions.",
-    explanation: "Sequence steps forward by 3 (1 ➔ 4 ➔ 7 ➔ 10 ➔ 13) with a yellow cone shape.",
     sequence: [
-      { shape: "cone", color: "#eab308", label: "1", heightOffset: -0.3 },
-      { shape: "torus", color: "#ec4899", label: "4", heightOffset: 0.0 },
-      { shape: "sphere", color: "#06b6d4", label: "7", heightOffset: 0.3 },
-      { shape: "cylinder", color: "#22c55e", label: "10", heightOffset: 0.6 },
-      { shape: "question", color: "#ffe600", label: "?", heightOffset: 0.9 }
+      { shape: "cone", color: "#eab308", heightOffset: -0.3 },
+      { shape: "torus", color: "#ec4899", heightOffset: 0.0 },
+      { shape: "sphere", color: "#06b6d4", heightOffset: 0.3 },
+      { shape: "cylinder", color: "#22c55e", heightOffset: 0.6 },
+      { shape: "question", color: "#ffe600", heightOffset: 0.9 }
     ],
     options: [
-      { id: "A", shape: "cone", color: "#eab308", label: "13", desc: "Yellow Cone (13)" },
-      { id: "B", shape: "cone", color: "#22c55e", label: "12", desc: "Green Cone (12)" },
-      { id: "C", shape: "sphere", color: "#ec4899", label: "13", desc: "Pink Sphere (13)" },
-      { id: "D", shape: "torus", color: "#eab308", label: "11", desc: "Yellow Torus (11)" }
+      { id: "A", shape: "cone", color: "#eab308" },
+      { id: "B", shape: "cone", color: "#22c55e" },
+      { id: "C", shape: "sphere", color: "#ec4899" },
+      { id: "D", shape: "torus", color: "#eab308" }
     ],
     correctOption: "A"
   },
   {
     id: 5,
-    title: "Descending Binary Scale Shift",
-    description: "Observe the pattern of doubling sizes, alternating shapes, and numbers.",
-    explanation: "Sequence steps backward by 2 (24 ➔ 22 ➔ 20 ➔ 18 ➔ 16) with a blue sphere shape.",
     sequence: [
-      { shape: "sphere", color: "#3b82f6", label: "24", scale: "0.15 0.15 0.15" },
-      { shape: "box", color: "#a855f7", label: "22", scale: "0.25 0.25 0.25" },
-      { shape: "sphere", color: "#3b82f6", label: "20", scale: "0.4 0.4 0.4" },
-      { shape: "box", color: "#a855f7", label: "18", scale: "0.6 0.6 0.6" },
-      { shape: "question", color: "#39ff14", label: "?" }
+      { shape: "sphere", color: "#3b82f6", scale: "0.15 0.15 0.15" },
+      { shape: "box", color: "#a855f7", scale: "0.25 0.25 0.25" },
+      { shape: "sphere", color: "#3b82f6", scale: "0.4 0.4 0.4" },
+      { shape: "box", color: "#a855f7", scale: "0.6 0.6 0.6" },
+      { shape: "question", color: "#39ff14" }
     ],
     options: [
-      { id: "A", shape: "sphere", color: "#3b82f6", label: "16", desc: "Blue Sphere (16)" },
-      { id: "B", shape: "box", color: "#3b82f6", label: "16", desc: "Blue Box (16)" },
-      { id: "C", shape: "sphere", color: "#a855f7", label: "17", desc: "Purple Sphere (17)" },
-      { id: "D", shape: "sphere", color: "#ef4444", label: "15", desc: "Red Sphere (15)" }
+      { id: "A", shape: "sphere", color: "#3b82f6" },
+      { id: "B", shape: "box", color: "#3b82f6" },
+      { id: "C", shape: "sphere", color: "#a855f7" },
+      { id: "D", shape: "sphere", color: "#ef4444" }
     ],
     correctOption: "A"
   }
 ];
 
 function WalkthroughDemo({ activePuzzle }) {
+  const { t } = useTranslation();
   const canvasRef = useRef(null);
 
   useEffect(() => {
@@ -256,11 +243,11 @@ function WalkthroughDemo({ activePuzzle }) {
         if (isSuccess) {
           ctx.fillStyle = '#39ff14';
           ctx.font = 'bold 9px monospace';
-          ctx.fillText('TARGET ACQUIRED', 10, 15);
+          ctx.fillText(t('hud.walkthrough.demo.p1.targetAcquired'), 10, 15);
         } else {
           ctx.fillStyle = '#ff2a5f';
           ctx.font = 'bold 9px monospace';
-          ctx.fillText('SIMULATION RUN', 10, 15);
+          ctx.fillText(t('hud.walkthrough.demo.p1.simulationRun'), 10, 15);
         }
       } 
       else if (activePuzzle === 2) {
@@ -312,7 +299,7 @@ function WalkthroughDemo({ activePuzzle }) {
                 ctx.restore();
                 ctx.fillStyle = '#a855f7';
                 ctx.font = 'bold 15px monospace';
-                ctx.fillText('?', x - 4, height / 2 + 1);
+                ctx.fillText(t('hud.walkthrough.demo.pointingHand'), x - 4, height / 2 + 1);
                 ctx.save();
               }
             }
@@ -330,18 +317,18 @@ function WalkthroughDemo({ activePuzzle }) {
           const hx = 220;
           const hy = height - 12 + (1 - progress) * 15;
           ctx.font = '15px sans-serif';
-          ctx.fillText('👇 Select [15]', hx - 25, hy);
+          ctx.fillText(t('hud.walkthrough.demo.p2.selectHint', { answer: '15' }), hx - 25, hy);
         }
 
         if (t > 110 && t < 200) {
           ctx.fillStyle = '#39ff14';
           ctx.font = 'bold 10px monospace';
-          ctx.fillText('STREAK DETECTED: SUCCESS', width/2 - 65, 15);
+          ctx.fillText(t('hud.walkthrough.demo.p2.streakDetected'), width/2 - 65, 15);
         }
 
         ctx.fillStyle = '#00e5ff';
         ctx.font = 'bold 9px monospace';
-        ctx.fillText('PATTERN PREVIEW', 10, 15);
+        ctx.fillText(t('hud.walkthrough.demo.p2.preview'), 10, 15);
       } 
       else if (activePuzzle === 3) {
         ctx.clearRect(0, 0, width, height);
@@ -361,9 +348,9 @@ function WalkthroughDemo({ activePuzzle }) {
         ctx.stroke();
 
         const npcs = [
-          { name: 'Dr. Evelyn', x: width / 2 - 28, y: height / 2 - 20, color: '#00f2fe' },
-          { name: 'Marcus', x: width / 2 + 25, y: height / 2 - 10, color: '#00f2fe' },
-          { name: 'Leo', x: width / 2 - 8, y: height / 2 + 28, color: '#00f2fe' }
+          { name: t('hud.walkthrough.demo.p3.npcs.scientist'), x: width / 2 - 28, y: height / 2 - 20, color: '#00f2fe' },
+          { name: t('hud.walkthrough.demo.p3.npcs.engineer'), x: width / 2 + 25, y: height / 2 - 10, color: '#00f2fe' },
+          { name: t('hud.walkthrough.demo.p3.npcs.child'), x: width / 2 - 8, y: height / 2 + 28, color: '#00f2fe' }
         ];
 
         npcs.forEach((npc, idx) => {
@@ -393,20 +380,20 @@ function WalkthroughDemo({ activePuzzle }) {
           if (t < 95) {
             const hprogress = (t - 50) / 45;
             ctx.font = '14px sans-serif';
-            ctx.fillText('👇', width / 2 - 18 + (1 - hprogress) * 8, height / 2 - 6);
+            ctx.fillText(t('hud.walkthrough.demo.pointingHand'), width / 2 - 18 + (1 - hprogress) * 8, height / 2 - 6);
           } else {
             ctx.fillStyle = '#0066ff';
             ctx.fillRect(10, height - 25, width - 20, 20);
             ctx.fillStyle = '#fff';
             ctx.font = 'bold 8px monospace';
-            ctx.fillText('INSPECTING: DR. EVELYN', 15, height - 15);
-            ctx.fillText('DIALOGUE RESPONSE: [A] Empathic', 15, height - 7);
+            ctx.fillText(t('hud.walkthrough.demo.p3.inspecting'), 15, height - 15);
+            ctx.fillText(t('hud.walkthrough.demo.p3.dialogueResponse'), 15, height - 7);
           }
         }
 
         ctx.fillStyle = '#0066ff';
         ctx.font = 'bold 9px monospace';
-        ctx.fillText('SPATIAL LOCATOR PREVIEW', 10, 15);
+        ctx.fillText(t('hud.walkthrough.demo.p3.preview'), 10, 15);
       } 
       else if (activePuzzle === 4) {
         ctx.clearRect(0, 0, width, height);
@@ -466,22 +453,22 @@ function WalkthroughDemo({ activePuzzle }) {
         if (t >= 80 && t < 105) {
           const p = (t - 80) / 25;
           ctx.font = '15px sans-serif';
-          ctx.fillText('👇', cards[0].x + 8, cards[0].y + cards[0].h + 12 - p * 8);
+          ctx.fillText(t('hud.walkthrough.demo.pointingHand'), cards[0].x + 8, cards[0].y + cards[0].h + 12 - p * 8);
         } else if (t >= 110 && t < 135) {
           const p = (t - 110) / 25;
           ctx.font = '15px sans-serif';
-          ctx.fillText('👇', cards[1].x + 8, cards[1].y + cards[1].h + 12 - p * 8);
+          ctx.fillText(t('hud.walkthrough.demo.pointingHand'), cards[1].x + 8, cards[1].y + cards[1].h + 12 - p * 8);
         }
 
         if (t >= 140 && t < 220) {
           ctx.fillStyle = '#39ff14';
           ctx.font = 'bold 10px monospace';
-          ctx.fillText('QUANTUM MATCH ACCURED: +10 PTS', width/2 - 80, height - 10);
+          ctx.fillText(t('hud.walkthrough.demo.p4.matchAccrued'), width/2 - 80, height - 10);
         }
 
         ctx.fillStyle = '#ff2a5f';
         ctx.font = 'bold 9px monospace';
-        ctx.fillText('MEMORY GRID PREVIEW', 10, 15);
+        ctx.fillText(t('hud.walkthrough.demo.p4.preview'), 10, 15);
       } 
       else if (activePuzzle === 5) {
         ctx.clearRect(0, 0, width, height);
@@ -560,12 +547,12 @@ function WalkthroughDemo({ activePuzzle }) {
         if (t >= 180 && t < 210) {
           const p = (t - 180) / 30;
           ctx.font = '15px sans-serif';
-          ctx.fillText('👇 Cup P3', currentX[2] - 25, centerLine - 22 + (1 - p) * 12);
+          ctx.fillText(t('hud.walkthrough.demo.p5.cupHint', { cup: 'P3' }), currentX[2] - 25, centerLine - 22 + (1 - p) * 12);
         }
 
         ctx.fillStyle = '#bc34fa';
         ctx.font = 'bold 9px monospace';
-        ctx.fillText('ATTENTION TRACKER SHUFFLE', 10, 15);
+        ctx.fillText(t('hud.walkthrough.demo.p5.preview'), 10, 15);
       }
 
       animationFrameId = requestAnimationFrame(render);
@@ -659,6 +646,24 @@ export default function PuzzleHUD({
   playMode,
   children
 }) {
+  const { t } = useTranslation();
+
+  const PATTERNS = useMemo(() => {
+    const translated = t('hud.patterns', { returnObjects: true }) || [];
+    return patternShapeData.map((base, i) => ({
+      ...base,
+      title: translated[i]?.title || '',
+      description: translated[i]?.description || '',
+      explanation: translated[i]?.explanation || '',
+      sequence: base.sequence.map((s, j) => ({ ...s, label: translated[i]?.sequence[j] || '' })),
+      options: base.options.map((o, j) => ({
+        ...o,
+        label: translated[i]?.options[j]?.label || '',
+        desc: translated[i]?.options[j]?.desc || ''
+      }))
+    }));
+  }, [t]);
+
   const [sessionTime, setSessionTime] = useState(0);
   const [hintText, setHintText] = useState('');
   const [showHintModal, setShowHintModal] = useState(false);
@@ -667,20 +672,16 @@ export default function PuzzleHUD({
   const [p2Toast, setP2Toast] = useState(null);
   const [hoveredConstructor, setHoveredConstructor] = useState(null);
 
-  const [logLines, setLogLines] = useState([
-    "Calibrating cognitive logic engine...",
-    "Ready for candidate response pattern capture...",
-    "Telemetry logging active."
-  ]);
+  const [logLines, setLogLines] = useState(t('hud.logs.initial', { returnObjects: true }));
 
   const getLevelMeta = () => {
     switch (activePuzzle) {
-      case 1: return { diff: 'HARD', diffColor: 'var(--accent-red)', time: '3-5 MIN', code: 'PHYS-01' };
-      case 2: return { diff: 'MEDIUM', diffColor: 'var(--accent-yellow)', time: '2-3 MIN', code: 'LOGC-02' };
-      case 3: return { diff: 'MEDIUM', diffColor: 'var(--accent-yellow)', time: '3-4 MIN', code: 'EQ-03' };
-      case 4: return { diff: 'EASY', diffColor: 'var(--accent-green)', time: '1-2 MIN', code: 'MEM-04' };
-      case 5: return { diff: 'HARD', diffColor: 'var(--accent-red)', time: '2-3 MIN', code: 'ATTN-05' };
-      default: return { diff: 'MEDIUM', diffColor: 'var(--accent-yellow)', time: '2 MIN', code: 'CORE' };
+      case 1: return { diff: t('hud.levelMeta.diff.hard'), diffColor: 'var(--accent-red)', time: t('hud.levelMeta.time.p1'), code: t('hud.levelMeta.code.p1') };
+      case 2: return { diff: t('hud.levelMeta.diff.medium'), diffColor: 'var(--accent-yellow)', time: t('hud.levelMeta.time.p2'), code: t('hud.levelMeta.code.p2') };
+      case 3: return { diff: t('hud.levelMeta.diff.medium'), diffColor: 'var(--accent-yellow)', time: t('hud.levelMeta.time.p3'), code: t('hud.levelMeta.code.p3') };
+      case 4: return { diff: t('hud.levelMeta.diff.easy'), diffColor: 'var(--accent-green)', time: t('hud.levelMeta.time.p4'), code: t('hud.levelMeta.code.p4') };
+      case 5: return { diff: t('hud.levelMeta.diff.hard'), diffColor: 'var(--accent-red)', time: t('hud.levelMeta.time.p5'), code: t('hud.levelMeta.code.p5') };
+      default: return { diff: t('hud.levelMeta.diff.default'), diffColor: 'var(--accent-yellow)', time: t('hud.levelMeta.time.default'), code: t('hud.levelMeta.code.default') };
     }
   };
 
@@ -688,41 +689,41 @@ export default function PuzzleHUD({
     let newLog = "";
     if (activePuzzle === 1) {
       if (puzzleState.p1Ball?.active) {
-        newLog = "Physics simulation engine active. Evaluating trial trajectory...";
+        newLog = t('hud.logs.p1.simulationActive');
       } else if (puzzleState.p1Ball?.status === 'success') {
-        newLog = "Objective aligned. Analyzing planning efficiency and logic path.";
+        newLog = t('hud.logs.p1.success');
       } else if (puzzleState.p1Ball?.status === 'failed') {
-        newLog = "Trajectory deviation detected. Measuring adjustment latency...";
+        newLog = t('hud.logs.p1.failed');
       } else if ((puzzleState.p1Items || []).length > 0) {
-        newLog = `Spatial planning active: candidate placed sandbox component (${puzzleState.p1Items.length} items total).`;
+        newLog = t('hud.logs.p1.itemPlaced', { count: puzzleState.p1Items.length });
       }
     } else if (activePuzzle === 2) {
       if (puzzleState.p2Status === 'playing') {
-        newLog = `Shape pattern trial initialized. Measuring recognition speed (Trial ${puzzleState.p2CurrentTrialIndex + 1}/5).`;
+        newLog = t('hud.logs.p2.playing', { current: puzzleState.p2CurrentTrialIndex + 1, total: 5 });
       } else if (puzzleState.p2Status === 'success') {
-        newLog = "Shape patterns finalized. Calculating reasoning accuracy index.";
+        newLog = t('hud.logs.p2.success');
       }
     } else if (activePuzzle === 3) {
       if (puzzleState.p3SelectedNPC) {
-        newLog = `Inspecting crew profile. Logging social evaluation choices...`;
+        newLog = t('hud.logs.p3.inspecting');
       } else if (puzzleState.p3Status === 'deciding') {
-        newLog = "Prioritization protocol active: analyzing candidate value ranking...";
+        newLog = t('hud.logs.p3.deciding');
       }
     } else if (activePuzzle === 4) {
       if (puzzleState.p4State === 'memorizing') {
-        newLog = "Memory matrix active. Measuring digit span retention time...";
+        newLog = t('hud.logs.p4.memorizing');
       } else if (puzzleState.p4State === 'playing') {
-        newLog = `Holographic pair matched. Tracking recall rate and click efficiency (${puzzleState.p4PairsMatched}/6 cleared).`;
+        newLog = t('hud.logs.p4.playing', { matched: puzzleState.p4PairsMatched, total: 6 });
       } else if (puzzleState.p4State === 'success') {
-        newLog = "Grid decrypted. Memory retention calibration complete.";
+        newLog = t('hud.logs.p4.success');
       }
     } else if (activePuzzle === 5) {
       if (puzzleState.p5State === 'shuffling') {
-        newLog = "Cylinder tracking: containment pods swapping. Capturing attention tracking accuracy...";
+        newLog = t('hud.logs.p5.shuffling');
       } else if (puzzleState.p5State === 'guess') {
-        newLog = "Selection prompt active. Evaluating tracking focus retention...";
+        newLog = t('hud.logs.p5.guess');
       } else if (puzzleState.p5State === 'success') {
-        newLog = "Sentinel core synced. High attention accuracy logged.";
+        newLog = t('hud.logs.p5.success');
       }
     }
 
@@ -736,6 +737,7 @@ export default function PuzzleHUD({
     }
   }, [
     activePuzzle,
+    t,
     puzzleState.p1Ball?.active,
     puzzleState.p1Ball?.status,
     (puzzleState.p1Items || []).length,
@@ -922,28 +924,7 @@ export default function PuzzleHUD({
 
   const handleRequestHint = () => {
     onMicroActionRef.current(`puzzle${activePuzzle}`, 'hint');
-    let text = '';
-    
-    switch (activePuzzle) {
-      case 1:
-        text = "LEVEL 1: Click Ramps, Springs, or Levers to add tools. Move/rotate them. Press LAUNCH BALL to see if the ball drops into the green target portal.";
-        break;
-      case 2:
-        text = "LEVEL 2: Check shape order, count logic, or spin rates. Click matching answer keys to proceed.";
-        break;
-      case 3:
-        text = "LEVEL 3: Click Inspect next to all three survivors. Talk to Marcus, Evelyn, and Leo. Once scanned, pick who you prioritze to extract.";
-        break;
-      case 4:
-        text = "LEVEL 4: Memorize cards. Click to flip. Select twins to clear pairs. Deducts 5 points per mismatch.";
-        break;
-      case 5:
-        text = "LEVEL 5: Track hidden target nodes. Follow shuffling cylinders. Guess the correct cup slot.";
-        break;
-      default:
-        text = "Complete the visual interactions to bypass lockdown.";
-    }
-    
+    const text = t(`hud.hints.p${activePuzzle}`, { defaultValue: t('hud.hints.default') });
     setHintText(text);
     setShowHintModal(true);
   };
@@ -953,7 +934,7 @@ export default function PuzzleHUD({
     if (!isAutosolve) {
       const playIndex = (PUZZLE_SEQUENCE || [2, 4, 3, 1, 5]).indexOf(activePuzzle);
       const displayPhase = playIndex !== -1 ? playIndex + 1 : activePuzzle;
-      const confirmSkip = window.confirm(`Skip Phase ${displayPhase}? This action will be logged.`);
+      const confirmSkip = window.confirm(t('hud.skip.confirm', { phase: displayPhase }));
       if (!confirmSkip) return;
     }
 
@@ -1057,7 +1038,7 @@ export default function PuzzleHUD({
     } else if (action === 'confirm_selections') {
       const selected = puzzleState.p5Cones.filter(c => c.isSelected);
       if (selected.length !== 1) {
-        alert("⚠️ SELECTION ERROR: Please select exactly 1 cup.");
+        alert(t('hud.controls.phase5.selectExactlyOne'));
         return;
       }
 
@@ -1157,10 +1138,10 @@ export default function PuzzleHUD({
       // Show small toast popup for 1.2s then auto-advance
       setP2Toast({
         isCorrect: correct,
-        title: correct ? 'Correct Answer!' : 'Wrong Answer!',
-        message: correct 
-          ? `Option ${val}: ${selectedOpt?.desc || ''}`
-          : `Correct was Option ${currentTrialData.correctOption}: ${correctOpt?.desc || ''}`
+        title: correct ? t('hud.controls.phase2.toast.correctTitle') : t('hud.controls.phase2.toast.wrongTitle'),
+        message: correct
+          ? t('hud.controls.phase2.toast.correctMessage', { option: val, desc: selectedOpt?.desc || '' })
+          : t('hud.controls.phase2.toast.wrongMessage', { option: currentTrialData.correctOption, desc: correctOpt?.desc || '' })
       });
 
       setTimeout(() => {
@@ -1279,22 +1260,22 @@ export default function PuzzleHUD({
     const playIndex = (PUZZLE_SEQUENCE || [2, 4, 3, 1, 5]).indexOf(activePuzzle);
     const phaseNum = playIndex !== -1 ? playIndex + 1 : activePuzzle;
     switch (activePuzzle) {
-      case 1: return `Phase ${phaseNum}: Drop the Ball`;
-      case 2: return `Phase ${phaseNum}: Shape Patterns`;
-      case 3: return `Phase ${phaseNum}: Save the Crew`;
-      case 4: return `Phase ${phaseNum}: Match Cards`;
-      case 5: return `Phase ${phaseNum}: Follow the Cups`;
-      default: return `Phase ${activePuzzle}`;
+      case 1: return t('hud.phase.title.p1', { num: phaseNum });
+      case 2: return t('hud.phase.title.p2', { num: phaseNum });
+      case 3: return t('hud.phase.title.p3', { num: phaseNum });
+      case 4: return t('hud.phase.title.p4', { num: phaseNum });
+      case 5: return t('hud.phase.title.p5', { num: phaseNum });
+      default: return t('hud.phase.title.default', { num: activePuzzle });
     }
   };
 
   const getLevelDescription = () => {
     switch (activePuzzle) {
-      case 1: return "Construct a trajectory path. Add Ramps, Springs, or Levers, and rotate them to drop the ball safely into the green target portal.";
-      case 2: return "Analyze the progression rules of the geometric shapes. Click on the option below that fits the logical sequence pattern.";
-      case 3: return "Establish neural sync links to rescue crew survivors. Inspect and talk to Dr. Evelyn, Marcus, and Leo to prioritize your rescue order.";
-      case 4: return "Match 6 pairs of geometric shape cards. Memorize shape locations during the initial 10-second look, then select matching card numbers (#01-#12) to clear the grid.";
-      case 5: return "Watch the ball hide under the cup. Track the cups closely as they move and shuffle, then guess which cup slot hides the target ball.";
+      case 1: return t('hud.phase.description.p1');
+      case 2: return t('hud.phase.description.p2');
+      case 3: return t('hud.phase.description.p3');
+      case 4: return t('hud.phase.description.p4');
+      case 5: return t('hud.phase.description.p5');
       default: return "";
     }
   };
@@ -1302,36 +1283,40 @@ export default function PuzzleHUD({
   const getChecklistItems = () => {
     switch (activePuzzle) {
       case 1:
-        return [
-          { label: "Add at least 1 path tool", completed: (puzzleState.p1Items || []).length > 0 },
-          { label: "Target ball path simulated", completed: puzzleState.p1Ball?.active },
-          { label: "Guide ball to the target portal", completed: puzzleState.p1Ball?.status === 'success' }
-        ];
+        return t('hud.checklist.p1', { returnObjects: true }).map((item, idx) => ({
+          ...item,
+          completed: [
+            (puzzleState.p1Items || []).length > 0,
+            puzzleState.p1Ball?.active,
+            puzzleState.p1Ball?.status === 'success'
+          ][idx]
+        }));
       case 2:
         return [
-          { label: "Start the shape sequence", completed: puzzleState.p2Status === 'playing' || puzzleState.p2Status === 'success' },
-          { label: "Complete pattern trial " + (puzzleState.p2CurrentTrialIndex + 1) + "/5", completed: puzzleState.p2CurrentTrialIndex > 0 },
-          { label: "Submit final shape patterns", completed: puzzleState.p2Status === 'success' }
+          { label: t('hud.checklist.p2.start'), completed: puzzleState.p2Status === 'playing' || puzzleState.p2Status === 'success' },
+          { label: t('hud.checklist.p2.trial', { current: puzzleState.p2CurrentTrialIndex + 1 }), completed: puzzleState.p2CurrentTrialIndex > 0 },
+          { label: t('hud.checklist.p2.final'), completed: puzzleState.p2Status === 'success' }
         ];
-      case 3:
+      case 3: {
         const discovered = puzzleState.p3DiscoveredNPCs || [];
         return [
-          { label: "Inspect Dr. Evelyn (Scientist)", completed: discovered.includes('scientist') },
-          { label: "Inspect Marcus (Engineer)", completed: discovered.includes('engineer') },
-          { label: "Inspect Leo (Child)", completed: discovered.includes('child') },
-          { label: "Prioritize crew member to save", completed: puzzleState.p3Status === 'deciding' }
+          { label: t('hud.checklist.p3.scientist'), completed: discovered.includes('scientist') },
+          { label: t('hud.checklist.p3.engineer'), completed: discovered.includes('engineer') },
+          { label: t('hud.checklist.p3.child'), completed: discovered.includes('child') },
+          { label: t('hud.checklist.p3.prioritize'), completed: puzzleState.p3Status === 'deciding' }
         ];
+      }
       case 4:
         return [
-          { label: "Wait for memorization look", completed: puzzleState.p4State === 'playing' || puzzleState.p4State === 'success' },
-          { label: "Flip and match shape pairs", completed: puzzleState.p4PairsMatched > 0 },
-          { label: "Clear card grid matching pairs", completed: puzzleState.p4State === 'success' }
+          { label: t('hud.checklist.p4.memorize'), completed: puzzleState.p4State === 'playing' || puzzleState.p4State === 'success' },
+          { label: t('hud.checklist.p4.match'), completed: puzzleState.p4PairsMatched > 0 },
+          { label: t('hud.checklist.p4.clear'), completed: puzzleState.p4State === 'success' }
         ];
       case 5:
         return [
-          { label: "Trigger cup shuffle process", completed: puzzleState.p5State === 'lowering' || puzzleState.p5State === 'shuffling' || puzzleState.p5State === 'guess' || puzzleState.p5State === 'reveal' || puzzleState.p5State === 'success' || puzzleState.p5State === 'failed' },
-          { label: "Follow moving cups closely", completed: puzzleState.p5State === 'guess' || puzzleState.p5State === 'reveal' || puzzleState.p5State === 'success' || puzzleState.p5State === 'failed' },
-          { label: "Guess correct hidden ball cup", completed: puzzleState.p5State === 'reveal' || puzzleState.p5State === 'success' || puzzleState.p5State === 'failed' }
+          { label: t('hud.checklist.p5.trigger'), completed: puzzleState.p5State === 'lowering' || puzzleState.p5State === 'shuffling' || puzzleState.p5State === 'guess' || puzzleState.p5State === 'reveal' || puzzleState.p5State === 'success' || puzzleState.p5State === 'failed' },
+          { label: t('hud.checklist.p5.follow'), completed: puzzleState.p5State === 'guess' || puzzleState.p5State === 'reveal' || puzzleState.p5State === 'success' || puzzleState.p5State === 'failed' },
+          { label: t('hud.checklist.p5.guess'), completed: puzzleState.p5State === 'reveal' || puzzleState.p5State === 'success' || puzzleState.p5State === 'failed' }
         ];
       default:
         return [];
@@ -1339,67 +1324,11 @@ export default function PuzzleHUD({
   };
 
   const getWalkthroughStepTitle = () => {
-    switch (activePuzzle) {
-      case 1:
-        if (walkthroughStep === 1) return "How to Play";
-        if (walkthroughStep === 2) return "Add a Tool";
-        if (walkthroughStep === 3) return "Adjust the Tool";
-        return "Drop the Ball";
-      case 2:
-        if (walkthroughStep === 1) return "Start";
-        if (walkthroughStep === 2) return "Find the Pattern";
-        return "Choose Shape";
-      case 3:
-        if (walkthroughStep === 1) return "Instructions";
-        if (walkthroughStep === 2) return "Inspect scientist";
-        if (walkthroughStep === 3) return "Send message";
-        if (walkthroughStep === 4) return "Return to list";
-        if (walkthroughStep === 5) return "Rescue";
-        return "Choose who to save first";
-      case 4:
-        if (walkthroughStep === 1) return "Start";
-        if (walkthroughStep === 2) return "Remember positions";
-        if (walkthroughStep === 3) return "Flip card";
-        return "Find pair";
-      case 5:
-        if (walkthroughStep === 1) return "Watch ball";
-        if (walkthroughStep === 2) return "Track cups";
-        return "Guess cup";
-      default:
-        return "";
-    }
+    return t(`hud.walkthrough.title.p${activePuzzle}.${walkthroughStep}`, { defaultValue: '' });
   };
 
   const getWalkthroughStepDesc = () => {
-    switch (activePuzzle) {
-      case 1:
-        if (walkthroughStep === 1) return "Watch the level instructions demo and click START THE GAME.";
-        if (walkthroughStep === 2) return "Click +Ramp, +Spring, or +Lever below to add it to the board.";
-        if (walkthroughStep === 3) return "Click the placed tool to show its controls.";
-        return "Move or rotate the tool, then click LAUNCH TEST to drop the ball into the green portal.";
-      case 2:
-        if (walkthroughStep === 1) return "Watch the shape pattern demo and click START THE GAME.";
-        if (walkthroughStep === 2) return "Look at the rotating shapes on the screen and choose the option below that fits the pattern.";
-        return "Answer all 5 shape patterns, then click SUBMIT ANSWERS.";
-      case 3:
-        if (walkthroughStep === 1) return "Watch the scanner animation, then click START THE GAME.";
-        if (walkthroughStep === 2) return "Click 'Inspect' next to Dr. Evelyn to talk to her.";
-        if (walkthroughStep === 3) return "Choose a reply option to send to her.";
-        if (walkthroughStep === 4) return "Click 'BACK TO LIST' to return.";
-        if (walkthroughStep === 5) return "Talk to all survivors, then click 'START RESCUE SYSTEM'.";
-        return "Select who you want to save first.";
-      case 4:
-        if (walkthroughStep === 1) return "Watch the card match preview and click START THE GAME.";
-        if (walkthroughStep === 2) return "Remember card positions during the 10-second preview.";
-        if (walkthroughStep === 3) return "Click on a card to flip it over.";
-        return "Click another card with the same shape to find the pair.";
-      case 5:
-        if (walkthroughStep === 1) return "Find the ball under the cup, then click 'START SHUFFLE'.";
-        if (walkthroughStep === 2) return "Watch the cups closely as they move and swap positions.";
-        return "Click the cup slot where the ball is hidden and click CONFIRM.";
-      default:
-        return "";
-    }
+    return t(`hud.walkthrough.description.p${activePuzzle}.${walkthroughStep}`, { defaultValue: '' });
   };
 
   const getMaxSteps = () => {
@@ -1420,19 +1349,19 @@ export default function PuzzleHUD({
   const getRadarTargets = () => {
     switch (activePuzzle) {
       case 1:
-        return [{ x: 0, z: -2.0, label: 'Sandbox Target Core', color: 'var(--accent-green)' }];
+        return [{ x: 0, z: -2.0, label: t('hud.radar.p1'), color: 'var(--accent-green)' }];
       case 2:
-        return [{ x: 0, z: -2.0, label: 'Logical Pattern Core', color: 'var(--accent-yellow)' }];
+        return [{ x: 0, z: -2.0, label: t('hud.radar.p2'), color: 'var(--accent-yellow)' }];
       case 3:
         return [
-          { x: -1.2, z: -1.5, label: 'Dr. Evelyn (Scientist)', color: 'var(--accent-cyan)' },
-          { x: 0.2, z: -2.2, label: 'Marcus (Engineer)', color: 'var(--accent-purple)' },
-          { x: 1.4, z: -1.4, label: 'Leo (Child)', color: 'var(--accent-red)' }
+          { x: -1.2, z: -1.5, label: t('hud.radar.p3Scientist'), color: 'var(--accent-cyan)' },
+          { x: 0.2, z: -2.2, label: t('hud.radar.p3Engineer'), color: 'var(--accent-purple)' },
+          { x: 1.4, z: -1.4, label: t('hud.radar.p3Child'), color: 'var(--accent-red)' }
         ];
       case 4:
-        return [{ x: 0, z: -2.0, label: 'Decryption Module', color: 'var(--accent-purple)' }];
+        return [{ x: 0, z: -2.0, label: t('hud.radar.p4'), color: 'var(--accent-purple)' }];
       case 5:
-        return [{ x: 0, z: -2.0, label: 'A.R.I.A. Sentinel Core', color: 'var(--accent-cyan)' }];
+        return [{ x: 0, z: -2.0, label: t('hud.radar.p5'), color: 'var(--accent-cyan)' }];
       default:
         return [];
     }
@@ -1450,7 +1379,7 @@ export default function PuzzleHUD({
               className="cyber-button btn-green"
               style={{ width: '100%', height: '42px', fontWeight: 600 }}
             >
-              START THE GAME
+              {t('hud.controls.phase1.startButton')}
             </button>
           </div>
         );
@@ -1460,58 +1389,58 @@ export default function PuzzleHUD({
         <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
           <div>
             <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)', display: 'block', marginBottom: '8px', textTransform: 'uppercase', fontFamily: 'var(--font-title)' }}>
-              PATH CONSTRUCTORS
+              {t('hud.controls.phase1.pathConstructors')}
             </span>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px', marginBottom: '12px' }}>
-              <button 
-                onClick={() => puzzleState.p1InputHandler && puzzleState.p1InputHandler('add', { type: 'ramp' })} 
+              <button
+                onClick={() => puzzleState.p1InputHandler && puzzleState.p1InputHandler('add', { type: 'ramp' })}
                 onMouseEnter={() => setHoveredConstructor('ramp')}
                 onMouseLeave={() => setHoveredConstructor(null)}
-                className="cyber-button outline-hover-cyan" 
-                style={{ padding: '8px', borderColor: hoveredConstructor === 'ramp' ? 'var(--neon-cyan)' : 'var(--border-color)' }} 
+                className="cyber-button outline-hover-cyan"
+                style={{ padding: '8px', borderColor: hoveredConstructor === 'ramp' ? 'var(--neon-cyan)' : 'var(--border-color)' }}
                 disabled={puzzleState.p1Ball.active}
               >
-                + Ramp
+                {t('hud.controls.phase1.addRamp')}
               </button>
-              <button 
-                onClick={() => puzzleState.p1InputHandler && puzzleState.p1InputHandler('add', { type: 'spring' })} 
+              <button
+                onClick={() => puzzleState.p1InputHandler && puzzleState.p1InputHandler('add', { type: 'spring' })}
                 onMouseEnter={() => setHoveredConstructor('spring')}
                 onMouseLeave={() => setHoveredConstructor(null)}
-                className="cyber-button outline-hover-green" 
-                style={{ padding: '8px', borderColor: hoveredConstructor === 'spring' ? 'var(--neon-green)' : 'var(--border-color)' }} 
+                className="cyber-button outline-hover-green"
+                style={{ padding: '8px', borderColor: hoveredConstructor === 'spring' ? 'var(--neon-green)' : 'var(--border-color)' }}
                 disabled={puzzleState.p1Ball.active}
               >
-                + Spring
+                {t('hud.controls.phase1.addSpring')}
               </button>
-              <button 
-                onClick={() => puzzleState.p1InputHandler && puzzleState.p1InputHandler('add', { type: 'lever' })} 
+              <button
+                onClick={() => puzzleState.p1InputHandler && puzzleState.p1InputHandler('add', { type: 'lever' })}
                 onMouseEnter={() => setHoveredConstructor('lever')}
                 onMouseLeave={() => setHoveredConstructor(null)}
-                className="cyber-button outline-hover-yellow" 
-                style={{ padding: '8px', borderColor: hoveredConstructor === 'lever' ? 'var(--neon-yellow)' : 'var(--border-color)' }} 
+                className="cyber-button outline-hover-yellow"
+                style={{ padding: '8px', borderColor: hoveredConstructor === 'lever' ? 'var(--neon-yellow)' : 'var(--border-color)' }}
                 disabled={puzzleState.p1Ball.active}
               >
-                + Lever
+                {t('hud.controls.phase1.addLever')}
               </button>
-              <button 
-                onClick={() => puzzleState.p1InputHandler && puzzleState.p1InputHandler('add', { type: 'portal' })} 
+              <button
+                onClick={() => puzzleState.p1InputHandler && puzzleState.p1InputHandler('add', { type: 'portal' })}
                 onMouseEnter={() => setHoveredConstructor('portal')}
                 onMouseLeave={() => setHoveredConstructor(null)}
-                className="cyber-button outline-hover-purple" 
-                style={{ padding: '8px', borderColor: hoveredConstructor === 'portal' ? 'var(--neon-purple)' : 'var(--border-color)' }} 
+                className="cyber-button outline-hover-purple"
+                style={{ padding: '8px', borderColor: hoveredConstructor === 'portal' ? 'var(--neon-purple)' : 'var(--border-color)' }}
                 disabled={puzzleState.p1Ball.active}
               >
-                + Portals
+                {t('hud.controls.phase1.addPortal')}
               </button>
             </div>
 
             {/* Interactive Object Tooltip / Descriptions Panel */}
-            <div className="matte-card animate-fade-in" style={{ 
-              padding: '12px 14px', 
-              background: 'rgba(19, 22, 28, 0.65)', 
-              minHeight: '75px', 
-              display: 'flex', 
-              flexDirection: 'column', 
+            <div className="matte-card animate-fade-in" style={{
+              padding: '12px 14px',
+              background: 'rgba(19, 22, 28, 0.65)',
+              minHeight: '75px',
+              display: 'flex',
+              flexDirection: 'column',
               justifyContent: 'center',
               border: hoveredConstructor ? `1px solid ${hoveredConstructor === 'portal' ? 'var(--neon-purple)' : `var(--neon-${hoveredConstructor})`}` : '1px solid var(--border-color)',
               boxShadow: hoveredConstructor ? `0 0 10px rgba(${hoveredConstructor === 'portal' ? '168, 85, 247' : (hoveredConstructor === 'ramp' ? '0, 229, 255' : (hoveredConstructor === 'spring' ? '57, 255, 20' : '255, 230, 0'))}, 0.15)` : 'none',
@@ -1520,27 +1449,27 @@ export default function PuzzleHUD({
               {hoveredConstructor ? (() => {
                 const descriptions = {
                   ramp: {
-                    title: "📐 Gravity Ramp",
-                    desc: "A sloped girder track. Slides the ball down, converting vertical momentum to guided horizontal velocity.",
-                    impact: "Physics impact: Guides sliding angle & direction",
+                    title: t('hud.controls.phase1.tools.ramp.title'),
+                    desc: t('hud.controls.phase1.tools.ramp.desc'),
+                    impact: t('hud.controls.phase1.tools.ramp.impact'),
                     color: 'var(--neon-cyan)'
                   },
                   spring: {
-                    title: "🌀 Bounce Spring",
-                    desc: "A coiled launcher pad. Launches the ball with a high upward velocity upon collision.",
-                    impact: "Physics impact: High upward vertical acceleration",
+                    title: t('hud.controls.phase1.tools.spring.title'),
+                    desc: t('hud.controls.phase1.tools.spring.desc'),
+                    impact: t('hud.controls.phase1.tools.spring.impact'),
                     color: 'var(--neon-green)'
                   },
                   lever: {
-                    title: "⚖️ Balance Lever",
-                    desc: "A seesaw platform pivoted at the center. Automatically tilts under gravity/ball impact to redirect its path.",
-                    impact: "Physics impact: Rotational gravity-based bridge",
+                    title: t('hud.controls.phase1.tools.lever.title'),
+                    desc: t('hud.controls.phase1.tools.lever.desc'),
+                    impact: t('hud.controls.phase1.tools.lever.impact'),
                     color: 'var(--neon-yellow)'
                   },
                   portal: {
-                    title: "🌌 Linked Quantum Portals",
-                    desc: "A pair of linked portals. Entering Port A (Blue) instantly teleports the ball out of Port B (Orange), preserving momentum.",
-                    impact: "Physics impact: Spatially linked momentum transfer",
+                    title: t('hud.controls.phase1.tools.portal.title'),
+                    desc: t('hud.controls.phase1.tools.portal.desc'),
+                    impact: t('hud.controls.phase1.tools.portal.impact'),
                     color: 'var(--neon-purple)'
                   }
                 };
@@ -1549,7 +1478,7 @@ export default function PuzzleHUD({
                   <div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
                       <span style={{ fontSize: '0.78rem', color: tool.color, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px' }}>{tool.title}</span>
-                      <span style={{ fontSize: '0.62rem', color: 'var(--text-muted)', background: 'rgba(255,255,255,0.05)', padding: '2px 6px', borderRadius: '3px' }}>TOOL INFORMATION</span>
+                      <span style={{ fontSize: '0.62rem', color: 'var(--text-muted)', background: 'rgba(255,255,255,0.05)', padding: '2px 6px', borderRadius: '3px' }}>{t('hud.controls.phase1.toolInformation')}</span>
                     </div>
                     <p style={{ fontSize: '0.72rem', color: 'var(--text-main)', margin: 0, lineHeight: '1.35' }}>{tool.desc}</p>
                     <p style={{ fontSize: '0.62rem', color: 'var(--text-muted)', marginTop: '4px', fontStyle: 'italic' }}>{tool.impact}</p>
@@ -1559,7 +1488,7 @@ export default function PuzzleHUD({
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-muted)' }}>
                   <HelpCircle size={14} style={{ color: 'var(--accent-purple)' }} />
                   <span style={{ fontSize: '0.72rem' }}>
-                    💡 Hover over any constructor button to see its physical properties, dimensions, and game function.
+                    {t('hud.controls.phase1.hoverHint')}
                   </span>
                 </div>
               )}
@@ -1572,8 +1501,8 @@ export default function PuzzleHUD({
             return (
               <div className="matte-card" style={{ padding: '12px 16px', background: 'var(--bg-dark)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div>
-                  <span style={{ fontSize: '0.7rem', color: 'var(--accent-purple)', fontWeight: 600 }}>{selectedItem.type.toUpperCase()} SELECTED</span>
-                  <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)', display: 'block' }}>Adjust tools rotation and coordinates below</span>
+                  <span style={{ fontSize: '0.7rem', color: 'var(--accent-purple)', fontWeight: 600 }}>{t('hud.controls.phase1.selectedLabel', { type: selectedItem.type.toUpperCase() })}</span>
+                  <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)', display: 'block' }}>{t('hud.controls.phase1.adjustHint')}</span>
                 </div>
                 <div style={{ display: 'flex', gap: '6px' }}>
                   <button onClick={() => puzzleState.p1InputHandler && puzzleState.p1InputHandler('adjust', { id: selectedItem.id, field: 'x', change: -0.05 })} className="cyber-button" style={{ padding: '6px 10px' }} disabled={puzzleState.p1Ball.active}><ArrowLeft size={12} /></button>
@@ -1586,13 +1515,13 @@ export default function PuzzleHUD({
                       <button onClick={() => puzzleState.p1InputHandler && puzzleState.p1InputHandler('adjust', { id: selectedItem.id, field: 'rotation', change: 15 })} className="cyber-button" style={{ padding: '6px 10px' }} disabled={puzzleState.p1Ball.active}><RotateCw size={12} /></button>
                     </>
                   )}
-                  <button onClick={() => puzzleState.p1InputHandler && puzzleState.p1InputHandler('delete', { id: selectedItem.id })} className="cyber-button btn-pink" style={{ padding: '6px 12px' }} disabled={puzzleState.p1Ball.active}>Delete</button>
+                  <button onClick={() => puzzleState.p1InputHandler && puzzleState.p1InputHandler('delete', { id: selectedItem.id })} className="cyber-button btn-pink" style={{ padding: '6px 12px' }} disabled={puzzleState.p1Ball.active}>{t('hud.controls.phase1.deleteButton')}</button>
                 </div>
               </div>
             );
           })() : (
             <div style={{ textAlign: 'center', fontSize: '0.74rem', color: 'var(--text-muted)', border: '1px dashed var(--border-color)', padding: '10px', borderRadius: '4px' }}>
-              💡 Click on any placed tool in the scene to move or rotate it.
+              {t('hud.controls.phase1.clickToolHint')}
             </div>
           )}
 
@@ -1603,21 +1532,21 @@ export default function PuzzleHUD({
               style={{ flex: 2, height: '40px' }}
               disabled={puzzleState.p1Ball.active}
             >
-              LAUNCH BALL
+              {t('hud.controls.phase1.launchButton')}
             </button>
             <button
               onClick={() => puzzleState.p1InputHandler && puzzleState.p1InputHandler('reset')}
               className="cyber-button btn-pink"
               style={{ flex: 1, height: '40px' }}
             >
-              RESET
+              {t('hud.controls.phase1.resetButton')}
             </button>
             <button
               onClick={() => puzzleState.p1InputHandler && puzzleState.p1InputHandler('new_layout')}
               className="cyber-button"
               style={{ flex: 1.2, height: '40px', borderColor: 'var(--neon-cyan)', color: 'var(--neon-cyan)' }}
             >
-              🎲 NEW LAYOUT
+              {t('hud.controls.phase1.newLayoutButton')}
             </button>
           </div>
         </div>
@@ -1635,7 +1564,7 @@ export default function PuzzleHUD({
               className="cyber-button btn-green"
               style={{ width: '100%', height: '42px', fontWeight: 600 }}
             >
-              START SHAPE PATTERNS
+              {t('hud.controls.phase2.startButton')}
             </button>
           </div>
         );
@@ -1648,7 +1577,7 @@ export default function PuzzleHUD({
             className="cyber-button btn-green"
             style={{ width: '100%', height: '42px', fontWeight: 600 }}
           >
-            COMPLETE STAGE
+            {t('hud.controls.phase2.completeButton')}
           </button>
         );
       }
@@ -1657,8 +1586,8 @@ export default function PuzzleHUD({
       return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>PATTERN {puzzleState.p2CurrentTrialIndex + 1} OF 5</span>
-            <span style={{ fontSize: '0.74rem', color: 'var(--accent-purple)', fontWeight: 600 }}>STREAK: {puzzleState.p2Streak}</span>
+            <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>{t('hud.controls.phase2.patternProgress', { current: puzzleState.p2CurrentTrialIndex + 1, total: 5 })}</span>
+            <span style={{ fontSize: '0.74rem', color: 'var(--accent-purple)', fontWeight: 600 }}>{t('hud.controls.phase2.streakLabel', { streak: puzzleState.p2Streak })}</span>
           </div>
 
           {/* Small Popup Toast for Correct / Wrong Answer */}
@@ -1732,7 +1661,7 @@ export default function PuzzleHUD({
               className="cyber-button btn-green"
               style={{ width: '100%', height: '42px', fontWeight: 600 }}
             >
-              START SCANNING CREW
+              {t('hud.controls.phase3.startButton')}
             </button>
           </div>
         );
@@ -1742,7 +1671,7 @@ export default function PuzzleHUD({
         const handleDecision = (survivorId) => {
           const discovered = puzzleState.p3DiscoveredNPCs || [];
           if (discovered.length < 3) {
-            alert("⚠️ Please talk to all three people before choosing who to save.");
+            alert(t('hud.controls.phase3.alertNeedAll'));
             return;
           }
 
@@ -1757,12 +1686,12 @@ export default function PuzzleHUD({
         return (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
             <span style={{ fontSize: '0.78rem', color: 'var(--accent-cyan)', fontWeight: 600, display: 'block', textTransform: 'uppercase' }}>
-              CHOOSE WHO TO RESCUE FIRST:
+              {t('hud.controls.phase3.chooseLabel')}
             </span>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
-              <button onClick={() => handleDecision('scientist')} className="cyber-button btn-green" style={{ padding: '12px 6px' }}>🧪 Save Dr. Evelyn</button>
-              <button onClick={() => handleDecision('engineer')} className="cyber-button btn-green" style={{ padding: '12px 6px' }}>⚡ Save Marcus</button>
-              <button onClick={() => handleDecision('child')} className="cyber-button btn-green" style={{ padding: '12px 6px' }}>🧸 Save Leo</button>
+              <button onClick={() => handleDecision('scientist')} className="cyber-button btn-green" style={{ padding: '12px 6px' }}>{t('hud.controls.phase3.saveScientist')}</button>
+              <button onClick={() => handleDecision('engineer')} className="cyber-button btn-green" style={{ padding: '12px 6px' }}>{t('hud.controls.phase3.saveEngineer')}</button>
+              <button onClick={() => handleDecision('child')} className="cyber-button btn-green" style={{ padding: '12px 6px' }}>{t('hud.controls.phase3.saveChild')}</button>
             </div>
           </div>
         );
@@ -1772,12 +1701,12 @@ export default function PuzzleHUD({
       return (
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
-            {discoveredAll ? '✅ All 3 people contacted! Ready to choose who to save.' : `Talked with ${(puzzleState.p3DiscoveredNPCs || []).length}/3 people.`}
+            {discoveredAll ? t('hud.controls.phase3.allContacted') : t('hud.controls.phase3.talkedWith', { count: (puzzleState.p3DiscoveredNPCs || []).length })}
           </span>
           <button
             onClick={() => {
               if (!discoveredAll) {
-                alert("⚠️ Please talk with all 3 people first.");
+                alert(t('hud.controls.phase3.alertNeedAllShort'));
                 return;
               }
               handleP3HUDAction('start_decision');
@@ -1786,7 +1715,7 @@ export default function PuzzleHUD({
             style={{ height: '36px' }}
             disabled={!discoveredAll}
           >
-            START RESCUE MISSION
+            {t('hud.controls.phase3.startRescueButton')}
           </button>
         </div>
       );
@@ -1803,7 +1732,7 @@ export default function PuzzleHUD({
               className="cyber-button btn-green"
               style={{ width: '100%', height: '42px', fontWeight: 600 }}
             >
-              START MEMORY MATCH
+              {t('hud.controls.phase4.startButton')}
             </button>
           </div>
         );
@@ -1820,7 +1749,7 @@ export default function PuzzleHUD({
             className="cyber-button btn-green"
             style={{ width: '100%', height: '42px', fontWeight: 600 }}
           >
-            COMPLETE STAGE
+            {t('hud.controls.phase4.completeButton')}
           </button>
         );
       }
@@ -1828,7 +1757,7 @@ export default function PuzzleHUD({
       if (puzzleState.p4State === 'failed') {
         return (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', alignItems: 'center' }}>
-            <span style={{ fontSize: '0.8rem', color: 'var(--accent-red)', fontWeight: 600 }}>⚠️ DEC-CORE MEMORY LOCKDOWN: TIME OUT</span>
+            <span style={{ fontSize: '0.8rem', color: 'var(--accent-red)', fontWeight: 600 }}>{t('hud.controls.phase4.timeoutTitle')}</span>
             <button
               onClick={() => setPuzzleState(prev => ({
                 ...prev,
@@ -1843,7 +1772,7 @@ export default function PuzzleHUD({
               className="cyber-button btn-yellow"
               style={{ width: '100%', height: '40px' }}
             >
-              RETRY MATCH GRID
+              {t('hud.controls.phase4.retryButton')}
             </button>
           </div>
         );
@@ -1852,15 +1781,15 @@ export default function PuzzleHUD({
       return (
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div style={{ display: 'flex', gap: '16px' }}>
-            <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>PAIRS: <strong style={{ color: '#fafafa' }}>{puzzleState.p4PairsMatched}/6</strong></span>
-            <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>MOVES: <strong style={{ color: '#fafafa' }}>{puzzleState.p4TotalMoves}</strong></span>
-            <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>ERRORS: <strong style={{ color: 'var(--accent-red)' }}>{puzzleState.p4IncorrectAttempts}</strong></span>
+            <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>{t('hud.controls.phase4.pairsLabel')} <strong style={{ color: '#fafafa' }}>{t('hud.controls.phase4.pairsValue', { count: puzzleState.p4PairsMatched, total: 6 })}</strong></span>
+            <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>{t('hud.controls.phase4.movesLabel')} <strong style={{ color: '#fafafa' }}>{t('hud.controls.phase4.movesValue', { count: puzzleState.p4TotalMoves })}</strong></span>
+            <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>{t('hud.controls.phase4.errorsLabel')} <strong style={{ color: 'var(--accent-red)' }}>{t('hud.controls.phase4.errorsValue', { count: puzzleState.p4IncorrectAttempts })}</strong></span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             {puzzleState.p4State === 'memorizing' ? (
-              <span style={{ fontSize: '0.74rem', color: 'var(--accent-purple)', fontWeight: 600 }}>MEMORIZE TIME: {puzzleState.p4MemorizeTimeRemaining}s</span>
+              <span style={{ fontSize: '0.74rem', color: 'var(--accent-purple)', fontWeight: 600 }}>{t('hud.controls.phase4.memorizeTimeLabel')} <strong>{t('hud.controls.phase4.memorizeTimeValue', { time: puzzleState.p4MemorizeTimeRemaining })}</strong></span>
             ) : (
-              <span style={{ fontSize: '0.74rem', color: 'var(--accent-cyan)', fontWeight: 600 }}>TIME REMAINING: {puzzleState.p4TimeRemaining}s</span>
+              <span style={{ fontSize: '0.74rem', color: 'var(--accent-cyan)', fontWeight: 600 }}>{t('hud.controls.phase4.timeRemainingLabel')} <strong>{t('hud.controls.phase4.timeRemainingValue', { time: puzzleState.p4TimeRemaining })}</strong></span>
             )}
           </div>
         </div>
@@ -1878,7 +1807,7 @@ export default function PuzzleHUD({
               className="cyber-button btn-green"
               style={{ width: '100%', height: '42px', fontWeight: 600 }}
             >
-              START SHUFFLE
+              {t('hud.controls.phase5.startButton')}
             </button>
           </div>
         );
@@ -1888,7 +1817,7 @@ export default function PuzzleHUD({
         return (
           <div style={{ textAlign: 'center', padding: '6px' }}>
             <span style={{ fontSize: '0.78rem', color: 'var(--accent-cyan)', fontWeight: 600, animation: 'pulseGlow 1s infinite alternate' }}>
-              {puzzleState.p5State === 'shuffling' ? '🔄 SHUFFLING CYLINDERS...' : '⏳ REVEALING TARGET CORE...'}
+              {puzzleState.p5State === 'shuffling' ? t('hud.controls.phase5.shufflingText') : t('hud.controls.phase5.revealingText')}
             </span>
           </div>
         );
@@ -1910,7 +1839,7 @@ export default function PuzzleHUD({
               className="cyber-button btn-green"
               style={{ flex: 1, height: '42px', fontWeight: 600 }}
             >
-              FINISH ASSESSMENT
+              {t('hud.controls.phase5.finishButton')}
             </button>
           </div>
         );
@@ -1919,13 +1848,13 @@ export default function PuzzleHUD({
       if (puzzleState.p5State === 'failed') {
         return (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', alignItems: 'center' }}>
-            <span style={{ fontSize: '0.78rem', color: 'var(--accent-red)', fontWeight: 600 }}>⚠️ INCORRECT SELECTION: TARGET LOST</span>
+            <span style={{ fontSize: '0.78rem', color: 'var(--accent-red)', fontWeight: 600 }}>{t('hud.controls.phase5.incorrectTitle')}</span>
             <button
               onClick={() => handleP5Action('retry_trial')}
               className="cyber-button btn-yellow"
               style={{ width: '100%', height: '40px' }}
             >
-              TRY AGAIN
+              {t('hud.controls.phase5.tryAgainButton')}
             </button>
           </div>
         );
@@ -1935,7 +1864,7 @@ export default function PuzzleHUD({
       return (
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
-            {chosen.length === 1 ? 'Selected: ' + chosen[0].id.toUpperCase() : 'Choose the cup hiding the ball.'}
+            {chosen.length === 1 ? t('hud.controls.phase5.selectedLabel', { id: chosen[0].id.toUpperCase() }) : t('hud.controls.phase5.chooseCup')}
           </span>
           <button
             onClick={() => handleP5Action('confirm_selections')}
@@ -1943,7 +1872,7 @@ export default function PuzzleHUD({
             style={{ height: '36px' }}
             disabled={chosen.length !== 1}
           >
-            CONFIRM GUESS
+            {t('hud.controls.phase5.confirmButton')}
           </button>
         </div>
       );
@@ -1978,7 +1907,7 @@ export default function PuzzleHUD({
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <Shield size={18} style={{ color: 'var(--accent-cyan)' }} />
           <span style={{ fontSize: '0.92rem', fontWeight: 600, letterSpacing: '0.5px', fontFamily: 'var(--font-title)' }}>
-            COGNITIVE CORE ASSESSMENT
+            {t('hud.header.title')}
           </span>
           <span style={{
             fontSize: '0.68rem',
@@ -1988,7 +1917,7 @@ export default function PuzzleHUD({
             textTransform: 'uppercase',
             letterSpacing: '1px'
           }}>
-            SYSTEM: ONLINE
+            {t('hud.header.systemOnline')}
           </span>
         </div>
 
@@ -2019,7 +1948,7 @@ export default function PuzzleHUD({
                 }}
               >
                 {isCompleted ? <CheckCircle size={10} style={{ color: 'var(--accent-green)' }} /> : <span style={{ opacity: isActive ? 1 : 0.6 }}>{idx + 1}</span>}
-                Phase {idx + 1}
+                {t('hud.header.phaseLabel', { num: idx + 1 })}
               </div>
             );
           })}
@@ -2029,11 +1958,11 @@ export default function PuzzleHUD({
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.78rem', color: 'var(--text-muted)' }}>
             <Clock size={14} />
-            <span>TIME: <strong style={{ color: '#fafafa', fontFamily: 'monospace' }}>{formatTime(sessionTime)}</strong></span>
+            <span>{t('hud.header.timeLabel', { time: formatTime(sessionTime) })}</span>
           </div>
 
-          <div 
-            title="Earned by answering consecutive Shape Patterns correctly. Increases cognitive score on subsequent modules."
+          <div
+            title={t('hud.header.multiplierTooltip')}
             style={{
               fontSize: '0.72rem',
               padding: '3px 8px',
@@ -2050,7 +1979,7 @@ export default function PuzzleHUD({
             }}
           >
             <TrendingUp size={12} />
-            <span>MULTIPLIER: x{(1.0 + (puzzleState.p2Streak || 0) * 0.2).toFixed(1)}</span>
+            <span>{t('hud.header.multiplierLabel', { multiplier: (1.0 + (puzzleState.p2Streak || 0) * 0.2).toFixed(1) })}</span>
           </div>
         </div>
       </div>
@@ -2077,7 +2006,7 @@ export default function PuzzleHUD({
           <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
             <div>
               <span style={{ fontSize: '0.58rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '1px', color: 'var(--accent-cyan)' }}>
-                OPERATIONAL BRIEFING
+                {t('hud.header.operationalBriefing')}
               </span>
               <h2 style={{ fontSize: '1.05rem', color: '#fafafa', marginTop: '4px' }}>
                 {getLevelName()}
@@ -2087,15 +2016,15 @@ export default function PuzzleHUD({
             {/* Level Meta metrics */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '6px' }}>
               <div style={{ padding: '6px 2px', background: 'var(--bg-dark)', border: '1px solid var(--border-color)', borderRadius: '6px', textAlign: 'center' }}>
-                <span style={{ fontSize: '0.52rem', color: 'var(--text-muted)', display: 'block', textTransform: 'uppercase', marginBottom: '2px' }}>DIFFICULTY</span>
+                <span style={{ fontSize: '0.52rem', color: 'var(--text-muted)', display: 'block', textTransform: 'uppercase', marginBottom: '2px' }}>{t('hud.levelMeta.difficultyLabel')}</span>
                 <span style={{ fontSize: '0.68rem', color: getLevelMeta().diffColor, fontWeight: 'bold' }}>{getLevelMeta().diff}</span>
               </div>
               <div style={{ padding: '6px 2px', background: 'var(--bg-dark)', border: '1px solid var(--border-color)', borderRadius: '6px', textAlign: 'center' }}>
-                <span style={{ fontSize: '0.52rem', color: 'var(--text-muted)', display: 'block', textTransform: 'uppercase', marginBottom: '2px' }}>EST. TIME</span>
+                <span style={{ fontSize: '0.52rem', color: 'var(--text-muted)', display: 'block', textTransform: 'uppercase', marginBottom: '2px' }}>{t('hud.levelMeta.estTimeLabel')}</span>
                 <span style={{ fontSize: '0.68rem', color: 'var(--text-main)', fontWeight: 'bold' }}>{getLevelMeta().time}</span>
               </div>
               <div style={{ padding: '6px 2px', background: 'var(--bg-dark)', border: '1px solid var(--border-color)', borderRadius: '6px', textAlign: 'center' }}>
-                <span style={{ fontSize: '0.52rem', color: 'var(--text-muted)', display: 'block', textTransform: 'uppercase', marginBottom: '2px' }}>LOGIC</span>
+                <span style={{ fontSize: '0.52rem', color: 'var(--text-muted)', display: 'block', textTransform: 'uppercase', marginBottom: '2px' }}>{t('hud.levelMeta.logicLabel')}</span>
                 <span style={{ fontSize: '0.68rem', color: 'var(--accent-cyan)', fontWeight: 'bold', fontFamily: 'monospace' }}>{getLevelMeta().code}</span>
               </div>
             </div>
@@ -2118,7 +2047,7 @@ export default function PuzzleHUD({
                 gap: '8px'
               }}>
                 <span style={{ fontSize: '0.68rem', fontWeight: 600, color: 'var(--accent-purple)', textTransform: 'uppercase', fontFamily: 'var(--font-title)' }}>
-                  GUIDE ADVISOR ({getWalkthroughStepTitle()})
+                  {t('hud.walkthrough.guideAdvisor', { title: getWalkthroughStepTitle() })}
                 </span>
                 <p style={{ fontSize: '0.76rem', color: '#f3f4f6', lineHeight: 1.4 }}>
                   {getWalkthroughStepDesc()}
@@ -2130,7 +2059,7 @@ export default function PuzzleHUD({
                     className="cyber-button"
                     style={{ padding: '4px 8px', fontSize: '0.65rem' }}
                   >
-                    PREV
+                    {t('hud.walkthrough.prev')}
                   </button>
                   <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>
                     {walkthroughStep} / {getMaxSteps()}
@@ -2141,7 +2070,7 @@ export default function PuzzleHUD({
                     className="cyber-button"
                     style={{ padding: '4px 8px', fontSize: '0.65rem' }}
                   >
-                    NEXT
+                    {t('hud.walkthrough.next')}
                   </button>
                 </div>
               </div>
@@ -2159,14 +2088,14 @@ export default function PuzzleHUD({
               className="cyber-button"
               style={{ flex: 1, padding: '8px', fontSize: '0.74rem' }}
             >
-              HINT
+              {t('hud.hints.button')}
             </button>
             <button
               onClick={handleSkipPuzzle}
               className="cyber-button btn-pink"
               style={{ flex: 1, padding: '8px', fontSize: '0.74rem' }}
             >
-              SKIP LEVEL
+              {t('hud.skip.button')}
             </button>
           </div>
         </div>
@@ -2244,12 +2173,12 @@ export default function PuzzleHUD({
                 letterSpacing: '1.2px',
                 color: 'var(--accent-cyan)'
               }}>
-                MISSION STATUS
+                {t('hud.header.missionStatus')}
               </div>
 
               {/* Overall Progress */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>Overall Progress</span>
+                <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>{t('hud.header.overallProgress')}</span>
                 <div style={{ display: 'flex', gap: '3px', alignItems: 'center' }}>
                   {Array.from({ length: 10 }).map((_, i) => {
                     const percentFilled = ((PUZZLE_SEQUENCE || [2, 4, 3, 1, 5]).indexOf(activePuzzle)) / 5 * 100;
@@ -2276,31 +2205,31 @@ export default function PuzzleHUD({
 
               {/* Current Objective */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>Current Objective</span>
+                <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>{t('hud.header.currentObjective')}</span>
                 <span style={{ fontSize: '0.8rem', color: '#fafafa', fontWeight: 600 }}>
-                  {activePuzzle === 1 && "Construct path to green portal"}
-                  {activePuzzle === 2 && "Find the missing pattern"}
-                  {activePuzzle === 3 && "Prioritize rescue sync sequence"}
-                  {activePuzzle === 4 && "Match all holographic cards"}
-                  {activePuzzle === 5 && "Track the ball container"}
+                  {activePuzzle === 1 && t('hud.objective.p1')}
+                  {activePuzzle === 2 && t('hud.objective.p2')}
+                  {activePuzzle === 3 && t('hud.objective.p3')}
+                  {activePuzzle === 4 && t('hud.objective.p4')}
+                  {activePuzzle === 5 && t('hud.objective.p5')}
                 </span>
               </div>
 
               {/* Puzzle Progress */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>Puzzle Progress</span>
+                <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>{t('hud.header.puzzleProgress')}</span>
                 <span style={{ fontSize: '0.8rem', color: '#fafafa', fontWeight: 600 }}>
-                  {activePuzzle === 1 && `Sandbox elements: ${(puzzleState.p1Items || []).length} / 4`}
-                  {activePuzzle === 2 && `Pattern ${puzzleState.p2CurrentTrialIndex + 1} / 5`}
-                  {activePuzzle === 3 && `NPCs inspected: ${puzzleState.p3DiscoveredNPCs?.length || 0} / 3`}
-                  {activePuzzle === 4 && `Pairs matched: ${puzzleState.p4PairsMatched || 0} / 6`}
-                  {activePuzzle === 5 && (puzzleState.p5State === 'success' ? "Assessment Complete" : `Successes: ${puzzleState.p5Successes || 0} / 1`)}
+                  {activePuzzle === 1 && t('hud.progress.p1', { count: (puzzleState.p1Items || []).length })}
+                  {activePuzzle === 2 && t('hud.progress.p2', { current: puzzleState.p2CurrentTrialIndex + 1, total: 5 })}
+                  {activePuzzle === 3 && t('hud.progress.p3', { count: puzzleState.p3DiscoveredNPCs?.length || 0 })}
+                  {activePuzzle === 4 && t('hud.progress.p4', { count: puzzleState.p4PairsMatched || 0 })}
+                  {activePuzzle === 5 && (puzzleState.p5State === 'success' ? t('hud.progress.p5Complete') : t('hud.progress.p5', { count: puzzleState.p5Successes || 0 }))}
                 </span>
               </div>
 
               {/* Attempts */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>Attempts</span>
+                <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>{t('hud.header.attempts')}</span>
                 <span style={{ fontSize: '0.8rem', color: '#fafafa', fontWeight: 600, fontFamily: 'monospace' }}>
                   {activePuzzle === 1 && (puzzleState.p1Attempts || 0)}
                   {activePuzzle === 2 && (puzzleState.p2IncorrectCount || 0)}
@@ -2312,7 +2241,7 @@ export default function PuzzleHUD({
 
               {/* Correct Answers */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>Correct Answers</span>
+                <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>{t('hud.header.correctAnswers')}</span>
                 <span style={{ fontSize: '0.8rem', color: '#fafafa', fontWeight: 600, fontFamily: 'monospace' }}>
                   {activePuzzle === 1 && (puzzleState.p1Ball?.status === 'success' ? 1 : 0)}
                   {activePuzzle === 2 && (puzzleState.p2Score || 0)}
@@ -2329,7 +2258,7 @@ export default function PuzzleHUD({
           {/* Telemetry Actions log */}
           <div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
             <span style={{ fontSize: '0.58rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '1px', color: 'var(--accent-cyan)' }}>
-              SYSTEM TELEMETRY LOG
+              {t('hud.logs.telemetryLabel')}
             </span>
             <div className="matte-card" style={{
               marginTop: '10px',
@@ -2370,7 +2299,7 @@ export default function PuzzleHUD({
         <div className="modal-overlay">
           <div className="matte-card modal-content" style={{ padding: '28px', background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: '8px' }}>
             <h3 style={{ fontSize: '1.1rem', color: '#fafafa', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <HelpCircle size={18} style={{ color: 'var(--accent-cyan)' }} /> Instruction Advisor
+              <HelpCircle size={18} style={{ color: 'var(--accent-cyan)' }} /> {t('hud.hints.title')}
             </h3>
             <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', lineHeight: '1.5', marginBottom: '20px', textAlign: 'left' }}>
               {hintText}
@@ -2380,7 +2309,7 @@ export default function PuzzleHUD({
               className="cyber-button btn-primary"
               style={{ width: '100%', height: '36px' }}
             >
-              CLOSE ADVISOR
+              {t('hud.hints.closeButton')}
             </button>
           </div>
         </div>
