@@ -56,7 +56,102 @@
     }
   },
   "hud": {},
-  "game": {},
+  "game": {
+    "p1": {
+      "spawnLabel": "SPAWN",
+      "targetLabel": "TARGET",
+      "portALabel": "PORT A",
+      "portBLabel": "PORT B",
+      "controls": {
+        "click": "🖱️ Click to select",
+        "drag": "🖐️ Drag to move",
+        "rotate": "⌨️ [R] to rotate",
+        "delete": "⌨️ [Backspace] to delete"
+      }
+    },
+    "p2": {
+      "stepLabel": "STEP {{step}}"
+    },
+    "p3": {
+      "commsStatusLabel": "COMMS LINK STATUS:",
+      "commsStatusCount": "{{count}} / 3 Survivors Contacted",
+      "readStories": "📖 READ SURVIVOR STORIES",
+      "closeStories": "📖 CLOSE STORIES",
+      "allContacted": "✅ All 3 people contacted! Choose who to rescue first below.",
+      "clickToTalk": "👈 Click on any card below to talk with them",
+      "briefingTitle": "📖 EMERGENCY MISSION BRIEFING",
+      "urgentRescue": "⚠️ URGENT RESCUE",
+      "briefingText": "An explosion broke the doors in Sector 7. Three people are trapped inside separate rooms. The building is falling apart fast. You only have ",
+      "briefingTeam": "1 rescue team ready",
+      "briefingTextEnd": ". Click on each person to talk to them, then decide who to save first.",
+      "roleLabel": "Role: {{role}}",
+      "status": {
+        "active": "⚡ ACTIVE LINK",
+        "connected": "✅ CONNECTED",
+        "disconnected": "🔌 DISCONNECTED"
+      },
+      "button": {
+        "talking": "⚡ TALKING ON COMMS",
+        "contacted": "✅ CONTACT ESTABLISHED",
+        "talk": "💬 TALK TO SURVIVOR"
+      },
+      "chooseWhatToSay": "💬 CHOOSE WHAT TO SAY:",
+      "npcs": {
+        "scientist": {
+          "name": "Dr. Evelyn (Scientist)",
+          "title": "Dr. Evelyn (Scientist)",
+          "role": "Doctor & Scientist",
+          "desc": "Station doctor trapped in Room 1.",
+          "plea": "“The air machine broke! Dangerous gas is filling my room fast. Save me first so we can fix the oxygen together!”",
+          "choices": {
+            "analytical": "“Can we fix the air machine remotely from my computer?”",
+            "empathic": "“Are you hurt? Stay calm, I am working on saving you.”",
+            "strategic": "“Can you turn off the main gas valve right now?”",
+            "direct": "“Push the red emergency button on your wall to stop the gas!”"
+          }
+        },
+        "engineer": {
+          "name": "Marcus (Engineer)",
+          "title": "Marcus (Engineer)",
+          "role": "Head Engineer",
+          "desc": "Chief engineer trapped near the generator in Room 2.",
+          "plea": "“The power generator is getting too hot! It could explode in 3 minutes! I need to press the stop button. If you save someone else first, the whole building might explode!”",
+          "choices": {
+            "analytical": "“How much time do we have before the generator overheats?”",
+            "empathic": "“Your safety is important to us. Don't panic, we will save you.”",
+            "strategic": "“Can you lock the safety doors to block the fire?”",
+            "direct": "“Pull the big emergency handle to turn off the power now!”"
+          }
+        },
+        "child": {
+          "name": "Leo (Child)",
+          "title": "Leo (Child)",
+          "role": "Trapped Child",
+          "desc": "8-year-old boy trapped under heavy furniture in Room 3.",
+          "plea": "“*crying* I'm scared! A heavy cabinet fell down and I can't move my leg! Loud alarms are ringing everywhere. Please help me get out!”",
+          "choices": {
+            "analytical": "“Leo, look around your room. Can you see a green door handle?”",
+            "empathic": "“It's going to be okay, Leo! I'm right here. Don't worry, I won't leave you.”",
+            "strategic": "“Try to crawl inside the small metal shelter under the desk.”",
+            "direct": "“Listen to me, Leo! Take a deep breath and slide your legs out slowly.”"
+          }
+        }
+      }
+    },
+    "p4": {
+      "memorizeLabel": "🧠 MEMORIZE CARD LOCATIONS & CARD NUMBERS (#01 - #12)",
+      "matchedPairsLabel": "MATCHED PAIRS:",
+      "movesLabel": "MOVES: ",
+      "errorsLabel": "ERRORS: ",
+      "timerLabel": "⏳ {{time}}s",
+      "pairTitle": "Pair {{num}}",
+      "matchBadge": "✓ MATCH",
+      "mismatchBadge": "✕ MISMATCH"
+    },
+    "p5": {
+      "cupLabel": "CUP {{num}}"
+    }
+  },
   "results": {
     "header": {
       "badge": "EVALUATION DOSSIER",

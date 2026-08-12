@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { generateP4Cards, generateP1Layout } from '../App';
 import { Shield, Sparkles, User, Activity, Heart, RefreshCw, Zap, Award, HelpCircle } from 'lucide-react';
 
@@ -18,53 +19,53 @@ const CANVAS_COLORS = {
 const P3_NPCS = [
   {
     id: 'scientist',
-    name: 'Dr. Evelyn (Scientist)',
-    title: 'Dr. Evelyn (Scientist)',
-    role: 'Doctor & Scientist',
+    name: 'game.p3.npcs.scientist.name',
+    title: 'game.p3.npcs.scientist.title',
+    role: 'game.p3.npcs.scientist.role',
     x: -2.4, y: 1.2, z: -2.5,
     color: '#00f2fe',
     type: 'scientist',
-    desc: 'Station doctor trapped in Room 1.',
-    plea: '“The air machine broke! Dangerous gas is filling my room fast. Save me first so we can fix the oxygen together!”',
+    desc: 'game.p3.npcs.scientist.desc',
+    plea: 'game.p3.npcs.scientist.plea',
     choices: [
-      { type: 'analytical', text: '“Can we fix the air machine remotely from my computer?”' },
-      { type: 'empathic', text: '“Are you hurt? Stay calm, I am working on saving you.”' },
-      { type: 'strategic', text: '“Can you turn off the main gas valve right now?”' },
-      { type: 'direct', text: '“Push the red emergency button on your wall to stop the gas!”' }
+      { type: 'analytical', text: 'game.p3.npcs.scientist.choices.analytical' },
+      { type: 'empathic', text: 'game.p3.npcs.scientist.choices.empathic' },
+      { type: 'strategic', text: 'game.p3.npcs.scientist.choices.strategic' },
+      { type: 'direct', text: 'game.p3.npcs.scientist.choices.direct' }
     ]
   },
   {
     id: 'engineer',
-    name: 'Marcus (Engineer)',
-    title: 'Marcus (Engineer)',
-    role: 'Head Engineer',
+    name: 'game.p3.npcs.engineer.name',
+    title: 'game.p3.npcs.engineer.title',
+    role: 'game.p3.npcs.engineer.role',
     x: 2.5, y: 1.2, z: -1.8,
     color: '#00f2fe',
     type: 'engineer',
-    desc: 'Chief engineer trapped near the generator in Room 2.',
-    plea: '“The power generator is getting too hot! It could explode in 3 minutes! I need to press the stop button. If you save someone else first, the whole building might explode!”',
+    desc: 'game.p3.npcs.engineer.desc',
+    plea: 'game.p3.npcs.engineer.plea',
     choices: [
-      { type: 'analytical', text: '“How much time do we have before the generator overheats?”' },
-      { type: 'empathic', text: '“Your safety is important to us. Don\'t panic, we will save you.”' },
-      { type: 'strategic', text: '“Can you lock the safety doors to block the fire?”' },
-      { type: 'direct', text: '“Pull the big emergency handle to turn off the power now!”' }
+      { type: 'analytical', text: 'game.p3.npcs.engineer.choices.analytical' },
+      { type: 'empathic', text: 'game.p3.npcs.engineer.choices.empathic' },
+      { type: 'strategic', text: 'game.p3.npcs.engineer.choices.strategic' },
+      { type: 'direct', text: 'game.p3.npcs.engineer.choices.direct' }
     ]
   },
   {
     id: 'child',
-    name: 'Leo (Child)',
-    title: 'Leo (Child)',
-    role: 'Trapped Child',
+    name: 'game.p3.npcs.child.name',
+    title: 'game.p3.npcs.child.title',
+    role: 'game.p3.npcs.child.role',
     x: -0.5, y: 1.2, z: -3.8,
     color: '#00f2fe',
     type: 'child',
-    desc: '8-year-old boy trapped under heavy furniture in Room 3.',
-    plea: '“*crying* I\'m scared! A heavy cabinet fell down and I can\'t move my leg! Loud alarms are ringing everywhere. Please help me get out!”',
+    desc: 'game.p3.npcs.child.desc',
+    plea: 'game.p3.npcs.child.plea',
     choices: [
-      { type: 'analytical', text: '“Leo, look around your room. Can you see a green door handle?”' },
-      { type: 'empathic', text: '“It\'s going to be okay, Leo! I\'m right here. Don\'t worry, I won\'t leave you.”' },
-      { type: 'strategic', text: '“Try to crawl inside the small metal shelter under the desk.”' },
-      { type: 'direct', text: '“Listen to me, Leo! Take a deep breath and slide your legs out slowly.”' }
+      { type: 'analytical', text: 'game.p3.npcs.child.choices.analytical' },
+      { type: 'empathic', text: 'game.p3.npcs.child.choices.empathic' },
+      { type: 'strategic', text: 'game.p3.npcs.child.choices.strategic' },
+      { type: 'direct', text: 'game.p3.npcs.child.choices.direct' }
     ]
   }
 ];
@@ -140,6 +141,7 @@ export default function GameScene2D({
   setPuzzleState,
   doorStatus
 }) {
+  const { t } = useTranslation();
   const onPuzzleCompleteRef = useRef(onPuzzleComplete);
   const onMicroActionRef = useRef(onMicroAction);
   useEffect(() => {
@@ -1042,7 +1044,7 @@ export default function GameScene2D({
       ctx.font = '8px monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('SPAWN', spawnX, spawnY);
+      ctx.fillText(t('game.p1.spawnLabel'), spawnX, spawnY);
 
       // 5. Draw Target Portal
       const targetX = toCanvasX(puzzleState.p1Target.x);
@@ -1060,7 +1062,7 @@ export default function GameScene2D({
 
       ctx.fillStyle = '#fff';
       ctx.font = '8px monospace';
-      ctx.fillText('TARGET', targetX, targetY);
+      ctx.fillText(t('game.p1.targetLabel'), targetX, targetY);
 
       // 6. Draw Placed Sandbox Items
       const items = puzzleState.p1Items || [];
@@ -1214,7 +1216,7 @@ export default function GameScene2D({
           ctx.fillStyle = color;
           ctx.font = 'bold 7px monospace';
           ctx.textAlign = 'center';
-          ctx.fillText(item.type === 'portal-orange' ? 'PORT A' : 'PORT B', 0, 28);
+          ctx.fillText(item.type === 'portal-orange' ? t('game.p1.portALabel') : t('game.p1.portBLabel'), 0, 28);
         }
 
         ctx.restore();
@@ -1250,7 +1252,7 @@ export default function GameScene2D({
     return () => {
       active = false;
     };
-  }, [activePuzzle, puzzleState.p1Items, puzzleState.p1SelectedItem, puzzleState.p1Ball, puzzleState.p1BallTrail]);
+  }, [activePuzzle, puzzleState.p1Items, puzzleState.p1SelectedItem, puzzleState.p1Ball, puzzleState.p1BallTrail, t]);
 
   // Handle clicking items in the 2D canvas workspace
   const handleCanvasMouseDown = (e) => {
@@ -1509,10 +1511,10 @@ export default function GameScene2D({
           </div>
 
           <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', display: 'flex', gap: '15px' }}>
-            <span>🖱️ Click to select</span>
-            <span>🖐️ Drag to move</span>
-            <span>⌨️ [R] to rotate</span>
-            <span>⌨️ [Backspace] to delete</span>
+            <span>{t('game.p1.controls.click')}</span>
+            <span>{t('game.p1.controls.drag')}</span>
+            <span>{t('game.p1.controls.rotate')}</span>
+            <span>{t('game.p1.controls.delete')}</span>
           </div>
         </div>
       )}
@@ -1555,7 +1557,7 @@ export default function GameScene2D({
                 }}>
                   {/* Step ID */}
                   <span style={{ fontSize: '0.65rem', fontFamily: 'monospace', color: 'var(--text-muted)' }}>
-                    STEP 0{idx + 1}
+                    {t('game.p2.stepLabel', { step: String(idx + 1).padStart(2, '0') })}
                   </span>
 
                   {/* Shape Card Container */}
@@ -1613,7 +1615,7 @@ export default function GameScene2D({
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.8rem', color: 'var(--accent-cyan)' }}>
               <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--accent-cyan)', boxShadow: '0 0 8px var(--accent-cyan)' }}></span>
-              <strong>COMMS LINK STATUS:</strong> {(puzzleState.p3DiscoveredNPCs || []).length} / 3 Survivors Contacted
+              <strong>{t('game.p3.commsStatusLabel')}</strong> {t('game.p3.commsStatusCount', { count: (puzzleState.p3DiscoveredNPCs || []).length })}
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -1622,12 +1624,12 @@ export default function GameScene2D({
                 className="cyber-button outline-hover-cyan"
                 style={{ padding: '6px 12px', fontSize: '0.72rem', display: 'flex', alignItems: 'center', gap: '6px' }}
               >
-                <span>📖</span> {showP3StoryGuide ? 'CLOSE STORIES' : 'READ SURVIVOR STORIES'}
+                {showP3StoryGuide ? t('game.p3.closeStories') : t('game.p3.readStories')}
               </button>
               <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
-                {(puzzleState.p3DiscoveredNPCs || []).length >= 3 
-                  ? '✅ All 3 people contacted! Choose who to rescue first below.' 
-                  : '👈 Click on any card below to talk with them'}
+                {(puzzleState.p3DiscoveredNPCs || []).length >= 3
+                  ? t('game.p3.allContacted')
+                  : t('game.p3.clickToTalk')}
               </span>
             </div>
           </div>
@@ -1646,23 +1648,23 @@ export default function GameScene2D({
             }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #27272a', paddingBottom: '8px', marginBottom: '12px' }}>
                 <strong style={{ fontSize: '0.95rem', color: 'var(--accent-cyan)', fontFamily: 'var(--font-title)' }}>
-                  📖 EMERGENCY MISSION BRIEFING
+                  {t('game.p3.briefingTitle')}
                 </strong>
-                <span style={{ fontSize: '0.68rem', color: 'var(--accent-red)', fontWeight: 'bold' }}>⚠️ URGENT RESCUE</span>
+                <span style={{ fontSize: '0.68rem', color: 'var(--accent-red)', fontWeight: 'bold' }}>{t('game.p3.urgentRescue')}</span>
               </div>
               <p style={{ fontSize: '0.8rem', color: '#e2e8f0', lineHeight: '1.5', marginBottom: '14px' }}>
-                An explosion broke the doors in Sector 7. Three people are trapped inside separate rooms. The building is falling apart fast. You only have <strong>1 rescue team ready</strong>. Click on each person to talk to them, then decide who to save first.
+                {t('game.p3.briefingText')}<strong>{t('game.p3.briefingTeam')}</strong>{t('game.p3.briefingTextEnd')}
               </p>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
                 {P3_NPCS.map(npc => (
                   <div key={npc.id} style={{ background: '#18181b', border: `1px solid ${npc.color}`, borderRadius: '8px', padding: '10px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                      <strong style={{ fontSize: '0.8rem', color: npc.color }}>{npc.title}</strong>
+                      <strong style={{ fontSize: '0.8rem', color: npc.color }}>{t(npc.title)}</strong>
                     </div>
-                    <div style={{ fontSize: '0.68rem', color: 'var(--accent-cyan)', fontWeight: 600, marginBottom: '6px' }}>Role: {npc.role}</div>
+                    <div style={{ fontSize: '0.68rem', color: 'var(--accent-cyan)', fontWeight: 600, marginBottom: '6px' }}>{t('game.p3.roleLabel', { role: t(npc.role) })}</div>
                     <div style={{ fontSize: '0.74rem', color: '#cbd5e1', fontStyle: 'italic', background: 'rgba(0,0,0,0.5)', padding: '8px', borderRadius: '6px', lineHeight: '1.4' }}>
-                      {npc.plea}
+                      {t(npc.plea)}
                     </div>
                   </div>
                 ))}
@@ -1744,7 +1746,7 @@ export default function GameScene2D({
                     textTransform: 'uppercase',
                     boxShadow: isSelected ? '0 0 8px var(--accent-cyan)' : 'none'
                   }}>
-                    {isSelected ? '⚡ ACTIVE LINK' : discovered ? '✅ CONNECTED' : '🔌 DISCONNECTED'}
+                    {isSelected ? t('game.p3.status.active') : discovered ? t('game.p3.status.connected') : t('game.p3.status.disconnected')}
                   </span>
 
                   {/* Character Avatar */}
@@ -1762,15 +1764,15 @@ export default function GameScene2D({
                     transition: 'border-color 0.3s ease',
                     boxShadow: isSelected ? '0 0 15px rgba(6, 182, 212, 0.4)' : 'none'
                   }}>
-                    <img src={npcAvatar} alt={npc.name} style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} />
+                    <img src={npcAvatar} alt={t(npc.name)} style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} />
                   </div>
 
                   <div>
                     <h4 style={{ fontSize: '0.92rem', fontWeight: 'bold', color: '#fff', marginBottom: '2px', fontFamily: 'var(--font-title)' }}>
-                      {npc.name}
+                      {t(npc.name)}
                     </h4>
                     <span style={{ fontSize: '0.62rem', color: 'var(--accent-cyan)', fontWeight: 600, display: 'block', textTransform: 'uppercase' }}>
-                      {npc.role}
+                      {t(npc.role)}
                     </span>
                   </div>
 
@@ -1804,7 +1806,7 @@ export default function GameScene2D({
                       textAlign: 'left',
                       width: '100%'
                     }}>
-                      {npc.plea}
+                      {t(npc.plea)}
                     </div>
                   )}
 
@@ -1822,14 +1824,14 @@ export default function GameScene2D({
                       fontWeight: 700
                     }}
                   >
-                    {isSelected ? '⚡ TALKING ON COMMS' : discovered ? '✅ CONTACT ESTABLISHED' : '💬 TALK TO SURVIVOR'}
+                    {isSelected ? t('game.p3.button.talking') : discovered ? t('game.p3.button.contacted') : t('game.p3.button.talk')}
                   </button>
 
                   {/* Inline Comms Dialogue Options */}
                   {isSelected && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: '100%', marginTop: '8px', animation: 'fadeIn 0.2s ease-out' }}>
                       <span style={{ fontSize: '0.66rem', color: 'var(--accent-cyan)', fontWeight: 'bold', textTransform: 'uppercase', textAlign: 'left' }}>
-                        💬 CHOOSE WHAT TO SAY:
+                        {t('game.p3.chooseWhatToSay')}
                       </span>
                       {npc.choices.map((c, i) => (
                         <button
@@ -1865,7 +1867,7 @@ export default function GameScene2D({
                             borderColor: 'rgba(6, 182, 212, 0.3)'
                           }}
                         >
-                          &gt; {c.text}
+                          &gt; {t(c.text)}
                         </button>
                       ))}
                     </div>
@@ -1901,10 +1903,10 @@ export default function GameScene2D({
               <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span style={{ fontSize: '0.82rem', color: 'var(--neon-yellow)', fontWeight: 700, letterSpacing: '0.5px' }}>
-                    🧠 MEMORIZE CARD LOCATIONS & CARD NUMBERS (#01 - #12)
+                    {t('game.p4.memorizeLabel')}
                   </span>
                   <span style={{ fontSize: '0.85rem', color: 'var(--neon-yellow)', fontWeight: 900, fontFamily: 'monospace' }}>
-                    {puzzleState.p4MemorizeTimeRemaining}s
+                    {t('game.p4.timerLabel', { time: puzzleState.p4MemorizeTimeRemaining })}
                   </span>
                 </div>
                 <div style={{ width: '100%', height: '6px', background: 'rgba(255, 230, 0, 0.15)', borderRadius: '3px', overflow: 'hidden' }}>
@@ -1919,7 +1921,7 @@ export default function GameScene2D({
             ) : (
               <>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600 }}>MATCHED PAIRS:</span>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600 }}>{t('game.p4.matchedPairsLabel')}</span>
                   <div style={{ display: 'flex', gap: '6px' }}>
                     {Array.from({ length: 6 }).map((_, idx) => (
                       <div
@@ -1933,7 +1935,7 @@ export default function GameScene2D({
                           boxShadow: idx < (puzzleState.p4PairsMatched || 0) ? '0 0 8px rgba(16, 185, 129, 0.6)' : 'none',
                           transition: 'all 0.3s ease'
                         }}
-                        title={`Pair ${idx + 1}`}
+                        title={t('game.p4.pairTitle', { num: idx + 1 })}
                       />
                     ))}
                   </div>
@@ -1941,13 +1943,13 @@ export default function GameScene2D({
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '20px', fontSize: '0.82rem', fontWeight: 600 }}>
                   <span style={{ color: 'var(--text-muted)' }}>
-                    MOVES: <strong style={{ color: '#fff' }}>{puzzleState.p4TotalMoves || 0}</strong>
+                    {t('game.p4.movesLabel')}<strong style={{ color: '#fff' }}>{puzzleState.p4TotalMoves || 0}</strong>
                   </span>
                   <span style={{ color: 'var(--text-muted)' }}>
-                    ERRORS: <strong style={{ color: (puzzleState.p4IncorrectAttempts || 0) > 3 ? 'var(--accent-red)' : '#fff' }}>{puzzleState.p4IncorrectAttempts || 0}</strong>
+                    {t('game.p4.errorsLabel')}<strong style={{ color: (puzzleState.p4IncorrectAttempts || 0) > 3 ? 'var(--accent-red)' : '#fff' }}>{puzzleState.p4IncorrectAttempts || 0}</strong>
                   </span>
                   <span style={{ color: 'var(--neon-cyan)', fontFamily: 'monospace', fontWeight: 700, fontSize: '0.9rem' }}>
-                    ⏳ {puzzleState.p4TimeRemaining}s
+                    {t('game.p4.timerLabel', { time: puzzleState.p4TimeRemaining })}
                   </span>
                 </div>
               </>
@@ -2094,7 +2096,7 @@ export default function GameScene2D({
                           borderRadius: '3px',
                           border: '1px solid #10b981'
                         }}>
-                          ✓ MATCH
+                          {t('game.p4.matchBadge')}
                         </div>
                       )}
 
@@ -2111,7 +2113,7 @@ export default function GameScene2D({
                           borderRadius: '3px',
                           border: '1px solid #ef4444'
                         }}>
-                          ✕ MISMATCH
+                          {t('game.p4.mismatchBadge')}
                         </div>
                       )}
 
@@ -2269,7 +2271,7 @@ export default function GameScene2D({
                     fontFamily: 'monospace',
                     color: 'var(--text-muted)'
                   }}>
-                    CUP {cone.currentSlotIndex + 1}
+                    {t('game.p5.cupLabel', { num: cone.currentSlotIndex + 1 })}
                   </span>
                 </div>
               );
