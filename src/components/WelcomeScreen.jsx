@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Play, Cpu, HelpCircle, Activity, Lock, Eye, EyeOff, Terminal, Shield, Network, Zap, CheckCircle2, ChevronRight } from 'lucide-react';
+import { Globe, Cpu, HelpCircle, Activity, Eye, EyeOff, Shield, Zap, ChevronRight, Check } from 'lucide-react';
+import i18n from '../i18n';
 
 export default function WelcomeScreen({ onStart }) {
   const { t } = useTranslation();
@@ -12,8 +13,10 @@ export default function WelcomeScreen({ onStart }) {
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [loading, setLoading] = useState(false);
+  const [langDropdownOpen, setLangDropdownOpen] = useState(false);
 
   const canvasRef = useRef(null);
+  const langDropdownRef = useRef(null);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -21,6 +24,17 @@ export default function WelcomeScreen({ onStart }) {
       onStart({ username: 'Autosolve Agent', playMode: 'sandbox' });
     }
   }, [onStart]);
+
+  // Close language dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (langDropdownRef.current && !langDropdownRef.current.contains(e.target)) {
+        setLangDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   // Immersive canvas background drawing
   useEffect(() => {
@@ -193,6 +207,90 @@ export default function WelcomeScreen({ onStart }) {
         }}
       />
       <div className="scanline-overlay"></div>
+
+      {/* Language switcher — top right, theme-matched */}
+      <div
+        ref={langDropdownRef}
+        style={{
+          position: 'absolute',
+          top: '24px',
+          right: '24px',
+          zIndex: 10
+        }}
+      >
+        <button
+          type="button"
+          onClick={() => setLangDropdownOpen(prev => !prev)}
+          className="cyber-button outline-hover-cyan"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '8px',
+            padding: '8px 14px',
+            fontSize: '0.82rem',
+            textTransform: 'uppercase',
+            letterSpacing: '0.5px',
+            background: 'rgba(6, 182, 212, 0.05)',
+            borderColor: 'rgba(6, 182, 212, 0.2)'
+          }}
+          aria-label={t('welcome.language.label')}
+        >
+          <Globe size={16} style={{ color: 'var(--accent-cyan)' }} />
+          <span>{i18n.language?.toUpperCase()}</span>
+        </button>
+
+        {langDropdownOpen && (
+          <div
+            className="matte-card"
+            style={{
+              position: 'absolute',
+              top: 'calc(100% + 8px)',
+              right: 0,
+              minWidth: '150px',
+              padding: '6px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '4px',
+              background: 'rgba(11, 13, 16, 0.95)',
+              borderColor: 'rgba(6, 182, 212, 0.25)',
+              boxShadow: '0 8px 24px rgba(0,0,0,0.4)',
+              animation: 'fadeIn 0.15s ease-out'
+            }}
+          >
+            {[
+              { code: 'en', name: t('welcome.language.en') },
+              { code: 'hi', name: t('welcome.language.hi') },
+              { code: 'es', name: t('welcome.language.es') },
+              { code: 'gu', name: t('welcome.language.gu') }
+            ].map((lang) => {
+              const isActive = i18n.language === lang.code;
+              return (
+                <button
+                  key={lang.code}
+                  type="button"
+                  onClick={() => {
+                    i18n.changeLanguage(lang.code);
+                    setLangDropdownOpen(false);
+                  }}
+                  className="cyber-button outline-hover-cyan"
+                  style={{
+                    justifyContent: 'space-between',
+                    padding: '8px 12px',
+                    fontSize: '0.8rem',
+                    textAlign: 'left',
+                    background: isActive ? 'rgba(6, 182, 212, 0.12)' : 'transparent',
+                    borderColor: isActive ? 'rgba(6, 182, 212, 0.4)' : 'transparent',
+                    color: isActive ? '#fff' : 'var(--text-muted)'
+                  }}
+                >
+                  <span>{lang.name}</span>
+                  {isActive && <Check size={14} style={{ color: 'var(--accent-cyan)' }} />}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
 
       <div className="welcome-grid">
         

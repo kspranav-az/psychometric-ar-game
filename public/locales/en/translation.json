@@ -53,6 +53,13 @@
       "emptyPassword": "Please enter a password.",
       "serverError": "Server error (Status: {{status}}). Make sure the backend server is running.",
       "passwordRecovery": "Password recovery: For security, local development resets require database manual alignment, or you can register a new operator name."
+    },
+    "language": {
+      "label": "Change language",
+      "en": "English",
+      "hi": "हिन्दी",
+      "es": "Español",
+      "gu": "ગુજરાતી"
     }
   },
   "hud": {

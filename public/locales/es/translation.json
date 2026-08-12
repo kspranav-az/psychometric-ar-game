@@ -1,0 +1,813 @@
+{
+  "welcome": {
+    "badge": "EVALUACIÓN DEL NÚCLEO COGNITIVO",
+    "title": "Juego de evaluación psicométrica",
+    "description": "Bienvenido a la Suite de Evaluación Cognitiva. Esta evaluación ejecuta cinco módulos cognitivos diseñados para analizar la velocidad de decisión, el reconocimiento de patrones, los rangos de memoria de trabajo y los parámetros de gestión de crisis.",
+    "phases": [
+      {
+        "title": "FASE 1: Patrones de formas",
+        "tag": "LÓGICA",
+        "description": "Analiza progresiones y adivina la forma faltante."
+      },
+      {
+        "title": "FASE 2: Memoria de cartas",
+        "tag": "MEMORIA",
+        "description": "Voltea las cartas en una cuadrícula para encontrar pares de formas."
+      },
+      {
+        "title": "FASE 3: Rescate de la tripulación",
+        "tag": "EMPATÍA",
+        "description": "Habla con la tripulación atrapada y prioriza el orden de las cápsulas de rescate."
+      },
+      {
+        "title": "FASE 4: Espacio de pruebas de trayectoria",
+        "tag": "CREATIVIDAD",
+        "description": "Construye caminos para dejar caer una bola en el objetivo."
+      },
+      {
+        "title": "FASE 5: Rastreador visual de vasos",
+        "tag": "ATENCIÓN",
+        "description": "Sigue las cápsulas de contención objetivo bajo vasos que se barajan."
+      }
+    ],
+    "form": {
+      "loginTitle": "Establecer enlace",
+      "registerTitle": "Registrar cuenta",
+      "loginSubtitle": "Ingrese sus credenciales para autorizar la sincronización neuronal.",
+      "registerSubtitle": "Cree sus credenciales para comenzar los registros del perfil cognitivo.",
+      "meta": "5 módulos • aprox. 15 minutos • sin respuestas correctas o incorrectas",
+      "successMessage": "¡Cuenta creada con éxito! Por favor, inicie sesión ahora.",
+      "loginTab": "Iniciar sesión",
+      "signupTab": "Registrarse",
+      "usernameLabel": "Nombre de usuario",
+      "usernamePlaceholder": "Ingrese nombre de usuario...",
+      "passwordLabel": "Contraseña",
+      "passwordPlaceholder": "Ingrese contraseña...",
+      "forgotPassword": "¿Olvidó su contraseña?",
+      "submitLoading": "Autenticando...",
+      "submitLogin": "Acceder a la Suite de Evaluación",
+      "submitRegister": "Registrar operador"
+    },
+    "errors": {
+      "emptyUsername": "Por favor, ingrese un nombre de usuario.",
+      "emptyPassword": "Por favor, ingrese una contraseña.",
+      "serverError": "Error del servidor (Estado: {{status}}). Asegúrese de que el servidor backend esté en funcionamiento.",
+      "passwordRecovery": "Recuperación de contraseña: por seguridad, los restablecimientos en desarrollo local requieren una alineación manual de la base de datos, o puede registrar un nuevo nombre de operador."
+    },
+    "language": {
+      "label": "Cambiar idioma",
+      "en": "English",
+      "hi": "हिन्दी",
+      "es": "Español",
+      "gu": "ગુજરાતી"
+    }
+  },
+  "hud": {
+    "header": {
+      "title": "EVALUACIÓN DEL NÚCLEO COGNITIVO",
+      "systemOnline": "SISTEMA: EN LÍNEA",
+      "phaseLabel": "Fase {{num}}",
+      "timeLabel": "TIEMPO: {{time}}",
+      "multiplierLabel": "MULTIPLICADOR: x{{multiplier}}",
+      "multiplierTooltip": "Se obtiene al responder correctamente a los patrones de formas consecutivos. Aumenta la puntuación cognitiva en los módulos posteriores.",
+      "operationalBriefing": "INFORME OPERATIVO",
+      "missionStatus": "ESTADO DE LA MISIÓN",
+      "overallProgress": "Progreso general",
+      "currentObjective": "Objetivo actual",
+      "puzzleProgress": "Progreso del rompecabezas",
+      "attempts": "Intentos",
+      "correctAnswers": "Respuestas correctas"
+    },
+    "levelMeta": {
+      "difficultyLabel": "DIFICULTAD",
+      "estTimeLabel": "TIEMPO EST.",
+      "logicLabel": "LÓGICA",
+      "diff": {
+        "hard": "DIFÍCIL",
+        "medium": "MEDIO",
+        "easy": "FÁCIL",
+        "default": "MEDIO"
+      },
+      "time": {
+        "p1": "3-5 MIN",
+        "p2": "2-3 MIN",
+        "p3": "3-4 MIN",
+        "p4": "1-2 MIN",
+        "p5": "2-3 MIN",
+        "default": "2 MIN"
+      },
+      "code": {
+        "p1": "PHYS-01",
+        "p2": "LOGC-02",
+        "p3": "EQ-03",
+        "p4": "MEM-04",
+        "p5": "ATTN-05",
+        "default": "CORE"
+      }
+    },
+    "phase": {
+      "title": {
+        "p1": "Fase {{num}}: Deja caer la bola",
+        "p2": "Fase {{num}}: Patrones de formas",
+        "p3": "Fase {{num}}: Salva a la tripulación",
+        "p4": "Fase {{num}}: Empareja las cartas",
+        "p5": "Fase {{num}}: Sigue los cubiletes",
+        "default": "Fase {{num}}"
+      },
+      "description": {
+        "p1": "Construye una trayectoria. Añade rampas, muelles o palancas, y gíralos para que la bola caiga de forma segura en el portal objetivo verde.",
+        "p2": "Analiza las reglas de progresión de las formas geométricas. Haz clic en la opción de abajo que encaje con el patrón de la secuencia lógica.",
+        "p3": "Establece enlaces de sincronización neuronal para rescatar a los supervivientes. Inspecciona y habla con la Dra. Evelyn, Marcus y Leo para priorizar el orden de rescate.",
+        "p4": "Empareja 6 pares de cartas de formas geométricas. Memoriza la ubicación de las formas durante los 10 segundos iniciales de visualización, luego selecciona los números de carta coincidentes (#01-#12) para limpiar la cuadrícula.",
+        "p5": "Observa dónde se esconde la bola bajo el cubilete. Sigue los cubiletes de cerca mientras se mueven y barajan, luego adivina en qué ranura de cubilete se esconde la bola objetivo."
+      }
+    },
+    "objective": {
+      "p1": "Construir camino hacia el portal verde",
+      "p2": "Encontrar el patrón perdido",
+      "p3": "Priorizar la secuencia de sincronización de rescate",
+      "p4": "Emparejar todas las tarjetas holográficas",
+      "p5": "Rastrear el contenedor de la bola"
+    },
+    "progress": {
+      "p1": "Elementos de zona de pruebas: {{count}} / 4",
+      "p2": "Patrón {{current}} / {{total}}",
+      "p3": "NPCs inspeccionados: {{count}} / 3",
+      "p4": "Pares emparejados: {{count}} / 6",
+      "p5": "Éxitos: {{count}} / 1",
+      "p5Complete": "Evaluación completada"
+    },
+    "logs": {
+      "initial": [
+        "Calibrando el motor de lógica cognitiva...",
+        "Listo para la captura de patrones de respuesta del candidato...",
+        "Registro de telemetría activo."
+      ],
+      "telemetryLabel": "REGISTRO DE TELEMETRÍA DEL SISTEMA",
+      "p1": {
+        "simulationActive": "Motor de simulación física activo. Evaluando trayectoria de prueba...",
+        "success": "Objetivo alineado. Analizando eficiencia de planificación y ruta lógica.",
+        "failed": "Desviación de trayectoria detectada. Midiendo latencia de ajuste...",
+        "itemPlaced": "Planificación espacial activa: el candidato ha colocado un componente en el sandbox ({{count}} elementos en total)."
+      },
+      "p2": {
+        "playing": "Prueba de patrón de formas inicializada. Midiendo velocidad de reconocimiento (Prueba {{current}}/{{total}}).",
+        "success": "Patrones de formas finalizados. Calculando índice de precisión de razonamiento."
+      },
+      "p3": {
+        "inspecting": "Inspeccionando perfil de la tripulación. Registrando elecciones de evaluación social...",
+        "deciding": "Protocolo de priorización activo: analizando clasificación de valores del candidato..."
+      },
+      "p4": {
+        "memorizing": "Matriz de memoria activa. Midiendo tiempo de retención de amplitud de dígitos...",
+        "playing": "Par holográfico emparejado. Rastreando tasa de recuerdo y eficiencia de clic ({{matched}}/{{total}} despejados).",
+        "success": "Cuadrícula descifrada. Calibración de retención de memoria completa."
+      },
+      "p5": {
+        "shuffling": "Rastreo de cilindros: pods de contención intercambiándose. Capturando precisión de seguimiento de atención...",
+        "guess": "Indicador de selección activo. Evaluando retención de enfoque de rastreo...",
+        "success": "Núcleo centinela sincronizado. Precisión de atención alta registrada."
+      }
+    },
+    "hints": {
+      "button": "PISTA",
+      "title": "Asesor de instrucciones",
+      "closeButton": "CERRAR ASESOR",
+      "p1": "NIVEL 1: Haz clic en rampas, muelles o palancas para añadir herramientas. Muévelas o rótalas. Pulsa LANZAR BOLA para ver si la bola cae en el portal objetivo verde.",
+      "p2": "NIVEL 2: Comprueba el orden de las formas, la lógica de conteo o las tasas de giro. Haz clic en las teclas de respuesta correctas para continuar.",
+      "p3": "NIVEL 3: Haz clic en Inspeccionar junto a los tres supervivientes. Habla con Marcus, Evelyn y Leo. Una vez escaneados, elige a quién darás prioridad para extraer.",
+      "p4": "NIVEL 4: Memoriza las cartas. Haz clic para girarlas. Selecciona los gemelos para despejar parejas. Se deducen 5 puntos por cada error.",
+      "p5": "NIVEL 5: Rastrea los nodos objetivo ocultos. Sigue los cilindros que se barajan. Adivina la ranura correcta del recipiente.",
+      "default": "Completa las interacciones visuales para eludir el bloqueo."
+    },
+    "walkthrough": {
+      "guideAdvisor": "GUÍA ASESOR ({{title}})",
+      "prev": "ANTERIOR",
+      "next": "SIGUIENTE",
+      "title": {
+        "p1": {
+          "1": "Cómo jugar",
+          "2": "Añadir una herramienta",
+          "3": "Ajustar la herramienta",
+          "4": "Soltar la pelota"
+        },
+        "p2": {
+          "1": "Empezar",
+          "2": "Encontrar el patrón",
+          "3": "Elegir forma"
+        },
+        "p3": {
+          "1": "Instrucciones",
+          "2": "Inspeccionar al científico",
+          "3": "Enviar mensaje",
+          "4": "Volver a la lista",
+          "5": "Rescatar",
+          "6": "Elegir a quién salvar primero"
+        },
+        "p4": {
+          "1": "Empezar",
+          "2": "Recordar posiciones",
+          "3": "Voltear carta",
+          "4": "Encontrar pareja"
+        },
+        "p5": {
+          "1": "Observar la pelota",
+          "2": "Seguir los vasos",
+          "3": "Adivinar el vaso"
+        }
+      },
+      "description": {
+        "p1": {
+          "1": "Mira la demostración de las instrucciones del nivel y haz clic en INICIAR EL JUEGO.",
+          "2": "Haz clic en +Rampa, +Muelle o +Palanca abajo para añadirlo al tablero.",
+          "3": "Haz clic en la herramienta colocada para mostrar sus controles.",
+          "4": "Mueve o gira la herramienta, luego haz clic en LANZAR PRUEBA para dejar caer la bola en el portal verde."
+        },
+        "p2": {
+          "1": "Mira la demostración del patrón de formas y haz clic en INICIAR EL JUEGO.",
+          "2": "Observa las formas giratorias en la pantalla y elige la opción de abajo que encaje con el patrón.",
+          "3": "Responde a los 5 patrones de formas, luego haz clic en ENVIAR RESPUESTAS."
+        },
+        "p3": {
+          "1": "Mira la animación del escáner, luego haz clic en INICIAR EL JUEGO.",
+          "2": "Haz clic en 'Inspeccionar' junto a la Dra. Evelyn para hablar con ella.",
+          "3": "Elige una opción de respuesta para enviársela.",
+          "4": "Haz clic en 'VOLVER A LA LISTA' para regresar.",
+          "5": "Habla con todos los supervivientes, luego haz clic en 'INICIAR SISTEMA DE RESCATE'.",
+          "6": "Selecciona a quién quieres salvar primero."
+        },
+        "p4": {
+          "1": "Mira la vista previa de emparejamiento de cartas y haz clic en INICIAR EL JUEGO.",
+          "2": "Recuerda las posiciones de las cartas durante la vista previa de 10 segundos.",
+          "3": "Haz clic en una carta para darle la vuelta.",
+          "4": "Haz clic en otra carta con la misma forma para encontrar el par."
+        },
+        "p5": {
+          "1": "Encuentra la bola bajo el cubilete, luego haz clic en 'INICIAR BARAJADO'.",
+          "2": "Observa los cubiletes de cerca mientras se mueven e intercambian posiciones.",
+          "3": "Haz clic en la ranura donde está escondida la bola y haz clic en CONFIRMAR."
+        }
+      },
+      "demo": {
+        "p1": {
+          "targetAcquired": "OBJETIVO ADQUIRIDO",
+          "simulationRun": "EJECUCIÓN DE SIMULACIÓN"
+        },
+        "p2": {
+          "selectHint": "👇 Selecciona [{{answer}}]",
+          "streakDetected": "RACHA DETECTADA: ÉXITO",
+          "preview": "VISTA PREVIA DEL PATRÓN"
+        },
+        "p3": {
+          "inspecting": "INSPECCIONANDO: DRA. EVELYN",
+          "dialogueResponse": "RESPUESTA DE DIÁLOGO: [A] Empática",
+          "preview": "VISTA PREVIA DEL LOCALIZADOR ESPACIAL",
+          "npcs": {
+            "scientist": "Dra. Evelyn",
+            "engineer": "Marcus",
+            "child": "Leo"
+          }
+        },
+        "p4": {
+          "matchAccrued": "EMPAREJAMIENTO CUÁNTICO OBTENIDO: +10 PTS",
+          "preview": "VISTA PREVIA DE CUADRÍCULA DE MEMORIA"
+        },
+        "p5": {
+          "cupHint": "👇 Cubilete {{cup}}",
+          "preview": "VISTA PREVIA DEL RASTREADOR DE ATENCIÓN"
+        },
+        "pointingHand": "👇"
+      }
+    },
+    "checklist": {
+      "p1": [
+        {
+          "label": "Añade al menos 1 herramienta de trazado"
+        },
+        {
+          "label": "Trayectoria de la bola objetivo simulada"
+        },
+        {
+          "label": "Guía la bola hasta el portal objetivo"
+        }
+      ],
+      "p2": {
+        "start": "Comenzar la secuencia de formas",
+        "trial": "Completar la prueba de patrón {{current}}/5",
+        "final": "Enviar los patrones de formas finales"
+      },
+      "p3": {
+        "scientist": "Inspeccionar a la Dra. Evelyn (Científica)",
+        "engineer": "Inspeccionar a Marcus (Ingeniero)",
+        "child": "Inspeccionar a Leo (Niño)",
+        "prioritize": "Priorizar al miembro de la tripulación a salvar"
+      },
+      "p4": {
+        "memorize": "Esperar al intervalo de memorización",
+        "match": "Girar y emparejar pares de formas",
+        "clear": "Despejar la cuadrícula de cartas emparejando pares"
+      },
+      "p5": {
+        "trigger": "Activar el proceso de barajar las copas",
+        "follow": "Seguir de cerca las copas en movimiento",
+        "guess": "Adivinar la copa que oculta la bola"
+      }
+    },
+    "controls": {
+      "phase1": {
+        "startButton": "COMENZAR EL JUEGO",
+        "pathConstructors": "CONSTRUCTORES DE TRAYECTORIA",
+        "addRamp": "+ Rampa",
+        "addSpring": "+ Resorte",
+        "addLever": "+ Palanca",
+        "addPortal": "+ Portales",
+        "toolInformation": "INFORMACIÓN DE LA HERRAMIENTA",
+        "hoverHint": "💡 Pasa el ratón sobre cualquier botón de constructor para ver sus propiedades físicas, dimensiones y función en el juego.",
+        "selectedLabel": "{{type}} SELECCIONADO",
+        "adjustHint": "Ajusta la rotación y las coordenadas de las herramientas a continuación",
+        "deleteButton": "Eliminar",
+        "clickToolHint": "💡 Haz clic en cualquier herramienta colocada en la escena para moverla o rotarla.",
+        "launchButton": "LANZAR BOLA",
+        "resetButton": "REINICIAR",
+        "newLayoutButton": "🎲 NUEVO DISEÑO",
+        "tools": {
+          "ramp": {
+            "title": "📐 Rampa de gravedad",
+            "desc": "Una pista de viga inclinada. Desliza la bola hacia abajo, convirtiendo el impulso vertical en una velocidad horizontal guiada.",
+            "impact": "Impacto físico: Guía el ángulo y la dirección de deslizamiento"
+          },
+          "spring": {
+            "title": "🌀 Resorte de rebote",
+            "desc": "Una plataforma de lanzamiento enrollada. Lanza la bola con una alta velocidad ascendente tras la colisión.",
+            "impact": "Impacto físico: Alta aceleración vertical ascendente"
+          },
+          "lever": {
+            "title": "⚖️ Palanca de equilibrio",
+            "desc": "Una plataforma tipo balancín pivotada en el centro. Se inclina automáticamente bajo la gravedad o el impacto de la bola para redirigir su trayectoria.",
+            "impact": "Impacto físico: Puente rotacional basado en la gravedad"
+          },
+          "portal": {
+            "title": "🌌 Portales cuánticos vinculados",
+            "desc": "Un par de portales vinculados. Entrar por el Portal A (Azul) teletransporta instantáneamente la bola fuera del Portal B (Naranja), preservando el impulso.",
+            "impact": "Impacto físico: Transferencia de impulso espacialmente vinculada"
+          }
+        }
+      },
+      "phase2": {
+        "startButton": "COMENZAR PATRONES DE FORMAS",
+        "completeButton": "COMPLETAR ETAPA",
+        "patternProgress": "PATRÓN {{current}} DE {{total}}",
+        "streakLabel": "RACHA: {{streak}}",
+        "toast": {
+          "correctTitle": "¡Respuesta correcta!",
+          "wrongTitle": "¡Respuesta incorrecta!",
+          "correctMessage": "Opción {{option}}: {{desc}}",
+          "wrongMessage": "La respuesta correcta era la Opción {{option}}: {{desc}}"
+        }
+      },
+      "phase3": {
+        "startButton": "EMPEZAR A ESCANEAR A LA TRIPULACIÓN",
+        "chooseLabel": "ELIGE A QUIÉN RESCATAR PRIMERO:",
+        "saveScientist": "🧪 Salvar a la Dra. Evelyn",
+        "saveEngineer": "⚡ Salvar a Marcus",
+        "saveChild": "🧸 Salvar a Leo",
+        "alertNeedAll": "⚠️ Por favor, habla con las tres personas antes de elegir a quién salvar.",
+        "alertNeedAllShort": "⚠️ Por favor, habla primero con las 3 personas.",
+        "startRescueButton": "INICIAR MISIÓN DE RESCATE",
+        "allContacted": "¡Contactado con las 3 personas! Listo para elegir a quién salvar.",
+        "talkedWith": "Hablado con {{count}}/3 personas."
+      },
+      "phase4": {
+        "startButton": "INICIAR JUEGO DE MEMORIA",
+        "completeButton": "COMPLETAR ETAPA",
+        "timeoutTitle": "⚠️ BLOQUEO DE MEMORIA DEL NÚCLEO DEC: TIEMPO AGOTADO",
+        "retryButton": "REINTENTAR CUADRÍCULA DE EMPAREJAMIENTO",
+        "pairsLabel": "PARES:",
+        "movesLabel": "MOVIMIENTOS:",
+        "errorsLabel": "ERRORES:",
+        "memorizeTimeLabel": "TIEMPO DE MEMORIZACIÓN:",
+        "timeRemainingLabel": "TIEMPO RESTANTE:",
+        "pairsValue": "{{count}}/{{total}}",
+        "movesValue": "{{count}}",
+        "errorsValue": "{{count}}",
+        "memorizeTimeValue": "{{time}}s",
+        "timeRemainingValue": "{{time}}s"
+      },
+      "phase5": {
+        "startButton": "INICIAR BARAJADO",
+        "shufflingText": "🔄 BARAJANDO CILINDROS...",
+        "revealingText": "⏳ REVELANDO NÚCLEO OBJETIVO...",
+        "finishButton": "FINALIZAR EVALUACIÓN",
+        "incorrectTitle": "⚠️ SELECCIÓN INCORRECTA: OBJETIVO PERDIDO",
+        "tryAgainButton": "INTENTAR DE NUEVO",
+        "selectedLabel": "Seleccionado: {{id}}",
+        "chooseCup": "Elige la copa que esconde la bola.",
+        "confirmButton": "CONFIRMAR ADIVINANZA",
+        "selectExactlyOne": "⚠️ ERROR DE SELECCIÓN: Por favor, selecciona exactamente 1 copa."
+      }
+    },
+    "patterns": [
+      {
+        "title": "Ciclo numérico y de color",
+        "description": "Analice la progresión de la forma, el ciclo de color y la secuencia aritmética.",
+        "explanation": "La secuencia suma +3 en cada paso (3 ➔ 6 ➔ 9 ➔ 12 ➔ 15) con una forma de toro morado.",
+        "sequence": [
+          "3",
+          "6",
+          "9",
+          "12",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "15",
+            "desc": "Toro morado (15)"
+          },
+          {
+            "label": "14",
+            "desc": "Toro azul (14)"
+          },
+          {
+            "label": "15",
+            "desc": "Caja morada (15)"
+          },
+          {
+            "label": "18",
+            "desc": "Toro amarillo (18)"
+          }
+        ]
+      },
+      {
+        "title": "Fibonacci y cambio rotacional",
+        "description": "Observe la secuencia de números y la velocidad de sus giros.",
+        "explanation": "La secuencia sigue los números de Fibonacci (1, 2, 3, 5 ➔ 8) con un giro de toro naranja.",
+        "sequence": [
+          "1",
+          "2",
+          "3",
+          "5",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "7",
+            "desc": "Toro amarillo (7)"
+          },
+          {
+            "label": "8",
+            "desc": "Toro naranja (8)"
+          },
+          {
+            "label": "8",
+            "desc": "Toro verde (8)"
+          },
+          {
+            "label": "8",
+            "desc": "Esfera naranja (8)"
+          }
+        ]
+      },
+      {
+        "title": "Matriz de cuadrícula de símbolos",
+        "description": "Descifre la transformación combinada de formas, colores y operaciones alternas.",
+        "explanation": "Patrón aritmético alterno (×3, +4): 2×3=6, 6+4=10, 10×3=30... 22×3=66 cilindro morado.",
+        "sequence": [
+          "2",
+          "6",
+          "18",
+          "22",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "66",
+            "desc": "Cilindro morado (66)"
+          },
+          {
+            "label": "66",
+            "desc": "Caja morada (66)"
+          },
+          {
+            "label": "26",
+            "desc": "Cilindro azul (26)"
+          },
+          {
+            "label": "66",
+            "desc": "Toro naranja (66)"
+          }
+        ]
+      },
+      {
+        "title": "Progresión numérica ascendente",
+        "description": "Siga los pasos numéricos y las transiciones de forma.",
+        "explanation": "La secuencia avanza de 3 en 3 (1 ➔ 4 ➔ 7 ➔ 10 ➔ 13) con una forma de cono amarillo.",
+        "sequence": [
+          "1",
+          "4",
+          "7",
+          "10",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "13",
+            "desc": "Cono amarillo (13)"
+          },
+          {
+            "label": "12",
+            "desc": "Cono verde (12)"
+          },
+          {
+            "label": "13",
+            "desc": "Esfera rosa (13)"
+          },
+          {
+            "label": "11",
+            "desc": "Toro amarillo (11)"
+          }
+        ]
+      },
+      {
+        "title": "Cambio de escala binaria descendente",
+        "description": "Observe el patrón de tamaños duplicados, formas alternas y números.",
+        "explanation": "La secuencia retrocede de 2 en 2 (24 ➔ 22 ➔ 20 ➔ 18 ➔ 16) con una forma de esfera azul.",
+        "sequence": [
+          "24",
+          "22",
+          "20",
+          "18",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "16",
+            "desc": "Esfera azul (16)"
+          },
+          {
+            "label": "16",
+            "desc": "Caja azul (16)"
+          },
+          {
+            "label": "17",
+            "desc": "Esfera morada (17)"
+          },
+          {
+            "label": "15",
+            "desc": "Esfera roja (15)"
+          }
+        ]
+      }
+    ],
+    "radar": {
+      "p1": "Núcleo objetivo de zona de pruebas",
+      "p2": "Núcleo de patrón lógico",
+      "p3Scientist": "Dra. Evelyn (Científica)",
+      "p3Engineer": "Marcus (Ingeniero)",
+      "p3Child": "Leo (Niño)",
+      "p4": "Módulo de descifrado",
+      "p5": "Núcleo del centinela A.R.I.A."
+    },
+    "skip": {
+      "button": "SALTAR NIVEL",
+      "confirm": "¿Saltar la Fase {{phase}}? Esta acción quedará registrada."
+    }
+  },
+  "game": {
+    "p1": {
+      "spawnLabel": "APARICIÓN",
+      "targetLabel": "OBJETIVO",
+      "portALabel": "PUERTO A",
+      "portBLabel": "PUERTO B",
+      "controls": {
+        "click": "🖱️ Haz clic para seleccionar",
+        "drag": "🖐️ Arrastra para mover",
+        "rotate": "⌨️ [R] para rotar",
+        "delete": "⌨️ [Retroceso] para eliminar"
+      }
+    },
+    "p2": {
+      "stepLabel": "PASO {{step}}"
+    },
+    "p3": {
+      "commsStatusLabel": "ESTADO DEL ENLACE DE COMUNICACIONES:",
+      "commsStatusCount": "{{count}} / 3 sobrevivientes contactados",
+      "readStories": "📖 LEER HISTORIAS DE LOS SOBREVIVIENTES",
+      "closeStories": "📖 CERRAR HISTORIAS",
+      "allContacted": "✅ ¡3 personas contactadas! Elige a quién rescatar primero a continuación.",
+      "clickToTalk": "👈 Haz clic en cualquier tarjeta de abajo para hablar con ellos",
+      "briefingTitle": "📖 INFORME DE MISIÓN DE EMERGENCIA",
+      "urgentRescue": "⚠️ RESCATE URGENTE",
+      "briefingText": "Una explosión rompió las puertas en el Sector 7. Tres personas están atrapadas en habitaciones separadas. El edificio se está desmoronando rápidamente. Solo tienes ",
+      "briefingTeam": "1 equipo de rescate listo",
+      "briefingTextEnd": ". Haz clic en cada persona para hablar con ellos, luego decide a quién salvar primero.",
+      "roleLabel": "Rol: {{role}}",
+      "status": {
+        "active": "⚡ ENLACE ACTIVO",
+        "connected": "✅ CONECTADO",
+        "disconnected": "🔌 DESCONECTADO"
+      },
+      "button": {
+        "talking": "⚡ HABLANDO POR COMUNICACIONES",
+        "contacted": "✅ CONTACTO ESTABLECIDO",
+        "talk": "💬 HABLAR CON EL SOBREVIVIENTE"
+      },
+      "chooseWhatToSay": "💬 ELIGE QUÉ DECIR:",
+      "npcs": {
+        "scientist": {
+          "name": "Dra. Evelyn (Científica)",
+          "title": "Dra. Evelyn (Científica)",
+          "role": "Médica y Científica",
+          "desc": "Médica de la estación atrapada en la Habitación 1.",
+          "plea": "“¡La máquina de aire se rompió! Gas peligroso está llenando mi habitación rápidamente. ¡Sálvame primero para que podamos arreglar el oxígeno juntos!”",
+          "choices": {
+            "analytical": "“¿Podemos arreglar la máquina de aire de forma remota desde mi computadora?”",
+            "empathic": "“¿Estás herida? Mantén la calma, estoy trabajando para salvarte.”",
+            "strategic": "“¿Puedes cerrar la válvula de gas principal ahora mismo?”",
+            "direct": "“¡Presiona el botón rojo de emergencia en tu pared para detener el gas!”"
+          }
+        },
+        "engineer": {
+          "name": "Marcus (Ingeniero)",
+          "title": "Marcus (Ingeniero)",
+          "role": "Ingeniero Jefe",
+          "desc": "Ingeniero jefe atrapado cerca del generador en la Habitación 2.",
+          "plea": "“¡El generador de energía se está calentando demasiado! ¡Podría explotar en 3 minutos! Necesito presionar el botón de parada. ¡Si salvas a alguien más primero, todo el edificio podría explotar!”",
+          "choices": {
+            "analytical": "“¿Cuánto tiempo tenemos antes de que el generador se sobrecaliente?”",
+            "empathic": "“Tu seguridad es importante para nosotros. No entres en pánico, te salvaremos.”",
+            "strategic": "“¿Puedes cerrar las puertas de seguridad para bloquear el fuego?”",
+            "direct": "“¡Tira de la palanca de emergencia grande para apagar la energía ahora!”"
+          }
+        },
+        "child": {
+          "name": "Leo (Niño)",
+          "title": "Leo (Niño)",
+          "role": "Niño atrapado",
+          "desc": "Niño de 8 años atrapado bajo muebles pesados en la Habitación 3.",
+          "plea": "“*llorando* ¡Tengo miedo! ¡Un gabinete pesado se cayó y no puedo mover mi pierna! Alarmas fuertes están sonando por todos lados. ¡Por favor, ayúdame a salir!”",
+          "choices": {
+            "analytical": "“Leo, mira a tu alrededor en tu habitación. ¿Puedes ver una manija de puerta verde?”",
+            "empathic": "“¡Todo va a estar bien, Leo! Estoy justo aquí. No te preocupes, no te dejaré.”",
+            "strategic": "“Intenta arrastrarte dentro del pequeño refugio de metal debajo del escritorio.”",
+            "direct": "“¡Escúchame, Leo! Respira hondo y desliza tus piernas hacia afuera lentamente.”"
+          }
+        }
+      }
+    },
+    "p4": {
+      "memorizeLabel": "🧠 MEMORIZA LAS UBICACIONES DE LAS TARJETAS Y LOS NÚMEROS (#01 - #12)",
+      "matchedPairsLabel": "PARES EMPAREJADOS:",
+      "movesLabel": "MOVIMIENTOS: ",
+      "errorsLabel": "ERRORES: ",
+      "timerLabel": "⏳ {{time}}s",
+      "pairTitle": "Par {{num}}",
+      "matchBadge": "✓ COINCIDENCIA",
+      "mismatchBadge": "✕ NO COINCIDE"
+    },
+    "p5": {
+      "cupLabel": "TAZA {{num}}"
+    }
+  },
+  "results": {
+    "header": {
+      "badge": "DOSIER DE EVALUACIÓN",
+      "title": "Informe de Evaluación Cognitiva",
+      "profileLabel": "Perfil del candidato:",
+      "guestOperator": "Operador Invitado",
+      "referenceId": "ID de referencia: #",
+      "shareLinkedIn": "Compartir en LinkedIn",
+      "printReport": "Imprimir informe",
+      "playAgain": "Jugar de nuevo",
+      "shareText": "¡Acabo de completar mi Evaluación Cognitiva Principal en la Suite de Evaluación Psicométrica con una nota de {{label}} ({{desc}})! Echa un vistazo a mi perfil."
+    },
+    "grade": {
+      "title": "NOTA COGNITIVA",
+      "scaleLabel": "Escala: S (Élite) → C (Estándar)",
+      "percentile": "Top {{rank}}",
+      "unassessed": {
+        "label": "SIN EVALUAR",
+        "short": "U",
+        "desc": "Ningún módulo completado",
+        "descLong": "Se omitieron todos los módulos. No se añadieron puntuaciones ni puntos a este informe.",
+        "descDetails": "Por favor, vuelve a intentar los módulos de evaluación para generar observaciones de telemetría cognitiva."
+      },
+      "sClass": {
+        "label": "CLASE S",
+        "short": "S",
+        "desc": "Líder cognitivo",
+        "descLong": "Solucionador de problemas de élite que demuestra una velocidad, lógica y precisión excepcionales.",
+        "descDetails": "Los candidatos con este perfil exhiben un análisis de patrones de élite, una planificación de secuencias lógicas excepcional y una capacidad de memoria de trabajo espacial impecable bajo alta presión."
+      },
+      "aClass": {
+        "label": "CLASE A",
+        "short": "A",
+        "desc": "Alto rendimiento",
+        "descLong": "Perfil altamente capaz con una lógica sólida y un enfoque cognitivo consistente.",
+        "descDetails": "Los candidatos con este perfil muestran un análisis de patrones muy fuerte, una planificación de secuencias lógicas robusta y una memoria de trabajo espacial muy consistente bajo presión."
+      },
+      "bClass": {
+        "label": "CLASE B",
+        "short": "B",
+        "desc": "Estratega competente",
+        "descLong": "Perfil equilibrado que muestra sólidas capacidades de resolución de problemas en métricas estándar.",
+        "descDetails": "Los candidatos con este perfil demuestran una coincidencia de patrones competente, una sólida planificación de secuencias lógicas y una capacidad media de memoria de trabajo bajo presión."
+      },
+      "cClass": {
+        "label": "CLASE C",
+        "short": "C",
+        "desc": "Perfil en desarrollo",
+        "descLong": "Perfil cognitivo estándar con margen para el desarrollo específico de habilidades.",
+        "descDetails": "Los candidatos con este perfil exhiben un reconocimiento básico de patrones, una planificación de secuencias lógicas estándar y rangos de memoria espacial en desarrollo bajo presión."
+      },
+      "scale": {
+        "s": "Top 5%",
+        "a": "Top 15%",
+        "b": "Top 40%",
+        "c": "Promedio"
+      }
+    },
+    "metrics": {
+      "percentileRank": "RANGO PERCENTIL",
+      "verificationProfile": "PERFIL DE VERIFICACIÓN",
+      "benchmarkCategory": "CATEGORÍA DE REFERENCIA",
+      "securedLogs": "REGISTROS ASEGURADOS",
+      "enterpriseCores": "NÚCLEOS EMPRESARIALES"
+    },
+    "skippedPhases": {
+      "title": "Fases omitidas:",
+      "message": "Las líneas base de los rasgos se ajustaron porque omitiste {{phases}}."
+    },
+    "radar": {
+      "title": "MAPA DE RASGOS COGNITIVOS"
+    },
+    "phases": {
+      "prefix": "Fase ",
+      "phase1": "Fase 1",
+      "phase2": "Fase 2",
+      "phase3": "Fase 3",
+      "phase4": "Fase 4",
+      "phase5": "Fase 5"
+    },
+    "traits": {
+      "analytical": {
+        "label": "Lógica y patrones",
+        "high": "Excelente secuencia lógica de predicción y construcción de rutas en entorno de pruebas.",
+        "low": "Mapeo estándar de secuencias lógicas y deducciones de rutas estándar."
+      },
+      "conscientiousness": {
+        "label": "Enfoque y atención",
+        "high": "Enfoque de escaneo altamente centrado. Evita realizar clics o errores de coincidencia.",
+        "low": "Escaneo exploratorio del espacio de trabajo, comprobando tarjetas o herramientas rápidamente."
+      },
+      "stressManagement": {
+        "label": "Trabajo bajo presión",
+        "high": "Velocidad de decisión calmada. Rendimiento perfecto bajo conteos ajustados.",
+        "low": "Trabajador activo. Utiliza acciones correctivas bajo límites de tiempo."
+      },
+      "eq": {
+        "label": "Habilidades interpersonales",
+        "high": "Comunicación empática. Escucha a los sobrevivientes y ayuda primero a los grupos.",
+        "low": "Orientado a tareas. Prioriza las reglas de diagnóstico sobre los valores de diálogo del equipo."
+      },
+      "creativity": {
+        "label": "Creatividad",
+        "high": "Planificación flexible en entorno de pruebas. Prototipa conjuntos de herramientas creativos.",
+        "low": "Pensador confiable. Utiliza plantillas de rutas probadas para completar los pasos."
+      }
+    },
+    "insights": {
+      "strengthsTitle": "FORTALEZAS CLAVE",
+      "developmentTitle": "ÁREAS DE DESARROLLO",
+      "noStrengths": "Perfil operativo equilibrado y consistente.",
+      "noWeaknesses": "Perfil altamente estable sin limitaciones de desarrollo.",
+      "analyticalStrength": "Predicción rápida de patrones e identificación de secuencias bajo criterios complejos.",
+      "analyticalWeakness": "Tiende a rendir mejor cuando trabaja con reglas lógicas estructuradas que con progresiones de formas no estructuradas.",
+      "stressStrength": "Mantiene una precisión de procesamiento excepcional durante condiciones de cuenta regresiva de alto riesgo.",
+      "stressWeakness": "Puede experimentar una reducción del rendimiento durante límites de tiempo sostenidos de alta intensidad; se beneficia de controlar el ritmo.",
+      "eqStrength": "Decodifica las señales de diálogo interpersonal con precisión para elegir acciones de apoyo.",
+      "eqWeakness": "Muestra una tendencia a priorizar las opciones directas y orientadas a tareas sobre el diálogo relacional en escenarios de alto estrés.",
+      "conscientiousnessStrength": "Estrategia de observación meticulosa con tasas de error muy bajas.",
+      "conscientiousnessWeakness": "Favorece la velocidad y la exploración, lo que ocasionalmente puede llevar a errores menores de ejecución bajo presión.",
+      "creativityStrength": "Prueba proactivamente trayectorias y fórmulas alternativas en entornos de pruebas abiertos.",
+      "creativityWeakness": "Tiende a favorecer plantillas establecidas y confiables sobre diseños experimentales al construir líneas de trayectoria."
+    },
+    "benchmarks": {
+      "title": "REFERENCIAS COMPARATIVAS",
+      "subtitle": "Rendimiento del candidato frente al estándar de la industria",
+      "description": "Esta sección compara sus puntuaciones con los parámetros cognitivos verificados calculados a partir de una cohorte global de ingenieros de sistemas de software, analistas y líderes de proyectos senior.",
+      "cohortAverage": "Promedio de la cohorte: {{avg}}%",
+      "sync": {
+        "saving": "Guardando resultados de la evaluación...",
+        "cloud": "Los resultados de su evaluación se han guardado correctamente en la nube.",
+        "local": "Los resultados de su evaluación se han guardado de forma segura localmente."
+      }
+    },
+    "email": {
+      "title": "Enviar informe completo de evaluación",
+      "description": "Reciba una copia de sus rasgos cognitivos, comparación de referencia y dosier de fortalezas para sus registros.",
+      "placeholder": "Introduzca su dirección de correo electrónico...",
+      "sendButton": "Enviar informe",
+      "successAlert": "✓ ¡Informe enviado correctamente a {{email}}! Compruebe su bandeja de entrada (incluyendo spam)."
+    }
+  }
+}
