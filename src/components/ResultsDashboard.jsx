@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Award, Briefcase, RefreshCw, Database, Shield, Palette, Code, FlaskConical, Activity, Zap, Star, Printer, CheckCircle2, TrendingUp, AlertTriangle } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
 export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatus, onRestart }) {
+  const { t } = useTranslation();
 
   useEffect(() => {
     // Fire beautiful confetti on mount
@@ -24,20 +26,20 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
   }, []);
 
   const puzzleDisplayNames = {
-    puzzle1: 'Phase 4',
-    puzzle2: 'Phase 1',
-    puzzle3: 'Phase 3',
-    puzzle4: 'Phase 2',
-    puzzle5: 'Phase 5'
+    puzzle1: t('results.phases.phase4'),
+    puzzle2: t('results.phases.phase1'),
+    puzzle3: t('results.phases.phase3'),
+    puzzle4: t('results.phases.phase2'),
+    puzzle5: t('results.phases.phase5')
   };
 
   const skippedPuzzles = Object.entries(telemetry.puzzles || {})
     .filter(([_, p]) => p.skipped)
-    .map(([id]) => puzzleDisplayNames[id] || id.replace('puzzle', 'Phase '));
+    .map(([id]) => puzzleDisplayNames[id] || id.replace('puzzle', t('results.phases.prefix')));
   const hasSkipped = skippedPuzzles.length > 0;
 
   // Calculate overall performance grade based on actual scores
-  const getOverallGrade = () => {
+  const grade = (() => {
     const scores = [
       psychometrics.analytical || 0,
       psychometrics.conscientiousness || 0,
@@ -48,50 +50,54 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
     const avgScore = scores.reduce((a, b) => a + b, 0) / scores.length;
 
     if (avgScore === 0) return { 
-      label: 'UNASSESSED', 
-      desc: 'No Modules Completed', 
+      key: 'unassessed',
+      label: t('results.grade.unassessed.label'), 
+      desc: t('results.grade.unassessed.desc'), 
       color: 'var(--accent-red)', 
-      descLong: 'All modules were skipped. No score or points were added to this report.',
-      descDetails: 'Please retry the assessment modules to generate cognitive telemetry observations.'
+      descLong: t('results.grade.unassessed.descLong'),
+      descDetails: t('results.grade.unassessed.descDetails')
     };
     if (avgScore >= 85) return { 
-      label: 'S-CLASS', 
-      desc: 'Cognitive Leader', 
+      key: 'sClass',
+      label: t('results.grade.sClass.label'), 
+      desc: t('results.grade.sClass.desc'), 
       color: 'var(--accent-cyan)', 
-      descLong: 'Elite problem solver demonstrating exceptional speed, logic, and precision.',
-      descDetails: 'Candidates with this profile exhibit elite pattern analysis, exceptional logical sequence planning, and flawless spatial working spans under high pressure.'
+      descLong: t('results.grade.sClass.descLong'),
+      descDetails: t('results.grade.sClass.descDetails')
     };
     if (avgScore >= 75) return { 
-      label: 'A-CLASS', 
-      desc: 'High Performer', 
+      key: 'aClass',
+      label: t('results.grade.aClass.label'), 
+      desc: t('results.grade.aClass.desc'), 
       color: 'var(--accent-green)', 
-      descLong: 'Highly capable profile with robust logic and consistent cognitive focus.',
-      descDetails: 'Candidates with this profile show highly strong pattern analysis, robust logical sequence planning, and very consistent spatial working memory under pressure.'
+      descLong: t('results.grade.aClass.descLong'),
+      descDetails: t('results.grade.aClass.descDetails')
     };
     if (avgScore >= 60) return { 
-      label: 'B-CLASS', 
-      desc: 'Competent Strategist', 
+      key: 'bClass',
+      label: t('results.grade.bClass.label'), 
+      desc: t('results.grade.bClass.desc'), 
       color: 'var(--accent-yellow)', 
-      descLong: 'Balanced profile showing solid problem-solving capabilities across standard metrics.',
-      descDetails: 'Candidates with this profile demonstrate competent pattern matching, solid logical sequence planning, and average working memory capacity under pressure.'
+      descLong: t('results.grade.bClass.descLong'),
+      descDetails: t('results.grade.bClass.descDetails')
     };
     return { 
-      label: 'C-CLASS', 
-      desc: 'Developing Profile', 
+      key: 'cClass',
+      label: t('results.grade.cClass.label'), 
+      desc: t('results.grade.cClass.desc'), 
       color: 'var(--text-muted)', 
-      descLong: 'Standard cognitive profile with room for targeted skill development.',
-      descDetails: 'Candidates with this profile exhibit basic pattern recognition, standard logical sequence planning, and developing spatial memory spans under pressure.'
+      descLong: t('results.grade.cClass.descLong'),
+      descDetails: t('results.grade.cClass.descDetails')
     };
-  };
-  const grade = getOverallGrade();
+  })();
 
   // Radar Chart Calculations (SVG)
   const traitsList = [
-    { key: 'analytical', label: 'Logic & Patterns' },
-    { key: 'conscientiousness', label: 'Focus & Attention' },
-    { key: 'stressManagement', label: 'Working Under Pressure' },
-    { key: 'eq', label: 'People Skills' },
-    { key: 'creativity', label: 'Creativity' }
+    { key: 'analytical', label: t('results.traits.analytical.label') },
+    { key: 'conscientiousness', label: t('results.traits.conscientiousness.label') },
+    { key: 'stressManagement', label: t('results.traits.stressManagement.label') },
+    { key: 'eq', label: t('results.traits.eq.label') },
+    { key: 'creativity', label: t('results.traits.creativity.label') }
   ];
 
   const widthSize = 480;
@@ -132,33 +138,33 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
     const insights = { strengths: [], weaknesses: [] };
     
     if (psychometrics.analytical >= 75) {
-      insights.strengths.push("Rapid pattern prediction and sequence identification under complex criteria.");
+      insights.strengths.push(t('results.insights.analyticalStrength'));
     } else {
-      insights.weaknesses.push("Tends to perform best when working with structured logical rules rather than unstructured shape progressions.");
+      insights.weaknesses.push(t('results.insights.analyticalWeakness'));
     }
 
     if (psychometrics.stressManagement >= 75) {
-      insights.strengths.push("Maintains exceptional processing accuracy during high-stakes countdown conditions.");
+      insights.strengths.push(t('results.insights.stressStrength'));
     } else {
-      insights.weaknesses.push("May experience reduced throughput during sustained high-intensity time limits; benefits from pacing.");
+      insights.weaknesses.push(t('results.insights.stressWeakness'));
     }
 
     if (psychometrics.eq >= 70) {
-      insights.strengths.push("Decodes interpersonal dialogue cues accurately to choose supportive actions.");
+      insights.strengths.push(t('results.insights.eqStrength'));
     } else {
-      insights.weaknesses.push("Shows a tendency to prioritize direct, task-oriented choices over relational dialogue in high-stress scenarios.");
+      insights.weaknesses.push(t('results.insights.eqWeakness'));
     }
 
     if (psychometrics.conscientiousness >= 75) {
-      insights.strengths.push("Meticulous observation strategy with very low mismatch rates.");
+      insights.strengths.push(t('results.insights.conscientiousnessStrength'));
     } else {
-      insights.weaknesses.push("Favors speed and exploration, which can occasionally lead to minor execution errors under pressure.");
+      insights.weaknesses.push(t('results.insights.conscientiousnessWeakness'));
     }
 
     if (psychometrics.creativity >= 70) {
-      insights.strengths.push("Proactively tests alternative trajectories and formulas in open sandboxes.");
+      insights.strengths.push(t('results.insights.creativityStrength'));
     } else {
-      insights.weaknesses.push("Tends to favor established, reliable templates over experimental designs when building trajectory lines.");
+      insights.weaknesses.push(t('results.insights.creativityWeakness'));
     }
 
     return insights;
@@ -169,6 +175,13 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
   const handlePrint = () => {
     window.print();
   };
+
+  const gradeScale = [
+    { key: 'sClass', shortKey: 's' },
+    { key: 'aClass', shortKey: 'a' },
+    { key: 'bClass', shortKey: 'b' },
+    { key: 'cClass', shortKey: 'c' }
+  ];
 
   return (
     <div style={{
@@ -194,20 +207,20 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
       }}>
         <div style={{ textAlign: 'left' }}>
           <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--accent-cyan)', letterSpacing: '1px', textTransform: 'uppercase', fontFamily: 'var(--font-title)' }}>
-            EVALUATION DOSSIER
+            {t('results.header.badge')}
           </span>
           <h1 className="heading-font" style={{ fontSize: '2.2rem', fontWeight: 700, color: '#fafafa', marginTop: '4px' }}>
-            Cognitive Assessment Report
+            {t('results.header.title')}
           </h1>
           <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)', marginTop: '2px' }}>
-            Candidate Profile: <strong style={{ color: '#fafafa' }}>{telemetry.operator || 'Guest Operator'}</strong> • Reference ID: #{telemetry.operator?.slice(0, 4)}-{Date.now().toString().slice(-4)}
+            {t('results.header.profileLabel')} <strong style={{ color: '#fafafa' }}>{telemetry.operator || t('results.header.guestOperator')}</strong> • {t('results.header.referenceId')}{telemetry.operator?.slice(0, 4)}-{Date.now().toString().slice(-4)}
           </p>
         </div>
 
         <div style={{ display: 'flex', gap: '10px' }}>
           <button 
             onClick={() => {
-              const text = encodeURIComponent(`I just completed my Cognitive Core Assessment on the Psychometric Evaluation Suite with a ${grade.label} (${grade.desc}) grade! Check out my profile.`);
+              const text = encodeURIComponent(t('results.header.shareText', { label: grade.label, desc: grade.desc }));
               const url = encodeURIComponent(window.location.origin);
               window.open(`https://www.linkedin.com/sharing/share-offsite/?url=${url}`, '_blank');
             }} 
@@ -221,13 +234,13 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
               background: 'rgba(10, 102, 194, 0.05)'
             }}
           >
-            <Star size={15} style={{ fill: '#0a66c2' }} /> Share on LinkedIn
+            <Star size={15} style={{ fill: '#0a66c2' }} /> {t('results.header.shareLinkedIn')}
           </button>
           <button onClick={handlePrint} className="cyber-button" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-            <Printer size={15} /> Print Report
+            <Printer size={15} /> {t('results.header.printReport')}
           </button>
           <button onClick={onRestart} className="cyber-button btn-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-            <RefreshCw size={15} /> Play Again
+            <RefreshCw size={15} /> {t('results.header.playAgain')}
           </button>
         </div>
       </div>
@@ -271,7 +284,7 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
             {grade.label}
           </span>
           <span style={{ fontSize: '0.62rem', letterSpacing: '1.5px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600 }}>
-            COGNITIVE GRADE
+            {t('results.grade.title')}
           </span>
           
           {/* Visual Range Indicator Scale */}
@@ -286,11 +299,11 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
             width: '100%',
             justifyContent: 'center'
           }}>
-            {['S-CLASS', 'A-CLASS', 'B-CLASS', 'C-CLASS'].map(g => {
-              const isUserGrade = g === grade.label;
+            {gradeScale.map(g => {
+              const isUserGrade = g.key === grade.key;
               return (
                 <span 
-                  key={g} 
+                  key={g.key} 
                   style={{ 
                     padding: '2px 5px', 
                     borderRadius: '3px',
@@ -299,15 +312,15 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
                     fontWeight: isUserGrade ? 'bold' : 'normal',
                     opacity: isUserGrade ? 1 : 0.4
                   }}
-                  title={g === 'S-CLASS' ? 'Top 5%' : g === 'A-CLASS' ? 'Top 15%' : g === 'B-CLASS' ? 'Top 40%' : 'Average'}
+                  title={t(`results.grade.scale.${g.shortKey}`)}
                 >
-                  {g.split('-')[0]}
+                  {t(`results.grade.${g.key}.short`)}
                 </span>
               );
             })}
           </div>
           <span style={{ fontSize: '0.58rem', color: 'var(--text-muted)', fontStyle: 'italic', marginTop: '2px' }}>
-            Scale: S (Elite) &rarr; C (Standard)
+            {t('results.grade.scaleLabel')}
           </span>
         </div>
 
@@ -322,16 +335,16 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
 
           <div style={{ display: 'flex', gap: '15px', marginTop: '16px', flexWrap: 'wrap' }}>
             <div style={{ padding: '6px 12px', background: 'rgba(6, 182, 212, 0.05)', border: '1px solid rgba(6, 182, 212, 0.2)', borderRadius: '6px' }}>
-              <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)', display: 'block', textTransform: 'uppercase', letterSpacing: '0.5px' }}>PERCENTILE RANK</span>
-              <span style={{ fontSize: '0.95rem', color: '#00e5ff', fontWeight: 'bold' }}>Top {grade.label === 'S-CLASS' ? '2.8%' : grade.label === 'A-CLASS' ? '11.5%' : '35.4%'}</span>
+              <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)', display: 'block', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{t('results.metrics.percentileRank')}</span>
+              <span style={{ fontSize: '0.95rem', color: '#00e5ff', fontWeight: 'bold' }}>{t('results.grade.percentile', { rank: grade.key === 'sClass' ? '2.8%' : grade.key === 'aClass' ? '11.5%' : '35.4%' })}</span>
             </div>
             <div style={{ padding: '6px 12px', background: 'rgba(16, 185, 129, 0.05)', border: '1px solid rgba(16, 185, 129, 0.2)', borderRadius: '6px' }}>
-              <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)', display: 'block', textTransform: 'uppercase', letterSpacing: '0.5px' }}>VERIFICATION PROFILE</span>
-              <span style={{ fontSize: '0.95rem', color: 'var(--accent-green)', fontWeight: 'bold' }}>SECURED LOGS</span>
+              <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)', display: 'block', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{t('results.metrics.verificationProfile')}</span>
+              <span style={{ fontSize: '0.95rem', color: 'var(--accent-green)', fontWeight: 'bold' }}>{t('results.metrics.securedLogs')}</span>
             </div>
             <div style={{ padding: '6px 12px', background: 'rgba(168, 85, 247, 0.05)', border: '1px solid rgba(168, 85, 247, 0.2)', borderRadius: '6px' }}>
-              <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)', display: 'block', textTransform: 'uppercase', letterSpacing: '0.5px' }}>BENCHMARK CATEGORY</span>
-              <span style={{ fontSize: '0.95rem', color: 'var(--accent-purple)', fontWeight: 'bold' }}>ENTERPRISE CORES</span>
+              <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)', display: 'block', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{t('results.metrics.benchmarkCategory')}</span>
+              <span style={{ fontSize: '0.95rem', color: 'var(--accent-purple)', fontWeight: 'bold' }}>{t('results.metrics.enterpriseCores')}</span>
             </div>
           </div>
 
@@ -349,7 +362,7 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
             }}>
               <AlertTriangle size={15} style={{ color: 'var(--accent-yellow)' }} />
               <span style={{ fontSize: '0.84rem', color: 'var(--accent-yellow)' }}>
-                <strong>Skipped Phases:</strong> Trait baselines were adjusted because you skipped {skippedPuzzles.join(', ')}.
+                <strong>{t('results.skippedPhases.title')}</strong> {t('results.skippedPhases.message', { phases: skippedPuzzles.join(', ') })}
               </span>
             </div>
           )}
@@ -366,7 +379,7 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
         {/* Left: Expanded Radar Chart */}
         <div className="matte-card" style={{ padding: '30px', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
           <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--accent-cyan)', letterSpacing: '1px', textTransform: 'uppercase', alignSelf: 'flex-start', marginBottom: '15px' }}>
-            COGNITIVE TRAIT MAP
+            {t('results.radar.title')}
           </span>
 
           <div style={{ width: '100%', maxWidth: '380px', aspectRatio: '480 / 400', position: 'relative' }}>
@@ -480,11 +493,11 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
                     {trait.label}
                   </h4>
                   <p style={{ fontSize: '0.84rem', color: 'var(--text-muted)', marginTop: '4px', lineHeight: '1.4' }}>
-                    {trait.key === 'analytical' && (score >= 75 ? "Excellent logical sequence predicting and sandbox path building." : "Standard logical sequence mapping and standard path deductions.")}
-                    {trait.key === 'conscientiousness' && (score >= 75 ? "Highly focused scan approach. Avoids making clicks/mismatches." : "Exploratory workspace scanning, checking cards or tools rapidly.")}
-                    {trait.key === 'stressManagement' && (score >= 75 ? "Calm decision speed. Perfect performance under tight counts." : "Active worker. Uses correcting actions under timer limits.")}
-                    {trait.key === 'eq' && (score >= 70 ? "Empathetic communication. Listens to survivors and helps pods first." : "Task-driven. Prioritizes diagnostic rules over crew dialog values.")}
-                    {trait.key === 'creativity' && (score >= 70 ? "Flexible sandbox planning. Prototypes creative tool sets." : "Reliable thinker. Uses proven path templates to clear steps.")}
+                    {trait.key === 'analytical' && (score >= 75 ? t('results.traits.analytical.high') : t('results.traits.analytical.low'))}
+                    {trait.key === 'conscientiousness' && (score >= 75 ? t('results.traits.conscientiousness.high') : t('results.traits.conscientiousness.low'))}
+                    {trait.key === 'stressManagement' && (score >= 75 ? t('results.traits.stressManagement.high') : t('results.traits.stressManagement.low'))}
+                    {trait.key === 'eq' && (score >= 70 ? t('results.traits.eq.high') : t('results.traits.eq.low'))}
+                    {trait.key === 'creativity' && (score >= 70 ? t('results.traits.creativity.high') : t('results.traits.creativity.low'))}
                   </p>
                 </div>
               </div>
@@ -502,7 +515,7 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
       }}>
         <div className="matte-card" style={{ padding: '24px', textAlign: 'left' }}>
           <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--accent-green)', letterSpacing: '1px', textTransform: 'uppercase', display: 'block', marginBottom: '15px' }}>
-            KEY STRENGTHS
+            {t('results.insights.strengthsTitle')}
           </span>
           <ul style={{ paddingLeft: '16px', display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '0.88rem', color: 'var(--text-muted)', lineHeight: '1.5' }}>
             {insights.strengths.map((str, idx) => (
@@ -510,13 +523,13 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
                 <span style={{ color: 'var(--text-muted)' }}>{str}</span>
               </li>
             ))}
-            {insights.strengths.length === 0 && <li style={{ color: 'var(--text-muted)' }}>Consistent, balanced operational profile.</li>}
+            {insights.strengths.length === 0 && <li style={{ color: 'var(--text-muted)' }}>{t('results.insights.noStrengths')}</li>}
           </ul>
         </div>
 
         <div className="matte-card" style={{ padding: '24px', textAlign: 'left' }}>
           <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--accent-yellow)', letterSpacing: '1px', textTransform: 'uppercase', display: 'block', marginBottom: '15px' }}>
-            DEVELOPMENT AREAS
+            {t('results.insights.developmentTitle')}
           </span>
           <ul style={{ paddingLeft: '16px', display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '0.88rem', color: 'var(--text-muted)', lineHeight: '1.5' }}>
             {insights.weaknesses.map((weak, idx) => (
@@ -524,7 +537,7 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
                 <span style={{ color: 'var(--text-muted)' }}>{weak}</span>
               </li>
             ))}
-            {insights.weaknesses.length === 0 && <li style={{ color: 'var(--text-muted)' }}>Highly stable profile with no dev limitations.</li>}
+            {insights.weaknesses.length === 0 && <li style={{ color: 'var(--text-muted)' }}>{t('results.insights.noWeaknesses')}</li>}
           </ul>
         </div>
       </div>
@@ -534,10 +547,10 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
           <div>
             <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--accent-cyan)', letterSpacing: '1px', textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>
-              COMPARATIVE BENCHMARKS
+              {t('results.benchmarks.title')}
             </span>
             <h3 style={{ fontSize: '1.25rem', color: '#fafafa' }}>
-              Candidate Performance vs. Industry Standard
+              {t('results.benchmarks.subtitle')}
             </h3>
           </div>
           <div style={{
@@ -555,24 +568,24 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
             <CheckCircle2 size={14} />
             <span>
               {dbSyncStatus?.loading 
-                ? 'Saving assessment results...' 
+                ? t('results.benchmarks.sync.saving')
                 : dbSyncStatus?.mode === 'firebase' 
-                  ? 'Your assessment results have been successfully saved to the cloud.' 
-                  : 'Your assessment results have been safely saved locally.'}
+                  ? t('results.benchmarks.sync.cloud')
+                  : t('results.benchmarks.sync.local')}
             </span>
           </div>
         </div>
         <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)', marginBottom: '20px', lineHeight: '1.45' }}>
-          This section compares your scores against verified cognitive baselines computed from a global cohort of senior software systems engineers, analysts, and project leads.
+          {t('results.benchmarks.description')}
         </p>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
           {[
-            { label: 'Logic & Patterns', score: psychometrics.analytical || 50, avg: 72 },
-            { label: 'Focus & Attention', score: psychometrics.conscientiousness || 50, avg: 70 },
-            { label: 'Working Under Pressure', score: psychometrics.stressManagement || 50, avg: 65 },
-            { label: 'People Skills', score: psychometrics.eq || 50, avg: 68 },
-            { label: 'Creativity', score: psychometrics.creativity || 50, avg: 64 }
+            { label: t('results.traits.analytical.label'), score: psychometrics.analytical || 50, avg: 72 },
+            { label: t('results.traits.conscientiousness.label'), score: psychometrics.conscientiousness || 50, avg: 70 },
+            { label: t('results.traits.stressManagement.label'), score: psychometrics.stressManagement || 50, avg: 65 },
+            { label: t('results.traits.eq.label'), score: psychometrics.eq || 50, avg: 68 },
+            { label: t('results.traits.creativity.label'), score: psychometrics.creativity || 50, avg: 64 }
           ].map((item, index) => {
             const gap = item.score - item.avg;
             const gapSign = gap > 0 ? `+${gap}` : `${gap}`;
@@ -602,7 +615,7 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
                     borderRadius: '1px',
                     zIndex: 2,
                     boxShadow: '0 0 4px #000'
-                  }} title={`Cohort Average: ${item.avg}%`} />
+                  }} title={t('results.benchmarks.cohortAverage', { avg: item.avg })} />
                   
                   {/* Candidate Score progress bar fill */}
                   <div style={{
@@ -637,10 +650,10 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
         gap: '12px'
       }}>
         <h4 style={{ fontSize: '1.05rem', color: '#fafafa', display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}>
-          <span>📧</span> Email Full Assessment Report
+          <span>📧</span> {t('results.email.title')}
         </h4>
         <p style={{ fontSize: '0.84rem', color: 'var(--text-muted)', margin: 0 }}>
-          Receive a copy of your cognitive traits, benchmark comparison, and strengths dossier for your records.
+          {t('results.email.description')}
         </p>
         
         <form 
@@ -648,7 +661,7 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
             e.preventDefault();
             const email = e.target.email.value;
             if (!email) return;
-            alert(`✓ Report sent successfully to ${email}! Check your inbox (including spam).`);
+            alert(t('results.email.successAlert', { email }));
             e.target.reset();
           }} 
           style={{ display: 'flex', gap: '10px', marginTop: '4px', maxWidth: '500px' }}
@@ -657,7 +670,7 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
             name="email"
             type="email" 
             required 
-            placeholder="Enter your email address..." 
+            placeholder={t('results.email.placeholder')}
             className="cyber-input"
             style={{ 
               flex: 1, 
@@ -670,7 +683,7 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
             }} 
           />
           <button type="submit" className="cyber-button btn-primary" style={{ padding: '8px 16px', fontSize: '0.86rem' }}>
-            Send Report
+            {t('results.email.sendButton')}
           </button>
         </form>
       </div>
@@ -688,7 +701,7 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
           .matte-card {
             border: 1px solid #cccccc !important;
             background: #ffffff !important;
-            box-shadow: none !important;
+            boxShadow: none !important;
             color: #000000 !important;
           }
           svg text {
