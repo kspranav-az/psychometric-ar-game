@@ -93,7 +93,7 @@ const patternShapeData = [
 ];
 
 function WalkthroughDemo({ activePuzzle }) {
-  const { t } = useTranslation();
+  const { t: translate } = useTranslation();
   const canvasRef = useRef(null);
 
   useEffect(() => {
@@ -243,11 +243,11 @@ function WalkthroughDemo({ activePuzzle }) {
         if (isSuccess) {
           ctx.fillStyle = '#39ff14';
           ctx.font = 'bold 9px monospace';
-          ctx.fillText(t('hud.walkthrough.demo.p1.targetAcquired'), 10, 15);
+          ctx.fillText(translate('hud.walkthrough.demo.p1.targetAcquired'), 10, 15);
         } else {
           ctx.fillStyle = '#ff2a5f';
           ctx.font = 'bold 9px monospace';
-          ctx.fillText(t('hud.walkthrough.demo.p1.simulationRun'), 10, 15);
+          ctx.fillText(translate('hud.walkthrough.demo.p1.simulationRun'), 10, 15);
         }
       } 
       else if (activePuzzle === 2) {
@@ -299,7 +299,7 @@ function WalkthroughDemo({ activePuzzle }) {
                 ctx.restore();
                 ctx.fillStyle = '#a855f7';
                 ctx.font = 'bold 15px monospace';
-                ctx.fillText(t('hud.walkthrough.demo.pointingHand'), x - 4, height / 2 + 1);
+                ctx.fillText(translate('hud.walkthrough.demo.pointingHand'), x - 4, height / 2 + 1);
                 ctx.save();
               }
             }
@@ -317,18 +317,18 @@ function WalkthroughDemo({ activePuzzle }) {
           const hx = 220;
           const hy = height - 12 + (1 - progress) * 15;
           ctx.font = '15px sans-serif';
-          ctx.fillText(t('hud.walkthrough.demo.p2.selectHint', { answer: '15' }), hx - 25, hy);
+          ctx.fillText(translate('hud.walkthrough.demo.p2.selectHint', { answer: '15' }), hx - 25, hy);
         }
 
         if (t > 110 && t < 200) {
           ctx.fillStyle = '#39ff14';
           ctx.font = 'bold 10px monospace';
-          ctx.fillText(t('hud.walkthrough.demo.p2.streakDetected'), width/2 - 65, 15);
+          ctx.fillText(translate('hud.walkthrough.demo.p2.streakDetected'), width/2 - 65, 15);
         }
 
         ctx.fillStyle = '#00e5ff';
         ctx.font = 'bold 9px monospace';
-        ctx.fillText(t('hud.walkthrough.demo.p2.preview'), 10, 15);
+        ctx.fillText(translate('hud.walkthrough.demo.p2.preview'), 10, 15);
       } 
       else if (activePuzzle === 3) {
         ctx.clearRect(0, 0, width, height);
@@ -348,9 +348,9 @@ function WalkthroughDemo({ activePuzzle }) {
         ctx.stroke();
 
         const npcs = [
-          { name: t('hud.walkthrough.demo.p3.npcs.scientist'), x: width / 2 - 28, y: height / 2 - 20, color: '#00f2fe' },
-          { name: t('hud.walkthrough.demo.p3.npcs.engineer'), x: width / 2 + 25, y: height / 2 - 10, color: '#00f2fe' },
-          { name: t('hud.walkthrough.demo.p3.npcs.child'), x: width / 2 - 8, y: height / 2 + 28, color: '#00f2fe' }
+          { name: translate('hud.walkthrough.demo.p3.npcs.scientist'), x: width / 2 - 28, y: height / 2 - 20, color: '#00f2fe' },
+          { name: translate('hud.walkthrough.demo.p3.npcs.engineer'), x: width / 2 + 25, y: height / 2 - 10, color: '#00f2fe' },
+          { name: translate('hud.walkthrough.demo.p3.npcs.child'), x: width / 2 - 8, y: height / 2 + 28, color: '#00f2fe' }
         ];
 
         npcs.forEach((npc, idx) => {
@@ -380,20 +380,20 @@ function WalkthroughDemo({ activePuzzle }) {
           if (t < 95) {
             const hprogress = (t - 50) / 45;
             ctx.font = '14px sans-serif';
-            ctx.fillText(t('hud.walkthrough.demo.pointingHand'), width / 2 - 18 + (1 - hprogress) * 8, height / 2 - 6);
+            ctx.fillText(translate('hud.walkthrough.demo.pointingHand'), width / 2 - 18 + (1 - hprogress) * 8, height / 2 - 6);
           } else {
             ctx.fillStyle = '#0066ff';
             ctx.fillRect(10, height - 25, width - 20, 20);
             ctx.fillStyle = '#fff';
             ctx.font = 'bold 8px monospace';
-            ctx.fillText(t('hud.walkthrough.demo.p3.inspecting'), 15, height - 15);
-            ctx.fillText(t('hud.walkthrough.demo.p3.dialogueResponse'), 15, height - 7);
+            ctx.fillText(translate('hud.walkthrough.demo.p3.inspecting'), 15, height - 15);
+            ctx.fillText(translate('hud.walkthrough.demo.p3.dialogueResponse'), 15, height - 7);
           }
         }
 
         ctx.fillStyle = '#0066ff';
         ctx.font = 'bold 9px monospace';
-        ctx.fillText(t('hud.walkthrough.demo.p3.preview'), 10, 15);
+        ctx.fillText(translate('hud.walkthrough.demo.p3.preview'), 10, 15);
       } 
       else if (activePuzzle === 4) {
         ctx.clearRect(0, 0, width, height);
@@ -453,22 +453,22 @@ function WalkthroughDemo({ activePuzzle }) {
         if (t >= 80 && t < 105) {
           const p = (t - 80) / 25;
           ctx.font = '15px sans-serif';
-          ctx.fillText(t('hud.walkthrough.demo.pointingHand'), cards[0].x + 8, cards[0].y + cards[0].h + 12 - p * 8);
+          ctx.fillText(translate('hud.walkthrough.demo.pointingHand'), cards[0].x + 8, cards[0].y + cards[0].h + 12 - p * 8);
         } else if (t >= 110 && t < 135) {
           const p = (t - 110) / 25;
           ctx.font = '15px sans-serif';
-          ctx.fillText(t('hud.walkthrough.demo.pointingHand'), cards[1].x + 8, cards[1].y + cards[1].h + 12 - p * 8);
+          ctx.fillText(translate('hud.walkthrough.demo.pointingHand'), cards[1].x + 8, cards[1].y + cards[1].h + 12 - p * 8);
         }
 
         if (t >= 140 && t < 220) {
           ctx.fillStyle = '#39ff14';
           ctx.font = 'bold 10px monospace';
-          ctx.fillText(t('hud.walkthrough.demo.p4.matchAccrued'), width/2 - 80, height - 10);
+          ctx.fillText(translate('hud.walkthrough.demo.p4.matchAccrued'), width/2 - 80, height - 10);
         }
 
         ctx.fillStyle = '#ff2a5f';
         ctx.font = 'bold 9px monospace';
-        ctx.fillText(t('hud.walkthrough.demo.p4.preview'), 10, 15);
+        ctx.fillText(translate('hud.walkthrough.demo.p4.preview'), 10, 15);
       } 
       else if (activePuzzle === 5) {
         ctx.clearRect(0, 0, width, height);
@@ -547,12 +547,12 @@ function WalkthroughDemo({ activePuzzle }) {
         if (t >= 180 && t < 210) {
           const p = (t - 180) / 30;
           ctx.font = '15px sans-serif';
-          ctx.fillText(t('hud.walkthrough.demo.p5.cupHint', { cup: 'P3' }), currentX[2] - 25, centerLine - 22 + (1 - p) * 12);
+          ctx.fillText(translate('hud.walkthrough.demo.p5.cupHint', { cup: 'P3' }), currentX[2] - 25, centerLine - 22 + (1 - p) * 12);
         }
 
         ctx.fillStyle = '#bc34fa';
         ctx.font = 'bold 9px monospace';
-        ctx.fillText(t('hud.walkthrough.demo.p5.preview'), 10, 15);
+        ctx.fillText(translate('hud.walkthrough.demo.p5.preview'), 10, 15);
       }
 
       animationFrameId = requestAnimationFrame(render);
