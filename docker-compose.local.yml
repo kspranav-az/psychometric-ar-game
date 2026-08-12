@@ -1,0 +1,68 @@
+services:
+  # PostgreSQL database for local testing
+  postgres:
+    image: postgres:16-alpine
+    container_name: psychometric-ar-game-postgres
+    environment:
+      POSTGRES_USER: psyuser
+      POSTGRES_PASSWORD: psypass
+      POSTGRES_DB: psychometric
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - psychometric-ar-game_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U psyuser -d psychometric"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # Express backend API
+  psychometric-ar-game-backend:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: psychometric-ar-game-backend
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: psyuser
+      POSTGRES_PASSWORD: psypass
+      POSTGRES_DB: psychometric
+      PORT: 5000
+    ports:
+      - "5000:5000"
+    networks:
+      - psychometric-ar-game_net
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:5000/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+
+  # Nginx frontend + /api proxy to backend
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: psychometric-ar-game-frontend
+    ports:
+      - "5173:80"
+    networks:
+      - psychometric-ar-game_net
+    depends_on:
+      psychometric-ar-game-backend:
+        condition: service_healthy
+
+networks:
+  psychometric-ar-game_net:
+    driver: bridge
+
+volumes:
+  postgres_data:
