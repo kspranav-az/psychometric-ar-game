@@ -1,7 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Play, Cpu, HelpCircle, Activity, Lock, Eye, EyeOff, Terminal, Shield, Network, Zap, CheckCircle2, ChevronRight } from 'lucide-react';
 
 export default function WelcomeScreen({ onStart }) {
+  const { t } = useTranslation();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [isLogin, setIsLogin] = useState(true);
@@ -126,11 +128,11 @@ export default function WelcomeScreen({ onStart }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!username.trim()) {
-      setError('Please enter a username.');
+      setError(t('welcome.errors.emptyUsername'));
       return;
     }
     if (!password.trim()) {
-      setError('Please enter a password.');
+      setError(t('welcome.errors.emptyPassword'));
       return;
     }
     setError('');
@@ -157,14 +159,14 @@ export default function WelcomeScreen({ onStart }) {
       }
 
       if (!response.ok) {
-        throw new Error(data.error || `Server error (Status: ${response.status}). Make sure the backend server is running.`);
+        throw new Error(data.error || t('welcome.errors.serverError', { status: response.status }));
       }
 
       if (isLogin) {
         setLoading(false);
         onStart({ username: username.trim(), playMode });
       } else {
-        setSuccessMessage('Account created successfully! Please log in now.');
+        setSuccessMessage(t('welcome.form.successMessage'));
         setIsLogin(true);
         setPassword('');
         setLoading(false);
@@ -210,13 +212,13 @@ export default function WelcomeScreen({ onStart }) {
                 borderRadius: '4px',
                 fontFamily: 'var(--font-title)'
               }}>
-                COGNITIVE CORE ASSESSMENT
+                {t('welcome.badge')}
               </span>
               <h1 className="welcome-hero heading-font">
-                Psychometric Assessment Game
+                {t('welcome.title')}
               </h1>
               <p className="welcome-description">
-                Welcome to the Cognitive Evaluation Suite. This evaluation runs five cognitive modules designed to analyze decision speed, pattern recognition, working memory spans, and crisis management parameters.
+                {t('welcome.description')}
               </p>
             </div>
 
@@ -248,10 +250,10 @@ export default function WelcomeScreen({ onStart }) {
                 </div>
                 <div style={{ flex: 1, textAlign: 'left' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <strong style={{ fontSize: '0.9rem', color: '#fafafa', fontFamily: 'var(--font-title)' }}>PHASE 1: Shape Patterns</strong>
-                    <span style={{ fontSize: '0.62rem', color: 'var(--accent-cyan)', background: 'rgba(6, 182, 212, 0.1)', padding: '2px 6px', borderRadius: '3px', fontWeight: 600 }}>LOGIC</span>
+                    <strong style={{ fontSize: '0.9rem', color: '#fafafa', fontFamily: 'var(--font-title)' }}>{t('welcome.phases.0.title')}</strong>
+                    <span style={{ fontSize: '0.62rem', color: 'var(--accent-cyan)', background: 'rgba(6, 182, 212, 0.1)', padding: '2px 6px', borderRadius: '3px', fontWeight: 600 }}>{t('welcome.phases.0.tag')}</span>
                   </div>
-                  <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '2px 0 0 0', lineHeight: 1.3 }}>Analyze progressions and guess the missing shape.</p>
+                  <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '2px 0 0 0', lineHeight: 1.3 }}>{t('welcome.phases.0.description')}</p>
                 </div>
               </div>
 
@@ -281,10 +283,10 @@ export default function WelcomeScreen({ onStart }) {
                 </div>
                 <div style={{ flex: 1, textAlign: 'left' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <strong style={{ fontSize: '0.9rem', color: '#fafafa', fontFamily: 'var(--font-title)' }}>PHASE 2: Card Memory Match</strong>
-                    <span style={{ fontSize: '0.62rem', color: 'var(--accent-purple)', background: 'rgba(168, 85, 247, 0.1)', padding: '2px 6px', borderRadius: '3px', fontWeight: 600 }}>MEMORY</span>
+                    <strong style={{ fontSize: '0.9rem', color: '#fafafa', fontFamily: 'var(--font-title)' }}>{t('welcome.phases.1.title')}</strong>
+                    <span style={{ fontSize: '0.62rem', color: 'var(--accent-purple)', background: 'rgba(168, 85, 247, 0.1)', padding: '2px 6px', borderRadius: '3px', fontWeight: 600 }}>{t('welcome.phases.1.tag')}</span>
                   </div>
-                  <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '2px 0 0 0', lineHeight: 1.3 }}>Flip cards in a grid to find shape pairs.</p>
+                  <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '2px 0 0 0', lineHeight: 1.3 }}>{t('welcome.phases.1.description')}</p>
                 </div>
               </div>
 
@@ -314,10 +316,10 @@ export default function WelcomeScreen({ onStart }) {
                 </div>
                 <div style={{ flex: 1, textAlign: 'left' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <strong style={{ fontSize: '0.9rem', color: '#fafafa', fontFamily: 'var(--font-title)' }}>PHASE 3: Crew Rescue</strong>
-                    <span style={{ fontSize: '0.62rem', color: 'var(--accent-green)', background: 'rgba(16, 185, 129, 0.1)', padding: '2px 6px', borderRadius: '3px', fontWeight: 600 }}>EMPATHY</span>
+                    <strong style={{ fontSize: '0.9rem', color: '#fafafa', fontFamily: 'var(--font-title)' }}>{t('welcome.phases.2.title')}</strong>
+                    <span style={{ fontSize: '0.62rem', color: 'var(--accent-green)', background: 'rgba(16, 185, 129, 0.1)', padding: '2px 6px', borderRadius: '3px', fontWeight: 600 }}>{t('welcome.phases.2.tag')}</span>
                   </div>
-                  <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '2px 0 0 0', lineHeight: 1.3 }}>Talk to trapped crew and prioritize rescue pod orders.</p>
+                  <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '2px 0 0 0', lineHeight: 1.3 }}>{t('welcome.phases.2.description')}</p>
                 </div>
               </div>
 
@@ -347,10 +349,10 @@ export default function WelcomeScreen({ onStart }) {
                 </div>
                 <div style={{ flex: 1, textAlign: 'left' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <strong style={{ fontSize: '0.9rem', color: '#fafafa', fontFamily: 'var(--font-title)' }}>PHASE 4: Trajectory Sandbox</strong>
-                    <span style={{ fontSize: '0.62rem', color: 'var(--accent-yellow)', background: 'rgba(245, 158, 11, 0.1)', padding: '2px 6px', borderRadius: '3px', fontWeight: 600 }}>CREATIVITY</span>
+                    <strong style={{ fontSize: '0.9rem', color: '#fafafa', fontFamily: 'var(--font-title)' }}>{t('welcome.phases.3.title')}</strong>
+                    <span style={{ fontSize: '0.62rem', color: 'var(--accent-yellow)', background: 'rgba(245, 158, 11, 0.1)', padding: '2px 6px', borderRadius: '3px', fontWeight: 600 }}>{t('welcome.phases.3.tag')}</span>
                   </div>
-                  <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '2px 0 0 0', lineHeight: 1.3 }}>Build paths to drop a ball into the target.</p>
+                  <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '2px 0 0 0', lineHeight: 1.3 }}>{t('welcome.phases.3.description')}</p>
                 </div>
               </div>
 
@@ -380,10 +382,10 @@ export default function WelcomeScreen({ onStart }) {
                 </div>
                 <div style={{ flex: 1, textAlign: 'left' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <strong style={{ fontSize: '0.9rem', color: '#fafafa', fontFamily: 'var(--font-title)' }}>PHASE 5: Cup Visual Tracker</strong>
-                    <span style={{ fontSize: '0.62rem', color: 'var(--accent-red)', background: 'rgba(239, 68, 68, 0.1)', padding: '2px 6px', borderRadius: '3px', fontWeight: 600 }}>ATTENTION</span>
+                    <strong style={{ fontSize: '0.9rem', color: '#fafafa', fontFamily: 'var(--font-title)' }}>{t('welcome.phases.4.title')}</strong>
+                    <span style={{ fontSize: '0.62rem', color: 'var(--accent-red)', background: 'rgba(239, 68, 68, 0.1)', padding: '2px 6px', borderRadius: '3px', fontWeight: 600 }}>{t('welcome.phases.4.tag')}</span>
                   </div>
-                  <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '2px 0 0 0', lineHeight: 1.3 }}>Follow target containment pods under shuffling cups.</p>
+                  <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '2px 0 0 0', lineHeight: 1.3 }}>{t('welcome.phases.4.description')}</p>
                 </div>
               </div>
             </div>
@@ -394,10 +396,10 @@ export default function WelcomeScreen({ onStart }) {
         <div className="welcome-card matte-card outline-hover-cyan" style={{ maxWidth: '550px', width: '100%' }}>
           {/* Form Header */}
           <h2>
-            {isLogin ? 'Establish Link' : 'Register Account'}
+            {isLogin ? t('welcome.form.loginTitle') : t('welcome.form.registerTitle')}
           </h2>
           <p>
-            {isLogin ? 'Enter credentials to authorize neural sync.' : 'Create credentials to start cognitive profile logs.'}
+            {isLogin ? t('welcome.form.loginSubtitle') : t('welcome.form.registerSubtitle')}
           </p>
 
           {/* Assessment Duration & Modules Meta Info */}
@@ -416,7 +418,7 @@ export default function WelcomeScreen({ onStart }) {
             justifyContent: 'center'
           }}>
             <Activity size={14} style={{ color: 'var(--accent-cyan)' }} />
-            <span>5 modules &bull; approx. 15 minutes &bull; no right or wrong answers</span>
+            <span>{t('welcome.form.meta')}</span>
           </div>
 
           {/* Notifications */}
@@ -472,7 +474,7 @@ export default function WelcomeScreen({ onStart }) {
                   fontFamily: 'var(--font-title)'
                 }}
               >
-                Log In
+                {t('welcome.form.loginTab')}
               </button>
               <button
                 type="button"
@@ -489,18 +491,18 @@ export default function WelcomeScreen({ onStart }) {
                   fontFamily: 'var(--font-title)'
                 }}
               >
-                Sign Up
+                {t('welcome.form.signupTab')}
               </button>
             </div>
 
             {/* Username */}
             <div className="cyber-input-group">
-              <label htmlFor="username">Username</label>
+              <label htmlFor="username">{t('welcome.form.usernameLabel')}</label>
               <input
                 id="username"
                 type="text"
                 className="cyber-input"
-                placeholder="Enter username..."
+                placeholder={t('welcome.form.usernamePlaceholder')}
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
               />
@@ -509,11 +511,11 @@ export default function WelcomeScreen({ onStart }) {
             {/* Password */}
             <div className="cyber-input-group">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <label htmlFor="password">Password</label>
+                <label htmlFor="password">{t('welcome.form.passwordLabel')}</label>
                 {isLogin && (
                   <button 
                     type="button" 
-                    onClick={() => alert("Password recovery: For security, local development resets require database manual alignment, or you can register a new operator name.")}
+                    onClick={() => alert(t('welcome.errors.passwordRecovery'))}
                     style={{ 
                       fontSize: '0.76rem', 
                       background: 'none', 
@@ -525,7 +527,7 @@ export default function WelcomeScreen({ onStart }) {
                       fontFamily: 'var(--font-title)'
                     }}
                   >
-                    Forgot password?
+                    {t('welcome.form.forgotPassword')}
                   </button>
                 )}
               </div>
@@ -534,7 +536,7 @@ export default function WelcomeScreen({ onStart }) {
                   id="password"
                   type={showPassword ? "text" : "password"}
                   className="cyber-input"
-                  placeholder="Enter password..."
+                  placeholder={t('welcome.form.passwordPlaceholder')}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   style={{ paddingRight: '42px' }}
@@ -567,7 +569,7 @@ export default function WelcomeScreen({ onStart }) {
                 style={{ width: '100%' }}
                 disabled={loading}
               >
-                {loading ? 'Authenticating...' : isLogin ? 'Access Assessment Suite' : 'Register Operator'}
+                {loading ? t('welcome.form.submitLoading') : isLogin ? t('welcome.form.submitLogin') : t('welcome.form.submitRegister')}
                 <ChevronRight size={16} />
               </button>
             </div>

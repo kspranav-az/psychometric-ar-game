@@ -1,0 +1,61 @@
+{
+  "welcome": {
+    "badge": "COGNITIVE CORE ASSESSMENT",
+    "title": "Psychometric Assessment Game",
+    "description": "Welcome to the Cognitive Evaluation Suite. This evaluation runs five cognitive modules designed to analyze decision speed, pattern recognition, working memory spans, and crisis management parameters.",
+    "phases": [
+      {
+        "title": "PHASE 1: Shape Patterns",
+        "tag": "LOGIC",
+        "description": "Analyze progressions and guess the missing shape."
+      },
+      {
+        "title": "PHASE 2: Card Memory Match",
+        "tag": "MEMORY",
+        "description": "Flip cards in a grid to find shape pairs."
+      },
+      {
+        "title": "PHASE 3: Crew Rescue",
+        "tag": "EMPATHY",
+        "description": "Talk to trapped crew and prioritize rescue pod orders."
+      },
+      {
+        "title": "PHASE 4: Trajectory Sandbox",
+        "tag": "CREATIVITY",
+        "description": "Build paths to drop a ball into the target."
+      },
+      {
+        "title": "PHASE 5: Cup Visual Tracker",
+        "tag": "ATTENTION",
+        "description": "Follow target containment pods under shuffling cups."
+      }
+    ],
+    "form": {
+      "loginTitle": "Establish Link",
+      "registerTitle": "Register Account",
+      "loginSubtitle": "Enter credentials to authorize neural sync.",
+      "registerSubtitle": "Create credentials to start cognitive profile logs.",
+      "meta": "5 modules • approx. 15 minutes • no right or wrong answers",
+      "successMessage": "Account created successfully! Please log in now.",
+      "loginTab": "Log In",
+      "signupTab": "Sign Up",
+      "usernameLabel": "Username",
+      "usernamePlaceholder": "Enter username...",
+      "passwordLabel": "Password",
+      "passwordPlaceholder": "Enter password...",
+      "forgotPassword": "Forgot password?",
+      "submitLoading": "Authenticating...",
+      "submitLogin": "Access Assessment Suite",
+      "submitRegister": "Register Operator"
+    },
+    "errors": {
+      "emptyUsername": "Please enter a username.",
+      "emptyPassword": "Please enter a password.",
+      "serverError": "Server error (Status: {{status}}). Make sure the backend server is running.",
+      "passwordRecovery": "Password recovery: For security, local development resets require database manual alignment, or you can register a new operator name."
+    }
+  },
+  "hud": {},
+  "game": {},
+  "results": {}
+}
