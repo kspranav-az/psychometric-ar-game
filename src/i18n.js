@@ -11,7 +11,8 @@ i18n
     ns: ['translation'],
     defaultNS: 'translation',
     backend: {
-      loadPath: '/locales/{{lng}}/{{ns}}.json'
+      loadPath: '/locales/{{lng}}/{{ns}}.json',
+      queryStringParams: { v: '2' }
     },
     interpolation: {
       escapeValue: false
