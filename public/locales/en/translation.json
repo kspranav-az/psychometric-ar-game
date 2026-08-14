@@ -39,18 +39,25 @@
       "successMessage": "Account created successfully! Please log in now.",
       "loginTab": "Log In",
       "signupTab": "Sign Up",
+      "guestTab": "Guest",
       "usernameLabel": "Username",
       "usernamePlaceholder": "Enter username...",
+      "fullNameLabel": "Full Name",
+      "fullNamePlaceholder": "Enter your full name...",
       "passwordLabel": "Password",
       "passwordPlaceholder": "Enter password...",
       "forgotPassword": "Forgot password?",
       "submitLoading": "Authenticating...",
       "submitLogin": "Access Assessment Suite",
-      "submitRegister": "Register Operator"
+      "submitRegister": "Register Operator",
+      "guestTitle": "Quick Access",
+      "guestSubtitle": "Enter your name to start the cognitive assessment immediately.",
+      "submitGuest": "Start Assessment"
     },
     "errors": {
       "emptyUsername": "Please enter a username.",
       "emptyPassword": "Please enter a password.",
+      "emptyFullName": "Please enter your full name.",
       "serverError": "Server error (Status: {{status}}). Make sure the backend server is running.",
       "passwordRecovery": "Password recovery: For security, local development resets require database manual alignment, or you can register a new operator name."
     },

@@ -7,7 +7,7 @@ export default function WelcomeScreen({ onStart }) {
   const { t } = useTranslation();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [isLogin, setIsLogin] = useState(true);
+  const [mode, setMode] = useState('login'); // 'login' | 'register' | 'guest'
   const [showPassword, setShowPassword] = useState(false);
   const [playMode] = useState('sandbox'); // Fixed to standard 2D simulator mode
   const [error, setError] = useState('');
@@ -142,19 +142,25 @@ export default function WelcomeScreen({ onStart }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!username.trim()) {
-      setError(t('welcome.errors.emptyUsername'));
+      setError(mode === 'guest' ? t('welcome.errors.emptyFullName') : t('welcome.errors.emptyUsername'));
       return;
     }
-    if (!password.trim()) {
+    if (mode !== 'guest' && !password.trim()) {
       setError(t('welcome.errors.emptyPassword'));
       return;
     }
     setError('');
     setSuccessMessage('');
+
+    if (mode === 'guest') {
+      onStart({ username: username.trim(), playMode });
+      return;
+    }
+
     setLoading(true);
 
     try {
-      const endpoint = isLogin ? 'login' : 'register';
+      const endpoint = mode === 'login' ? 'login' : 'register';
       const response = await fetch(`/api/auth/${endpoint}`, {
         method: 'POST',
         headers: {
@@ -176,12 +182,12 @@ export default function WelcomeScreen({ onStart }) {
         throw new Error(data.error || t('welcome.errors.serverError', { status: response.status }));
       }
 
-      if (isLogin) {
+      if (mode === 'login') {
         setLoading(false);
         onStart({ username: username.trim(), playMode });
       } else {
         setSuccessMessage(t('welcome.form.successMessage'));
-        setIsLogin(true);
+        setMode('login');
         setPassword('');
         setLoading(false);
       }
@@ -494,10 +500,14 @@ export default function WelcomeScreen({ onStart }) {
         <div className="welcome-card matte-card outline-hover-cyan" style={{ maxWidth: '550px', width: '100%' }}>
           {/* Form Header */}
           <h2>
-            {isLogin ? t('welcome.form.loginTitle') : t('welcome.form.registerTitle')}
+            {mode === 'login' && t('welcome.form.loginTitle')}
+            {mode === 'register' && t('welcome.form.registerTitle')}
+            {mode === 'guest' && t('welcome.form.guestTitle')}
           </h2>
           <p>
-            {isLogin ? t('welcome.form.loginSubtitle') : t('welcome.form.registerSubtitle')}
+            {mode === 'login' && t('welcome.form.loginSubtitle')}
+            {mode === 'register' && t('welcome.form.registerSubtitle')}
+            {mode === 'guest' && t('welcome.form.guestSubtitle')}
           </p>
 
           {/* Assessment Duration & Modules Meta Info */}
@@ -559,12 +569,12 @@ export default function WelcomeScreen({ onStart }) {
             }}>
               <button
                 type="button"
-                onClick={() => { setIsLogin(true); setError(''); setSuccessMessage(''); }}
+                onClick={() => { setMode('login'); setError(''); setSuccessMessage(''); }}
                 style={{
                   background: 'transparent',
                   border: 'none',
-                  borderBottom: isLogin ? '2px solid var(--accent-cyan)' : '2px solid transparent',
-                  color: isLogin ? '#fafafa' : 'var(--text-muted)',
+                  borderBottom: mode === 'login' ? '2px solid var(--accent-cyan)' : '2px solid transparent',
+                  color: mode === 'login' ? '#fafafa' : 'var(--text-muted)',
                   fontSize: '0.92rem',
                   fontWeight: '600',
                   padding: '8px 12px 8px 4px',
@@ -576,12 +586,12 @@ export default function WelcomeScreen({ onStart }) {
               </button>
               <button
                 type="button"
-                onClick={() => { setIsLogin(false); setError(''); setSuccessMessage(''); }}
+                onClick={() => { setMode('register'); setError(''); setSuccessMessage(''); }}
                 style={{
                   background: 'transparent',
                   border: 'none',
-                  borderBottom: !isLogin ? '2px solid var(--accent-cyan)' : '2px solid transparent',
-                  color: !isLogin ? '#fafafa' : 'var(--text-muted)',
+                  borderBottom: mode === 'register' ? '2px solid var(--accent-cyan)' : '2px solid transparent',
+                  color: mode === 'register' ? '#fafafa' : 'var(--text-muted)',
                   fontSize: '0.92rem',
                   fontWeight: '600',
                   padding: '8px 12px',
@@ -591,74 +601,95 @@ export default function WelcomeScreen({ onStart }) {
               >
                 {t('welcome.form.signupTab')}
               </button>
+              <button
+                type="button"
+                onClick={() => { setMode('guest'); setError(''); setSuccessMessage(''); }}
+                style={{
+                  background: 'transparent',
+                  border: 'none',
+                  borderBottom: mode === 'guest' ? '2px solid var(--accent-cyan)' : '2px solid transparent',
+                  color: mode === 'guest' ? '#fafafa' : 'var(--text-muted)',
+                  fontSize: '0.92rem',
+                  fontWeight: '600',
+                  padding: '8px 12px',
+                  cursor: 'pointer',
+                  fontFamily: 'var(--font-title)'
+                }}
+              >
+                {t('welcome.form.guestTab')}
+              </button>
             </div>
 
-            {/* Username */}
+            {/* Username / Full name */}
             <div className="cyber-input-group">
-              <label htmlFor="username">{t('welcome.form.usernameLabel')}</label>
+              <label htmlFor="username">
+                {mode === 'guest' ? t('welcome.form.fullNameLabel') : t('welcome.form.usernameLabel')}
+              </label>
               <input
                 id="username"
                 type="text"
                 className="cyber-input"
-                placeholder={t('welcome.form.usernamePlaceholder')}
+                placeholder={mode === 'guest' ? t('welcome.form.fullNamePlaceholder') : t('welcome.form.usernamePlaceholder')}
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
               />
             </div>
 
             {/* Password */}
-            <div className="cyber-input-group">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <label htmlFor="password">{t('welcome.form.passwordLabel')}</label>
-                {isLogin && (
-                  <button 
-                    type="button" 
-                    onClick={() => alert(t('welcome.errors.passwordRecovery'))}
-                    style={{ 
-                      fontSize: '0.76rem', 
-                      background: 'none', 
-                      border: 'none', 
-                      color: 'var(--accent-cyan)', 
+            {mode !== 'guest' && (
+              <div className="cyber-input-group">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <label htmlFor="password">{t('welcome.form.passwordLabel')}</label>
+                  {mode === 'login' && (
+                    <button
+                      type="button"
+                      onClick={() => alert(t('welcome.errors.passwordRecovery'))}
+                      style={{
+                        fontSize: '0.76rem',
+                        background: 'none',
+                        border: 'none',
+                        color: 'var(--accent-cyan)',
+                        cursor: 'pointer',
+                        padding: 0,
+                        textDecoration: 'underline',
+                        fontFamily: 'var(--font-title)'
+                      }}
+                    >
+                      {t('welcome.form.forgotPassword')}
+                    </button>
+                  )}
+                </div>
+                <div style={{ position: 'relative' }}>
+                  <input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    className="cyber-input"
+                    placeholder={t('welcome.form.passwordPlaceholder')}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    style={{ paddingRight: '42px' }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    style={{
+                      position: 'absolute',
+                      right: '12px',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      background: 'transparent',
+                      border: 'none',
+                      color: 'var(--text-muted)',
                       cursor: 'pointer',
-                      padding: 0,
-                      textDecoration: 'underline',
-                      fontFamily: 'var(--font-title)'
+                      display: 'flex',
+                      alignItems: 'center'
                     }}
                   >
-                    {t('welcome.form.forgotPassword')}
+                    {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                   </button>
-                )}
+                </div>
               </div>
-              <div style={{ position: 'relative' }}>
-                <input
-                  id="password"
-                  type={showPassword ? "text" : "password"}
-                  className="cyber-input"
-                  placeholder={t('welcome.form.passwordPlaceholder')}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  style={{ paddingRight: '42px' }}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  style={{
-                    position: 'absolute',
-                    right: '12px',
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    background: 'transparent',
-                    border: 'none',
-                    color: 'var(--text-muted)',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center'
-                  }}
-                >
-                  {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
-                </button>
-              </div>
-            </div>
+            )}
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '10px' }}>
               <button
@@ -667,7 +698,13 @@ export default function WelcomeScreen({ onStart }) {
                 style={{ width: '100%' }}
                 disabled={loading}
               >
-                {loading ? t('welcome.form.submitLoading') : isLogin ? t('welcome.form.submitLogin') : t('welcome.form.submitRegister')}
+                {loading
+                  ? t('welcome.form.submitLoading')
+                  : mode === 'login'
+                    ? t('welcome.form.submitLogin')
+                    : mode === 'register'
+                      ? t('welcome.form.submitRegister')
+                      : t('welcome.form.submitGuest')}
                 <ChevronRight size={16} />
               </button>
             </div>

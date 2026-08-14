@@ -39,18 +39,25 @@
       "successMessage": "¡Cuenta creada con éxito! Por favor, inicie sesión ahora.",
       "loginTab": "Iniciar sesión",
       "signupTab": "Registrarse",
+      "guestTab": "Invitado",
       "usernameLabel": "Nombre de usuario",
       "usernamePlaceholder": "Ingrese nombre de usuario...",
+      "fullNameLabel": "Nombre completo",
+      "fullNamePlaceholder": "Ingrese su nombre completo...",
       "passwordLabel": "Contraseña",
       "passwordPlaceholder": "Ingrese contraseña...",
       "forgotPassword": "¿Olvidó su contraseña?",
       "submitLoading": "Autenticando...",
       "submitLogin": "Acceder a la Suite de Evaluación",
-      "submitRegister": "Registrar operador"
+      "submitRegister": "Registrar operador",
+      "guestTitle": "Acceso rápido",
+      "guestSubtitle": "Ingrese su nombre para comenzar la evaluación cognitiva de inmediato.",
+      "submitGuest": "Comenzar evaluación"
     },
     "errors": {
       "emptyUsername": "Por favor, ingrese un nombre de usuario.",
       "emptyPassword": "Por favor, ingrese una contraseña.",
+      "emptyFullName": "Por favor, ingrese su nombre completo.",
       "serverError": "Error del servidor (Estado: {{status}}). Asegúrese de que el servidor backend esté en funcionamiento.",
       "passwordRecovery": "Recuperación de contraseña: por seguridad, los restablecimientos en desarrollo local requieren una alineación manual de la base de datos, o puede registrar un nuevo nombre de operador."
     },
