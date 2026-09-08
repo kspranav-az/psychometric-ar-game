@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Award, Briefcase, RefreshCw, Database, Shield, Palette, Code, FlaskConical, Activity, Zap, Star, Printer, CheckCircle2, TrendingUp, AlertTriangle } from 'lucide-react';
+import { Award, Briefcase, RefreshCw, Database, Shield, Palette, Code, FlaskConical, Activity, Zap, Star, CheckCircle2, TrendingUp, AlertTriangle } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
 export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatus, onRestart }) {
@@ -171,11 +171,6 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
   };
   const insights = getInsights();
 
-  // Print function
-  const handlePrint = () => {
-    window.print();
-  };
-
   const gradeScale = [
     { key: 'sClass', shortKey: 's' },
     { key: 'aClass', shortKey: 'a' },
@@ -227,27 +222,6 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
         </div>
 
         <div style={{ display: 'flex', gap: '10px', flexShrink: 0 }}>
-          <button 
-            onClick={() => {
-              const text = encodeURIComponent(t('results.header.shareText', { label: grade.label, desc: grade.desc }));
-              const url = encodeURIComponent(window.location.origin);
-              window.open(`https://www.linkedin.com/sharing/share-offsite/?url=${url}`, '_blank');
-            }} 
-            className="cyber-button" 
-            style={{ 
-              display: 'inline-flex', 
-              alignItems: 'center', 
-              gap: '8px',
-              borderColor: '#0a66c2',
-              color: '#0a66c2',
-              background: 'rgba(10, 102, 194, 0.05)'
-            }}
-          >
-            <Star size={15} style={{ fill: '#0a66c2' }} /> {t('results.header.shareLinkedIn')}
-          </button>
-          <button onClick={handlePrint} className="cyber-button" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-            <Printer size={15} /> {t('results.header.printReport')}
-          </button>
           <button onClick={onRestart} className="cyber-button btn-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
             <RefreshCw size={15} /> {t('results.header.playAgain')}
           </button>
