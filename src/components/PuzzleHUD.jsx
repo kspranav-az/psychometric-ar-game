@@ -2095,6 +2095,7 @@ export default function PuzzleHUD({
             >
               {t('hud.hints.button')}
             </button>
+            {/* Skip button disabled for now
             <button
               onClick={handleSkipPuzzle}
               className="cyber-button btn-pink"
@@ -2102,6 +2103,7 @@ export default function PuzzleHUD({
             >
               {t('hud.skip.button')}
             </button>
+            */}
           </div>
         </div>
 
