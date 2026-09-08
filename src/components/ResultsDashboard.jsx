@@ -206,7 +206,7 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
         borderBottom: '1px solid var(--border-color)',
         paddingBottom: '20px'
       }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '14px', textAlign: 'left' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '14px', textAlign: 'left', flex: 1, minWidth: 0 }}>
           <img
             src="/zetheta-mark.svg"
             alt="Zetheta"
@@ -217,7 +217,7 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
           <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--accent-cyan)', letterSpacing: '1px', textTransform: 'uppercase', fontFamily: 'var(--font-title)' }}>
             {t('results.header.badge')}
           </span>
-          <h1 className="heading-font" style={{ fontSize: '2.2rem', fontWeight: 700, color: '#fafafa', marginTop: '4px' }}>
+          <h1 className="heading-font" style={{ fontSize: '1.85rem', fontWeight: 700, color: '#fafafa', marginTop: '4px' }}>
             {t('results.header.title')}
           </h1>
           <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)', marginTop: '2px' }}>
@@ -226,7 +226,7 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: '10px' }}>
+        <div style={{ display: 'flex', gap: '10px', flexShrink: 0 }}>
           <button 
             onClick={() => {
               const text = encodeURIComponent(t('results.header.shareText', { label: grade.label, desc: grade.desc }));
@@ -281,14 +281,15 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
           gap: '8px',
           minWidth: '150px'
         }}>
-          <span style={{ 
-            fontSize: '3.0rem', 
-            fontWeight: 800, 
-            fontFamily: 'var(--font-title)', 
+          <span style={{
+            fontSize: grade.label.length > 8 ? '1.9rem' : '3.0rem',
+            fontWeight: 800,
+            fontFamily: 'var(--font-title)',
             color: grade.color,
             textShadow: `0 0 20px ${grade.color}60`,
             letterSpacing: '1px',
-            lineHeight: 1
+            lineHeight: 1,
+            whiteSpace: 'nowrap'
           }}>
             {grade.label}
           </span>
