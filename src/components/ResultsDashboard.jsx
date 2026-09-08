@@ -624,7 +624,7 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
         </div>
       </div>
 
-      {/* 6. EMAIL REPORT TO CANDIDATE */}
+      {/* 6. EMAIL REPORT TO CANDIDATE — disabled for now
       <div className="matte-card no-print" style={{
         padding: '30px',
         background: 'var(--bg-card)',
@@ -671,6 +671,7 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
           </button>
         </form>
       </div>
+      */}
 
       {/* 7. POWERED BY FOOTER */}
       <div className="zetheta-powered zetheta-screen-only" style={{
