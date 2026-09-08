@@ -51,7 +51,7 @@ services:
       dockerfile: Dockerfile
     container_name: psychometric-ar-game-sidecar
     ports:
-      - "${NGINX_PORT:-8080}:80"
+      - "${NGINX_PORT:-80}:80"
     networks:
       - psychometric-ar-game_net
     depends_on:
