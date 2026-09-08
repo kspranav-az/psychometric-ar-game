@@ -582,13 +582,37 @@ h1, h2, h3, .heading-font {
 .welcome-container {
   min-height: 100vh;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  flex-direction: column;
   position: relative;
   width: 100%;
-  padding: 40px 20px;
+  padding: 24px 20px 16px;
   box-sizing: border-box;
   z-index: 2;
+}
+
+.welcome-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  flex-shrink: 0;
+}
+
+.welcome-main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 24px 0;
+}
+
+.welcome-footer {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  padding-top: 12px;
+  flex-shrink: 0;
 }
 
 /* Onboarding Page Layout Balance */
