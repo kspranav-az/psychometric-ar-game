@@ -495,6 +495,22 @@ h1, h2, h3, .heading-font {
   display: none;
 }
 
+/* Report page: counteract the responsive root font-size inflation
+   and keep action buttons on one line. */
+.results-scale {
+  zoom: 0.85;
+}
+
+.results-scale .cyber-button {
+  white-space: nowrap;
+}
+
+@media print {
+  .results-scale {
+    zoom: 1;
+  }
+}
+
 /* Toast notifications */
 .toast-container {  position: fixed;
   bottom: 24px;

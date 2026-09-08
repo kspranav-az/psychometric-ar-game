@@ -184,7 +184,7 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
   ];
 
   return (
-    <div style={{
+    <div className="results-scale" style={{
       minHeight: '100vh',
       padding: '40px 24px',
       position: 'relative',
@@ -202,6 +202,7 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
         display: 'flex',
         justifyContent: 'space-between',
         alignItems: 'center',
+        gap: '24px',
         borderBottom: '1px solid var(--border-color)',
         paddingBottom: '20px'
       }}>
@@ -711,7 +712,7 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
           style={{ height: '24px', width: 'auto' }}
         />
         <div>
-          <span className="zetheta-powered-caption">Assessment powered by</span>
+          <span className="zetheta-powered-caption">Powered by</span>
           <span className="zetheta-powered-word">ZETHETA</span>
         </div>
       </div>
