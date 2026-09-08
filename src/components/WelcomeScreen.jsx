@@ -215,13 +215,14 @@ export default function WelcomeScreen({ onStart }) {
       <div className="scanline-overlay"></div>
 
       {/* Zetheta brand mark — top left, mirrors language switcher */}
-      <div style={{ position: 'absolute', top: '24px', left: '24px', zIndex: 10 }}>
+      <div className="zetheta-powered" style={{ position: 'absolute', top: '24px', left: '24px', zIndex: 10 }}>
         <img
           src="/zetheta-mark.svg"
           alt="Zetheta"
           className="zetheta-mark"
           style={{ height: '34px', width: 'auto', display: 'block' }}
         />
+        <span className="zetheta-powered-word">ZETHETA</span>
       </div>
 
       {/* Language switcher — top right, theme-matched */}
