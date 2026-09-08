@@ -214,6 +214,16 @@ export default function WelcomeScreen({ onStart }) {
       />
       <div className="scanline-overlay"></div>
 
+      {/* Zetheta brand mark — top left, mirrors language switcher */}
+      <div style={{ position: 'absolute', top: '24px', left: '24px', zIndex: 10 }}>
+        <img
+          src="/zetheta-mark.svg"
+          alt="Zetheta"
+          className="zetheta-mark"
+          style={{ height: '34px', width: 'auto', display: 'block' }}
+        />
+      </div>
+
       {/* Language switcher — top right, theme-matched */}
       <div
         ref={langDropdownRef}
@@ -709,6 +719,27 @@ export default function WelcomeScreen({ onStart }) {
               </button>
             </div>
           </form>
+        </div>
+      </div>
+
+      {/* Powered-by footer — shimmer sweep treatment */}
+      <div className="zetheta-powered" style={{
+        position: 'absolute',
+        bottom: '20px',
+        left: '50%',
+        transform: 'translateX(-50%)',
+        zIndex: 10
+      }}>
+        <img
+          src="/zetheta-mark.svg"
+          alt=""
+          aria-hidden="true"
+          className="zetheta-mark"
+          style={{ height: '26px', width: 'auto' }}
+        />
+        <div>
+          <span className="zetheta-powered-caption">Powered by</span>
+          <span className="zetheta-powered-word zetheta-shimmer">ZETHETA</span>
         </div>
       </div>
     </div>

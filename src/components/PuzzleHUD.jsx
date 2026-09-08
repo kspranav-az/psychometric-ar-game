@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Shield, Sparkles, Clock, HelpCircle, RotateCcw, AlertTriangle, ArrowRight, ArrowLeft, ArrowUp, ArrowDown, RotateCw, Trash2, Zap, TrendingUp, Activity, CheckCircle, Lock, Unlock, Copy } from 'lucide-react';
+import { Sparkles, Clock, HelpCircle, RotateCcw, AlertTriangle, ArrowRight, ArrowLeft, ArrowUp, ArrowDown, RotateCw, Trash2, Zap, TrendingUp, Activity, CheckCircle, Lock, Unlock, Copy } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { generateP5Cones, PUZZLE_SEQUENCE } from '../App';
 
@@ -1905,7 +1905,12 @@ export default function PuzzleHUD({
         flexShrink: 0
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <Shield size={18} style={{ color: 'var(--accent-cyan)' }} />
+          <img
+            src="/zetheta-mark.svg"
+            alt="Zetheta"
+            className="zetheta-mark zetheta-mark-subtle"
+            style={{ height: '24px', width: 'auto', display: 'block' }}
+          />
           <span style={{ fontSize: '0.92rem', fontWeight: 600, letterSpacing: '0.5px', fontFamily: 'var(--font-title)' }}>
             {t('hud.header.title')}
           </span>

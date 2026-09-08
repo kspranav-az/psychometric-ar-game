@@ -205,7 +205,14 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
         borderBottom: '1px solid var(--border-color)',
         paddingBottom: '20px'
       }}>
-        <div style={{ textAlign: 'left' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '14px', textAlign: 'left' }}>
+          <img
+            src="/zetheta-mark.svg"
+            alt="Zetheta"
+            className="zetheta-mark zetheta-mark-subtle no-print"
+            style={{ height: '38px', width: 'auto', display: 'block' }}
+          />
+          <div>
           <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--accent-cyan)', letterSpacing: '1px', textTransform: 'uppercase', fontFamily: 'var(--font-title)' }}>
             {t('results.header.badge')}
           </span>
@@ -215,6 +222,7 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
           <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)', marginTop: '2px' }}>
             {t('results.header.profileLabel')} <strong style={{ color: '#fafafa' }}>{telemetry.operator || t('results.header.guestOperator')}</strong> • {t('results.header.referenceId')}{telemetry.operator?.slice(0, 4)}-{Date.now().toString().slice(-4)}
           </p>
+          </div>
         </div>
 
         <div style={{ display: 'flex', gap: '10px' }}>
@@ -688,6 +696,42 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
         </form>
       </div>
 
+      {/* 7. POWERED BY FOOTER */}
+      <div className="zetheta-powered zetheta-screen-only" style={{
+        justifyContent: 'center',
+        padding: '22px 0 6px',
+        borderTop: '1px solid var(--border-color)',
+        marginTop: '8px'
+      }}>
+        <img
+          src="/zetheta-mark.svg"
+          alt=""
+          aria-hidden="true"
+          className="zetheta-mark"
+          style={{ height: '24px', width: 'auto' }}
+        />
+        <div>
+          <span className="zetheta-powered-caption">Assessment powered by</span>
+          <span className="zetheta-powered-word">ZETHETA</span>
+        </div>
+      </div>
+
+      {/* Print-only footer: official full-color lockup on white paper */}
+      <div className="zetheta-print-only" style={{
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '24px 0 8px',
+        borderTop: '1px solid #dddddd',
+        marginTop: '16px',
+        gap: '8px'
+      }}>
+        <img
+          src="/zetheta-logo.svg"
+          alt="Zetheta"
+          style={{ height: '30px', width: 'auto' }}
+        />
+      </div>
+
       {/* Printable CSS style sheet */}
       <style>{`
         @media print {
@@ -697,6 +741,12 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
           }
           .no-print {
             display: none !important;
+          }
+          .zetheta-screen-only {
+            display: none !important;
+          }
+          .zetheta-print-only {
+            display: flex !important;
           }
           .matte-card {
             border: 1px solid #cccccc !important;
