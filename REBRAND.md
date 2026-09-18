@@ -6,58 +6,55 @@ Shape Patterns→Pattern Core, Card Memory Match→Memory Vault, Crew Rescue→C
 Trajectory Sandbox→Trajectory Lab, Cup Visual Tracker→Signal Tracker.
 "Phase" wording → "System".
 
-## Phase 1 — English
+## Phase 1 — English ✅ DEPLOYED 2026-09-18 (commit 3755ffc, live verified)
 
-- [ ] `welcome.title` → Escape Theta
-- [ ] `welcome.badge` → A ZETHETA RESCUE MISSION
-- [ ] `welcome.description` → distress-signal copy
-- [ ] `welcome.phases[0..4].title/description` → five-system names + dump copy
-- [ ] `welcome.form.meta` → "5 systems ..."
-- [ ] `welcome.form.loginTitle/loginSubtitle` → Boarding Terminal framing
-- [ ] `welcome.form.submitLogin/submitGuest` → "Launch Escape Theta"
-- [ ] `welcome.form.guestSubtitle` → guest report-not-saved note
-- [ ] `hud.header.title` → ESCAPE THETA
-- [ ] `hud.header.phaseLabel` → System {{num}}
-- [ ] `hud.phase.title.*` (+default) → System {{num}}: <name>
-- [ ] `hud.progress.p5Complete` → All Systems Restored
-- [ ] `hud.controls.phase5.finishButton` → COMPLETE MISSION
-- [ ] `hud.skip.confirm` → Skip System {{phase}}?
-- [ ] `results.phases.*` → System / System 1..5
-- [ ] `results.skippedPhases.title` → Skipped Systems
-- [ ] `results.header.shareText` → Escape Theta wording
-- [ ] `index.html` title + meta description
-- [ ] `server/index.js` status strings ×2
-- [ ] Build passes
-- [ ] Committed + pushed to staging
-- [ ] Deployed to VM (escaperoom.zetheta.me)
-- [ ] Verified live (new bundle hash, 200s)
+- [x] `welcome.title` → Escape Theta
+- [x] `welcome.badge` → A ZETHETA RESCUE MISSION
+- [x] `welcome.description` → distress-signal copy
+- [x] `welcome.phases[0..4].title/description` → five-system names + dump copy
+- [x] `welcome.form.meta` → "5 systems ..."
+- [x] `welcome.form.loginTitle/loginSubtitle` → Boarding Terminal framing
+- [x] `welcome.form.submitLogin/submitGuest` → "Launch Escape Theta"
+- [x] `welcome.form.guestSubtitle` → guest report-not-saved note
+- [x] `hud.header.title` → ESCAPE THETA
+- [x] `hud.header.phaseLabel` → System {{num}}
+- [x] `hud.phase.title.*` (+default) → System {{num}}: <name>
+- [x] `hud.progress.p5Complete` → All Systems Restored
+- [x] `hud.controls.phase5.finishButton` → COMPLETE MISSION
+- [x] `hud.skip.confirm` → Skip System {{phase}}?
+- [x] `results.phases.*` → System / System 1..5
+- [x] `results.skippedPhases.title` → Skipped Systems
+- [x] `results.header.shareText` → Escape Theta wording
+- [x] `results.grade.unassessed.*` → system wording (No Systems Restored)
+- [x] `index.html` title + meta description
+- [x] `server/index.js` status strings ×2
+- [x] Build passes
+- [ ] Committed + pushed to staging (COMMITTED locally as 3755ffc; push BLOCKED — GitHub HTTPS credential missing from macOS keychain, needs user fix)
+- [x] Deployed to VM (escaperoom.zetheta.me)
+- [x] Verified live (new copy in served locale JSON, title tag, 200s, no "psychometric"/"PHASE" left)
 
-## Phase 2 — Translations (hi / es / gu)
+## Phase 2 — Translations (hi / es / gu) ✅ DEPLOYED 2026-09-18 (commit 6febb37, live verified)
 
-Changed keys (from Phase 1) translated in each locale:
+Changed keys (from Phase 1) translated in each locale (37 keys / 42 values per locale):
 
-- [ ] `welcome.title`
-- [ ] `welcome.badge`
-- [ ] `welcome.description`
-- [ ] `welcome.phases[0..4].title/description`
-- [ ] `welcome.form.meta`
-- [ ] `welcome.form.loginTitle/loginSubtitle`
-- [ ] `welcome.form.submitLogin/submitGuest`
-- [ ] `welcome.form.guestSubtitle`
-- [ ] `hud.header.title`
-- [ ] `hud.header.phaseLabel`
-- [ ] `hud.phase.title.*`
-- [ ] `hud.progress.p5Complete`
-- [ ] `hud.controls.phase5.finishButton`
-- [ ] `hud.skip.confirm`
-- [ ] `results.phases.*`
-- [ ] `results.skippedPhases.title`
-- [ ] `results.header.shareText`
-- [ ] Key parity check en == hi == es == gu (427 keys each)
-- [ ] Build passes
-- [ ] Committed + pushed to staging
-- [ ] Deployed to VM
-- [ ] Verified live
+- [x] `welcome.title` / `welcome.badge` / `welcome.description`
+- [x] `welcome.phases[0..4].title/description` — hi/gu transliterate names (पैटर्न कोर, મેમરી વૉલ્ટ…), es translates (Núcleo de Patrones, Bóveda de Memoria, Comunicaciones de Tripulación, Laboratorio de Trayectorias, Rastreador de Señales)
+- [x] `welcome.form.meta` / `loginTitle` / `loginSubtitle` / `submitLogin` / `submitGuest` / `guestSubtitle`
+- [x] `hud.header.title` (Latin "ESCAPE THETA" in all) / `phaseLabel` / `multiplierTooltip`
+- [x] `hud.phase.title.*` — "System" → सिस्टम / Sistema / સિસ્ટમ
+- [x] `hud.progress.p5Complete` / `hud.controls.phase5.finishButton` / `hud.skip.confirm`
+- [x] `results.header.shareText` (brands Latin) / `results.grade.unassessed.*` / `results.skippedPhases.title` / `results.phases.*`
+- [x] Key parity check en == hi == es == gu — 524 leaf keys each, no missing/extra (verified by script)
+- [x] Placeholder parity check ({{num}}/{{phase}}/{{label}}/{{desc}}) on all changed keys — no mismatches
+- [x] Build passes
+- [ ] Committed + pushed to staging (COMMITTED locally as 6febb37; push BLOCKED — same GitHub credential issue as Phase 1)
+- [x] Deployed to VM
+- [x] Verified live (all 4 locale JSONs serve new copy, landing 200, no "psychometric" in any locale)
+
+### Follow-up notes (non-blocking)
+
+- **Tag inconsistency:** hi and gu `welcome.phases[].tag` were switched to Latin LOGIC/MEMORY/EMPATHY/CREATIVITY/ATTENTION; es kept its localized tags (LÓGICA, MEMORIA…). Decide one convention later.
+- **Untouched keys still use old vocabulary** in hi/es/gu (e.g. `hud.phase.description.*`, walkthrough): "module/phase" wording outside the 37 rebranded keys. Full-locale consistency pass is possible follow-up.
 
 ## Deliberately unchanged
 
