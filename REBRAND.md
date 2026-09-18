@@ -29,7 +29,7 @@ Trajectory Sandbox→Trajectory Lab, Cup Visual Tracker→Signal Tracker.
 - [x] `index.html` title + meta description
 - [x] `server/index.js` status strings ×2
 - [x] Build passes
-- [ ] Committed + pushed to staging (COMMITTED locally as 3755ffc; push BLOCKED — GitHub HTTPS credential missing from macOS keychain, needs user fix)
+- [x] Committed + pushed to staging (commits 3755ffc, 6febb37, 5735d24; remote switched to SSH `git@github.com:kspranav-az/psychometric-ar-game.git` after HTTPS credential was lost from keychain)
 - [x] Deployed to VM (escaperoom.zetheta.me)
 - [x] Verified live (new copy in served locale JSON, title tag, 200s, no "psychometric"/"PHASE" left)
 
@@ -47,7 +47,7 @@ Changed keys (from Phase 1) translated in each locale (37 keys / 42 values per l
 - [x] Key parity check en == hi == es == gu — 524 leaf keys each, no missing/extra (verified by script)
 - [x] Placeholder parity check ({{num}}/{{phase}}/{{label}}/{{desc}}) on all changed keys — no mismatches
 - [x] Build passes
-- [ ] Committed + pushed to staging (COMMITTED locally as 6febb37; push BLOCKED — same GitHub credential issue as Phase 1)
+- [x] Committed + pushed to staging (pushed together with 3755ffc and 5735d24 via SSH remote)
 - [x] Deployed to VM
 - [x] Verified live (all 4 locale JSONs serve new copy, landing 200, no "psychometric" in any locale)
 
