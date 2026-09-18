@@ -1,41 +1,41 @@
 {
   "welcome": {
-    "badge": "COGNITIVE CORE ASSESSMENT",
-    "title": "Psychometric Assessment Game",
-    "description": "Welcome to the Cognitive Evaluation Suite. This evaluation runs five cognitive modules designed to analyze decision speed, pattern recognition, working memory spans, and crisis management parameters.",
+    "badge": "A ZETHETA RESCUE MISSION",
+    "title": "Escape Theta",
+    "description": "A ship called the Theta went dark near the outer belt. Its beacon patched through to you. Five systems need a human hand. No pass mark — but it is scored, and you leave with a report on how you think.",
     "phases": [
       {
-        "title": "PHASE 1: Shape Patterns",
+        "title": "SYSTEM 1: Pattern Core",
         "tag": "LOGIC",
-        "description": "Analyze progressions and guess the missing shape."
+        "description": "The lighting grid only answers to sequences. Study what's glowing, guess what comes next, and the relay holds."
       },
       {
-        "title": "PHASE 2: Card Memory Match",
+        "title": "SYSTEM 2: Memory Vault",
         "tag": "MEMORY",
-        "description": "Flip cards in a grid to find shape pairs."
+        "description": "Half the ship's archive got scrambled in the jump. Flip through what's left and match the pairs before the drive gives out."
       },
       {
-        "title": "PHASE 3: Crew Rescue",
+        "title": "SYSTEM 3: Crew Comms",
         "tag": "EMPATHY",
-        "description": "Talk to trapped crew and prioritize rescue pod orders."
+        "description": "Three survivors are waiting on the line — a scientist, an engineer, and a child nobody logged. Hear all of them, then decide who leaves first."
       },
       {
-        "title": "PHASE 4: Trajectory Sandbox",
+        "title": "SYSTEM 4: Trajectory Lab",
         "tag": "CREATIVITY",
-        "description": "Build paths to drop a ball into the target."
+        "description": "Zero gravity, one shot. Sketch the path that carries the drop exactly where it needs to land."
       },
       {
-        "title": "PHASE 5: Cup Visual Tracker",
+        "title": "SYSTEM 5: Signal Tracker",
         "tag": "ATTENTION",
-        "description": "Follow target containment pods under shuffling cups."
+        "description": "Six containers on the scope and one live beacon. Keep your eye on it while the belt drifts."
       }
     ],
     "form": {
-      "loginTitle": "Establish Link",
+      "loginTitle": "Boarding Terminal",
       "registerTitle": "Register Account",
-      "loginSubtitle": "Enter credentials to authorize neural sync.",
+      "loginSubtitle": "Enter your credentials to authorize the sync.",
       "registerSubtitle": "Create credentials to start cognitive profile logs.",
-      "meta": "5 modules • approx. 15 minutes • no right or wrong answers",
+      "meta": "5 systems • approx. 15 minutes • no right or wrong answers",
       "successMessage": "Account created successfully! Please log in now.",
       "loginTab": "Log In",
       "signupTab": "Sign Up",
@@ -48,11 +48,11 @@
       "passwordPlaceholder": "Enter password...",
       "forgotPassword": "Forgot password?",
       "submitLoading": "Authenticating...",
-      "submitLogin": "Access Assessment Suite",
+      "submitLogin": "Launch Escape Theta",
       "submitRegister": "Register Operator",
       "guestTitle": "Quick Access",
-      "guestSubtitle": "Enter your name to start the cognitive assessment immediately.",
-      "submitGuest": "Start Assessment"
+      "guestSubtitle": "Enter your name to board immediately. Guest reports are shown once and not saved.",
+      "submitGuest": "Launch Escape Theta"
     },
     "errors": {
       "emptyUsername": "Please enter a username.",
@@ -71,12 +71,12 @@
   },
   "hud": {
     "header": {
-      "title": "COGNITIVE CORE ASSESSMENT",
+      "title": "ESCAPE THETA",
       "systemOnline": "SYSTEM: ONLINE",
-      "phaseLabel": "Phase {{num}}",
+      "phaseLabel": "System {{num}}",
       "timeLabel": "TIME: {{time}}",
       "multiplierLabel": "MULTIPLIER: x{{multiplier}}",
-      "multiplierTooltip": "Earned by answering consecutive Shape Patterns correctly. Increases cognitive score on subsequent modules.",
+      "multiplierTooltip": "Earned by answering consecutive Pattern Core sequences correctly. Increases your score on subsequent systems.",
       "operationalBriefing": "OPERATIONAL BRIEFING",
       "missionStatus": "MISSION STATUS",
       "overallProgress": "Overall Progress",
@@ -114,12 +114,12 @@
     },
     "phase": {
       "title": {
-        "p1": "Phase {{num}}: Drop the Ball",
-        "p2": "Phase {{num}}: Shape Patterns",
-        "p3": "Phase {{num}}: Save the Crew",
-        "p4": "Phase {{num}}: Match Cards",
-        "p5": "Phase {{num}}: Follow the Cups",
-        "default": "Phase {{num}}"
+        "p1": "System {{num}}: Trajectory Lab",
+        "p2": "System {{num}}: Pattern Core",
+        "p3": "System {{num}}: Crew Comms",
+        "p4": "System {{num}}: Memory Vault",
+        "p5": "System {{num}}: Signal Tracker",
+        "default": "System {{num}}"
       },
       "description": {
         "p1": "Construct a trajectory path. Add Ramps, Springs, or Levers, and rotate them to drop the ball safely into the green target portal.",
@@ -142,7 +142,7 @@
       "p3": "NPCs inspected: {{count}} / 3",
       "p4": "Pairs matched: {{count}} / 6",
       "p5": "Successes: {{count}} / 1",
-      "p5Complete": "Assessment Complete"
+      "p5Complete": "All Systems Restored"
     },
     "logs": {
       "initial": [
@@ -404,7 +404,7 @@
         "startButton": "START SHUFFLE",
         "shufflingText": "🔄 SHUFFLING CYLINDERS...",
         "revealingText": "⏳ REVEALING TARGET CORE...",
-        "finishButton": "FINISH ASSESSMENT",
+        "finishButton": "COMPLETE MISSION",
         "incorrectTitle": "⚠️ INCORRECT SELECTION: TARGET LOST",
         "tryAgainButton": "TRY AGAIN",
         "selectedLabel": "Selected: {{id}}",
@@ -576,7 +576,7 @@
     },
     "skip": {
       "button": "SKIP LEVEL",
-      "confirm": "Skip Phase {{phase}}? This action will be logged."
+      "confirm": "Skip System {{phase}}? This action will be logged."
     }
   },
   "game": {
@@ -685,7 +685,7 @@
       "shareLinkedIn": "Share on LinkedIn",
       "printReport": "Print Report",
       "playAgain": "Play Again",
-      "shareText": "I just completed my Cognitive Core Assessment on the Psychometric Evaluation Suite with a {{label}} ({{desc}}) grade! Check out my profile."
+      "shareText": "I just restored the five systems of the Theta on Escape Theta by Zetheta and earned a {{label}} ({{desc}}) grade! Check out my profile."
     },
     "grade": {
       "title": "COGNITIVE GRADE",
@@ -694,9 +694,9 @@
       "unassessed": {
         "label": "UNASSESSED",
         "short": "U",
-        "desc": "No Modules Completed",
-        "descLong": "All modules were skipped. No score or points were added to this report.",
-        "descDetails": "Please retry the assessment modules to generate cognitive telemetry observations."
+        "desc": "No Systems Restored",
+        "descLong": "All systems were left dark. No score or points were added to this report.",
+        "descDetails": "Please retry the systems to generate cognitive telemetry observations."
       },
       "sClass": {
         "label": "S-CLASS",
@@ -741,19 +741,19 @@
       "enterpriseCores": "ENTERPRISE CORES"
     },
     "skippedPhases": {
-      "title": "Skipped Phases:",
+      "title": "Skipped Systems:",
       "message": "Trait baselines were adjusted because you skipped {{phases}}."
     },
     "radar": {
       "title": "COGNITIVE TRAIT MAP"
     },
     "phases": {
-      "prefix": "Phase ",
-      "phase1": "Phase 1",
-      "phase2": "Phase 2",
-      "phase3": "Phase 3",
-      "phase4": "Phase 4",
-      "phase5": "Phase 5"
+      "prefix": "System ",
+      "phase1": "System 1",
+      "phase2": "System 2",
+      "phase3": "System 3",
+      "phase4": "System 4",
+      "phase5": "System 5"
     },
     "traits": {
       "analytical": {

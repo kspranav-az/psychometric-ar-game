@@ -219,7 +219,7 @@ app.get('/health', (req, res) => {
 app.get('/api/status', (req, res) => {
   res.json({
     status: 'online',
-    message: 'Psychometric AR Escape Room Backend API is active.',
+    message: 'Escape Theta Backend API is active.',
     database_connected: pool !== null,
     endpoints: {
       auth: {
@@ -244,7 +244,7 @@ app.get('*', (req, res, next) => {
       // If index.html is missing (e.g., local standalone backend dev), serve JSON status fallback
       res.status(200).json({
         status: 'online',
-        message: 'Psychometric AR Escape Room Backend API is active. (Static frontend build not found)',
+        message: 'Escape Theta Backend API is active. (Static frontend build not found)',
         database_connected: pool !== null
       });
     }
