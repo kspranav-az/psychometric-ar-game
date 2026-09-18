@@ -1,41 +1,41 @@
 {
   "welcome": {
-    "badge": "EVALUACIÓN DEL NÚCLEO COGNITIVO",
-    "title": "Juego de evaluación psicométrica",
-    "description": "Bienvenido a la Suite de Evaluación Cognitiva. Esta evaluación ejecuta cinco módulos cognitivos diseñados para analizar la velocidad de decisión, el reconocimiento de patrones, los rangos de memoria de trabajo y los parámetros de gestión de crisis.",
+    "badge": "UNA MISIÓN DE RESCATE DE ZETHETA",
+    "title": "Escape Theta",
+    "description": "Una nave llamada Theta se apagó cerca del cinturón exterior. Su baliza logró conectar contigo. Cinco sistemas necesitan una mano humana. No hay nota mínima de aprobación, pero está puntuado, y sales con un informe sobre cómo piensas.",
     "phases": [
       {
-        "title": "FASE 1: Patrones de formas",
+        "title": "SISTEMA 1: Núcleo de Patrones",
         "tag": "LÓGICA",
-        "description": "Analiza progresiones y adivina la forma faltante."
+        "description": "La cuadrícula de luces solo responde a secuencias. Estudia lo que brilla, adivina qué sigue y el relé se mantiene."
       },
       {
-        "title": "FASE 2: Memoria de cartas",
+        "title": "SISTEMA 2: Bóveda de Memoria",
         "tag": "MEMORIA",
-        "description": "Voltea las cartas en una cuadrícula para encontrar pares de formas."
+        "description": "La mitad del archivo de la nave se corrompió en el salto. Voltea lo que queda y encuentra los pares antes de que la unidad falle."
       },
       {
-        "title": "FASE 3: Rescate de la tripulación",
+        "title": "SISTEMA 3: Comunicaciones de Tripulación",
         "tag": "EMPATÍA",
-        "description": "Habla con la tripulación atrapada y prioriza el orden de las cápsulas de rescate."
+        "description": "Tres supervivientes esperan en la línea: una científica, un ingeniero y un niño que nadie registró. Escúchalos a todos y luego decide quién sale primero."
       },
       {
-        "title": "FASE 4: Espacio de pruebas de trayectoria",
+        "title": "SISTEMA 4: Laboratorio de Trayectorias",
         "tag": "CREATIVIDAD",
-        "description": "Construye caminos para dejar caer una bola en el objetivo."
+        "description": "Gravedad cero, un solo intento. Traza el camino que lleva la bola exactamente donde tiene que caer."
       },
       {
-        "title": "FASE 5: Rastreador visual de vasos",
+        "title": "SISTEMA 5: Rastreador de Señales",
         "tag": "ATENCIÓN",
-        "description": "Sigue las cápsulas de contención objetivo bajo vasos que se barajan."
+        "description": "Seis contenedores en el visor y una sola baliza activa. No le quites el ojo mientras el cinturón se desplaza."
       }
     ],
     "form": {
-      "loginTitle": "Establecer enlace",
+      "loginTitle": "Terminal de embarque",
       "registerTitle": "Registrar cuenta",
-      "loginSubtitle": "Ingrese sus credenciales para autorizar la sincronización neuronal.",
+      "loginSubtitle": "Ingrese sus credenciales para autorizar la sincronización.",
       "registerSubtitle": "Cree sus credenciales para comenzar los registros del perfil cognitivo.",
-      "meta": "5 módulos • aprox. 15 minutos • sin respuestas correctas o incorrectas",
+      "meta": "5 sistemas • aprox. 15 minutos • sin respuestas correctas o incorrectas",
       "successMessage": "¡Cuenta creada con éxito! Por favor, inicie sesión ahora.",
       "loginTab": "Iniciar sesión",
       "signupTab": "Registrarse",
@@ -48,11 +48,11 @@
       "passwordPlaceholder": "Ingrese contraseña...",
       "forgotPassword": "¿Olvidó su contraseña?",
       "submitLoading": "Autenticando...",
-      "submitLogin": "Acceder a la Suite de Evaluación",
+      "submitLogin": "Lanzar Escape Theta",
       "submitRegister": "Registrar operador",
       "guestTitle": "Acceso rápido",
-      "guestSubtitle": "Ingrese su nombre para comenzar la evaluación cognitiva de inmediato.",
-      "submitGuest": "Comenzar evaluación"
+      "guestSubtitle": "Ingrese su nombre para abordar de inmediato. Los informes de invitados se muestran una sola vez y no se guardan.",
+      "submitGuest": "Lanzar Escape Theta"
     },
     "errors": {
       "emptyUsername": "Por favor, ingrese un nombre de usuario.",
@@ -71,12 +71,12 @@
   },
   "hud": {
     "header": {
-      "title": "EVALUACIÓN DEL NÚCLEO COGNITIVO",
+      "title": "ESCAPE THETA",
       "systemOnline": "SISTEMA: EN LÍNEA",
-      "phaseLabel": "Fase {{num}}",
+      "phaseLabel": "Sistema {{num}}",
       "timeLabel": "TIEMPO: {{time}}",
       "multiplierLabel": "MULTIPLICADOR: x{{multiplier}}",
-      "multiplierTooltip": "Se obtiene al responder correctamente a los patrones de formas consecutivos. Aumenta la puntuación cognitiva en los módulos posteriores.",
+      "multiplierTooltip": "Se obtiene al responder correctamente secuencias consecutivas del Núcleo de Patrones. Aumenta tu puntuación en los sistemas posteriores.",
       "operationalBriefing": "INFORME OPERATIVO",
       "missionStatus": "ESTADO DE LA MISIÓN",
       "overallProgress": "Progreso general",
@@ -114,12 +114,12 @@
     },
     "phase": {
       "title": {
-        "p1": "Fase {{num}}: Deja caer la bola",
-        "p2": "Fase {{num}}: Patrones de formas",
-        "p3": "Fase {{num}}: Salva a la tripulación",
-        "p4": "Fase {{num}}: Empareja las cartas",
-        "p5": "Fase {{num}}: Sigue los cubiletes",
-        "default": "Fase {{num}}"
+        "p1": "Sistema {{num}}: Laboratorio de Trayectorias",
+        "p2": "Sistema {{num}}: Núcleo de Patrones",
+        "p3": "Sistema {{num}}: Comunicaciones de Tripulación",
+        "p4": "Sistema {{num}}: Bóveda de Memoria",
+        "p5": "Sistema {{num}}: Rastreador de Señales",
+        "default": "Sistema {{num}}"
       },
       "description": {
         "p1": "Construye una trayectoria. Añade rampas, muelles o palancas, y gíralos para que la bola caiga de forma segura en el portal objetivo verde.",
@@ -142,7 +142,7 @@
       "p3": "NPCs inspeccionados: {{count}} / 3",
       "p4": "Pares emparejados: {{count}} / 6",
       "p5": "Éxitos: {{count}} / 1",
-      "p5Complete": "Evaluación completada"
+      "p5Complete": "Todos los sistemas restaurados"
     },
     "logs": {
       "initial": [
@@ -404,7 +404,7 @@
         "startButton": "INICIAR BARAJADO",
         "shufflingText": "🔄 BARAJANDO CILINDROS...",
         "revealingText": "⏳ REVELANDO NÚCLEO OBJETIVO...",
-        "finishButton": "FINALIZAR EVALUACIÓN",
+        "finishButton": "COMPLETAR MISIÓN",
         "incorrectTitle": "⚠️ SELECCIÓN INCORRECTA: OBJETIVO PERDIDO",
         "tryAgainButton": "INTENTAR DE NUEVO",
         "selectedLabel": "Seleccionado: {{id}}",
@@ -576,7 +576,7 @@
     },
     "skip": {
       "button": "SALTAR NIVEL",
-      "confirm": "¿Saltar la Fase {{phase}}? Esta acción quedará registrada."
+      "confirm": "¿Saltar el Sistema {{phase}}? Esta acción quedará registrada."
     }
   },
   "game": {
@@ -685,7 +685,7 @@
       "shareLinkedIn": "Compartir en LinkedIn",
       "printReport": "Imprimir informe",
       "playAgain": "Jugar de nuevo",
-      "shareText": "¡Acabo de completar mi Evaluación Cognitiva Principal en la Suite de Evaluación Psicométrica con una nota de {{label}} ({{desc}})! Echa un vistazo a mi perfil."
+      "shareText": "¡Acabo de restaurar los cinco sistemas del Theta en Escape Theta de Zetheta con una nota de {{label}} ({{desc}})! Echa un vistazo a mi perfil."
     },
     "grade": {
       "title": "NOTA COGNITIVA",
@@ -694,9 +694,9 @@
       "unassessed": {
         "label": "SIN EVALUAR",
         "short": "U",
-        "desc": "Ningún módulo completado",
-        "descLong": "Se omitieron todos los módulos. No se añadieron puntuaciones ni puntos a este informe.",
-        "descDetails": "Por favor, vuelve a intentar los módulos de evaluación para generar observaciones de telemetría cognitiva."
+        "desc": "Ningún sistema restaurado",
+        "descLong": "Todos los sistemas quedaron apagados. No se añadieron puntuaciones ni puntos a este informe.",
+        "descDetails": "Por favor, vuelve a intentar los sistemas para generar observaciones de telemetría cognitiva."
       },
       "sClass": {
         "label": "CLASE S",
@@ -741,19 +741,19 @@
       "enterpriseCores": "NÚCLEOS EMPRESARIALES"
     },
     "skippedPhases": {
-      "title": "Fases omitidas:",
+      "title": "Sistemas omitidos:",
       "message": "Las líneas base de los rasgos se ajustaron porque omitiste {{phases}}."
     },
     "radar": {
       "title": "MAPA DE RASGOS COGNITIVOS"
     },
     "phases": {
-      "prefix": "Fase ",
-      "phase1": "Fase 1",
-      "phase2": "Fase 2",
-      "phase3": "Fase 3",
-      "phase4": "Fase 4",
-      "phase5": "Fase 5"
+      "prefix": "Sistema ",
+      "phase1": "Sistema 1",
+      "phase2": "Sistema 2",
+      "phase3": "Sistema 3",
+      "phase4": "Sistema 4",
+      "phase5": "Sistema 5"
     },
     "traits": {
       "analytical": {
