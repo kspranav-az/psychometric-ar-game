@@ -1546,6 +1546,7 @@ export default function PuzzleHUD({
           onPuzzleCompleteRef.current('puzzle3', {
             prioritization: survivorId,
             dialogueChoices: puzzleState.p3DialogueChoices || [],
+            discoveredNPCs: puzzleState.p3DiscoveredNPCs || [],
             helpFrequency: puzzleState.p3HelpCount || 0,
             completed: true
           });
@@ -1610,9 +1611,12 @@ export default function PuzzleHUD({
         return (
           <button
             onClick={() => onPuzzleCompleteRef.current('puzzle4', {
-              maxDigitSpan: puzzleState.p4PairsMatched || 0,
+              pairsMatched: puzzleState.p4PairsMatched || 0,
+              totalMoves: puzzleState.p4TotalMoves || 0,
+              timeRemaining: puzzleState.p4TimeRemaining || 0,
               incorrectAttempts: puzzleState.p4IncorrectAttempts || 0,
-              totalAttempts: (puzzleState.p4IncorrectAttempts || 0) + (puzzleState.p4PairsMatched || 0)
+              shuffleSeed: puzzleState.p4ShuffleSeed,
+              completed: true
             })}
             className="cyber-button btn-green"
             style={{ width: '100%', height: '42px', fontWeight: 600 }}
@@ -1627,16 +1631,20 @@ export default function PuzzleHUD({
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', alignItems: 'center' }}>
             <span style={{ fontSize: '0.8rem', color: 'var(--accent-red)', fontWeight: 600 }}>{t('hud.controls.phase4.timeoutTitle')}</span>
             <button
-              onClick={() => setPuzzleState(prev => ({
+              onClick={() => setPuzzleState(prev => {
+                const retrySeed = Math.floor(Math.random() * 2147483647);
+                return {
                 ...prev,
-                p4Cards: generateP4Cards(),
+                p4Cards: generateP4Cards(retrySeed),
+                p4ShuffleSeed: retrySeed,
                 p4State: 'memorizing',
                 p4MemorizeTimeRemaining: 10,
                 p4TimeRemaining: 60,
                 p4IncorrectAttempts: 0,
                 p4PairsMatched: 0,
                 p4TotalMoves: 0
-              }))}
+                };
+              })}
               className="cyber-button btn-yellow"
               style={{ width: '100%', height: '40px' }}
             >

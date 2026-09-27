@@ -35,13 +35,14 @@ export const saveAssessmentResult = async (telemetry, psychometrics) => {
     username: telemetry.username,
     timestamp: new Date().toISOString(),
     totalTime: telemetry.totalTime,
+    device: telemetry.device || null,
+    synthetic: telemetry.synthetic === true,
     telemetry: {
       puzzles: telemetry.puzzles,
-      actionsCount: telemetry.actionsLog.length
+      actionsCount: telemetry.actionsLog.length,
+      actionsLog: telemetry.actionsLog
     },
-    psychometrics,
-    topCareer: "N/A",
-    careers: []
+    psychometrics
   };
 
   // Local storage backup

@@ -3,12 +3,21 @@
  * Records player interactions, decision speeds, hint usage, error rates, and retries.
  */
 
+const detectDevice = () => {
+  const touch = ('ontouchstart' in window) || (navigator.maxTouchPoints || 0) > 0;
+  const w = window.innerWidth;
+  const viewport = w < 768 ? 'small' : w < 1200 ? 'medium' : 'large';
+  return { input: touch ? 'touch' : 'mouse', viewport };
+};
+
 export const initTelemetry = (username) => {
   return {
     username,
     startTime: Date.now(),
     endTime: null,
     totalTime: 0,
+    device: detectDevice(),
+    synthetic: false,
     puzzles: {
       puzzle1: { // Hidden Clue Hunt (Observation)
         startTime: null,

@@ -16,7 +16,17 @@ const CARD_TYPES = [
   { shape: 'octahedron', color: '#f97316' }
 ];
 
-export const generateP4Cards = () => {
+// Seeded RNG (mulberry32) so layouts/shuffles are reproducible from a recorded seed
+const mulberry32 = (seed) => () => {
+  seed |= 0;
+  seed = (seed + 0x6D2B79F5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+
+export const generateP4Cards = (seed = Date.now()) => {
+  const rand = mulberry32(seed);
   const cards = [];
 
   CARD_TYPES.forEach((type, idx) => {
@@ -46,7 +56,7 @@ export const generateP4Cards = () => {
   // Shuffle grid indices
   const indices = Array.from({ length: 12 }, (_, i) => i);
   for (let i = indices.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(rand() * (i + 1));
     [indices[i], indices[j]] = [indices[j], indices[i]];
   }
 
@@ -89,48 +99,49 @@ export const generateP5Cones = () => {
   return cones;
 };
 
-export const generateP1Layout = () => {
+export const generateP1Layout = (seed = Date.now()) => {
+  const rand = mulberry32(seed);
   // Spawn x: [-1.2, -0.8], y: [1.9, 2.2]
-  const spawnX = -1.2 + Math.random() * 0.4;
-  const spawnY = 1.9 + Math.random() * 0.3;
+  const spawnX = -1.2 + rand() * 0.4;
+  const spawnY = 1.9 + rand() * 0.3;
 
   // Target x: [0.8, 1.2], y: [0.6, 1.2]
-  const targetX = 0.8 + Math.random() * 0.4;
-  const targetY = 0.6 + Math.random() * 0.6;
+  const targetX = 0.8 + rand() * 0.4;
+  const targetY = 0.6 + rand() * 0.6;
 
   const obstacles = [
     // 1. Moving Divider: y starts at 1.25, oscillates vertically. x: [0.15, 0.4]
-    { 
-      id: 'divider', 
-      x: 0.15 + Math.random() * 0.25, 
-      y: 1.25, 
-      w: 0.1, 
-      h: 1.1 + Math.random() * 0.4, 
-      isMoving: true 
+    {
+      id: 'divider',
+      x: 0.15 + rand() * 0.25,
+      y: 1.25,
+      w: 0.1,
+      h: 1.1 + rand() * 0.4,
+      isMoving: true
     },
     // 2. Left platform under spawn (so it doesn't fall immediately)
-    { 
-      id: 'left_shelf', 
-      x: spawnX, 
-      y: spawnY - 0.7 - Math.random() * 0.2, 
-      w: 0.4 + Math.random() * 0.15, 
-      h: 0.1 
+    {
+      id: 'left_shelf',
+      x: spawnX,
+      y: spawnY - 0.7 - rand() * 0.2,
+      w: 0.4 + rand() * 0.15,
+      h: 0.1
     },
     // 3. Right platform above target
-    { 
-      id: 'right_roof', 
-      x: targetX, 
-      y: targetY + 0.4 + Math.random() * 0.2, 
-      w: 0.5 + Math.random() * 0.15, 
-      h: 0.1 
+    {
+      id: 'right_roof',
+      x: targetX,
+      y: targetY + 0.4 + rand() * 0.2,
+      w: 0.5 + rand() * 0.15,
+      h: 0.1
     },
     // 4. A floating blocker to restrict straight drop paths
     {
       id: 'floating_blocker',
-      x: -0.4 - Math.random() * 0.3,
-      y: 0.9 + Math.random() * 0.5,
-      w: 0.25 + Math.random() * 0.25,
-      h: 0.25 + Math.random() * 0.25
+      x: -0.4 - rand() * 0.3,
+      y: 0.9 + rand() * 0.5,
+      w: 0.25 + rand() * 0.25,
+      h: 0.25 + rand() * 0.25
     }
   ];
 
@@ -142,7 +153,9 @@ export const generateP1Layout = () => {
 };
 
 const initializePuzzleState = () => {
-  const layout = generateP1Layout();
+  const p1Seed = Math.floor(Math.random() * 2147483647);
+  const p4Seed = Math.floor(Math.random() * 2147483647);
+  const layout = generateP1Layout(p1Seed);
   return {
     // Phase 1 (Physics Sandbox Challenge)
     p1Items: [], // { id, type, x, y, rotation, angle, omega }
@@ -152,6 +165,7 @@ const initializePuzzleState = () => {
     p1SpawnPoint: layout.spawnPoint,
     p1Target: layout.target,
     p1Obstacles: layout.obstacles,
+    p1LayoutSeed: p1Seed,
     p1Attempts: 0,
     p1StartTime: Date.now(),
     p1FirstSimTime: null,
@@ -185,7 +199,8 @@ const initializePuzzleState = () => {
     p3Status: 'briefing',
 
     // Phase 4 (Holographic Memory Match)
-    p4Cards: generateP4Cards(),
+    p4Cards: generateP4Cards(p4Seed),
+    p4ShuffleSeed: p4Seed,
     p4SelectedCards: [],
     p4State: 'briefing', // 'briefing' | 'playing' | 'success' | 'failed'
     p4MemorizeTimeRemaining: 10,
@@ -193,7 +208,6 @@ const initializePuzzleState = () => {
     p4IncorrectAttempts: 0,
     p4PairsMatched: 0,
     p4TotalMoves: 0,
-    p4MaxDigitSpan: 3,
     p4MismatchesSinceShuffle: 0,
     p4ShuffleNotification: false,
 
@@ -244,12 +258,14 @@ export default function App() {
   // Re-generate a fresh, dynamic path layout every time player enters or switches to Puzzle 1
   useEffect(() => {
     if (activePuzzle === 1) {
-      const newLayout = generateP1Layout();
+      const newSeed = Math.floor(Math.random() * 2147483647);
+      const newLayout = generateP1Layout(newSeed);
       setPuzzleState(prev => ({
         ...prev,
         p1SpawnPoint: newLayout.spawnPoint,
         p1Target: newLayout.target,
         p1Obstacles: newLayout.obstacles,
+        p1LayoutSeed: newSeed,
         p1Ball: { x: newLayout.spawnPoint.x, y: newLayout.spawnPoint.y, vx: 0, vy: 0, active: false, status: 'idle' },
         p1Items: [],
         p1SelectedItem: null,

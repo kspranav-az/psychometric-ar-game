@@ -261,12 +261,14 @@ export default function GameScene2D({
           });
         }
         else if (action === 'new_layout') {
-          const layout = generateP1Layout();
+          const layoutSeed = Math.floor(Math.random() * 2147483647);
+          const layout = generateP1Layout(layoutSeed);
           return {
             ...prev,
             p1SpawnPoint: layout.spawnPoint,
             p1Target: layout.target,
             p1Obstacles: layout.obstacles,
+            p1LayoutSeed: layoutSeed,
             p1Ball: { x: layout.spawnPoint.x, y: layout.spawnPoint.y, vx: 0, vy: 0, active: false, status: 'idle' },
             p1Items: [],
             p1SelectedItem: null,
@@ -349,7 +351,6 @@ export default function GameScene2D({
                 (c.id === card1.id || c.id === card2.id) ? { ...c, isMatched: true, isFlipped: false } : c
               );
               const nextMatchedCount = prev.p4PairsMatched + 1;
-              const nextSpan = Math.min(6, 3 + nextMatchedCount);
 
               if (nextMatchedCount === 6) {
                 return {
@@ -357,7 +358,6 @@ export default function GameScene2D({
                   p4Cards: matchedCards,
                   p4SelectedCards: [],
                   p4PairsMatched: nextMatchedCount,
-                  p4MaxDigitSpan: 6,
                   p4TotalMoves: nextMoves,
                   p4State: 'success'
                 };
@@ -368,7 +368,6 @@ export default function GameScene2D({
                 p4Cards: matchedCards,
                 p4SelectedCards: [],
                 p4PairsMatched: nextMatchedCount,
-                p4MaxDigitSpan: nextSpan,
                 p4TotalMoves: nextMoves,
                 p4MismatchesSinceShuffle: 0
               };
@@ -409,9 +408,11 @@ export default function GameScene2D({
           };
         });
       } else if (action === 'reset') {
+        const resetSeed = Math.floor(Math.random() * 2147483647);
         setPuzzleState(prev => ({
           ...prev,
-          p4Cards: generateP4Cards(),
+          p4Cards: generateP4Cards(resetSeed),
+          p4ShuffleSeed: resetSeed,
           p4SelectedCards: [],
           p4State: 'briefing',
           p4MemorizeTimeRemaining: 10,
@@ -419,7 +420,6 @@ export default function GameScene2D({
           p4IncorrectAttempts: 0,
           p4PairsMatched: 0,
           p4TotalMoves: 0,
-          p4MaxDigitSpan: 3,
           p4MismatchesSinceShuffle: 0,
           p4ShuffleNotification: false
         }));
@@ -857,6 +857,7 @@ export default function GameScene2D({
               itemTypesUsedCount: new Set(prev.p1Items.map(it => it.type)).size,
               planningTime: prev.p1FirstSimTime || (Date.now() - prev.p1StartTime),
               adjustments: prev.p1AdjustmentsCount,
+              layoutSeed: prev.p1LayoutSeed,
               completed: true
             });
           }, 300);
