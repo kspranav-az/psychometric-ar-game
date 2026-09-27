@@ -916,35 +916,34 @@ export default function PuzzleHUD({
       setTimeout(() => {
         if (isCorrect) {
           confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
-          setPuzzleState(prev => {
-            const nextSuccesses = prev.p5Successes + 1;
-            const isCompleted = prev.p5TrialIndex >= prev.p5TotalTrials;
-
-
-
-            return {
-              ...prev,
-              p5State: 'success',
-              p5Successes: nextSuccesses,
-              p5History: [...prev.p5History, { trial: prev.p5TrialIndex, success: true, attempts: prev.p5IncorrectAttempts + 1 }]
-            };
-          });
+          setPuzzleState(prev => ({
+            ...prev,
+            p5State: 'success',
+            p5Successes: prev.p5Successes + 1,
+            p5TrialResults: [...prev.p5TrialResults, { trial: prev.p5TrialIndex, success: true }],
+            p5History: [...prev.p5History, { trial: prev.p5TrialIndex, success: true, attempts: prev.p5IncorrectAttempts + 1 }]
+          }));
         } else {
           setPuzzleState(prev => ({
             ...prev,
             p5State: 'failed',
             p5IncorrectAttempts: prev.p5IncorrectAttempts + 1,
             p5TotalErrors: prev.p5TotalErrors + 1,
+            p5TrialResults: [...prev.p5TrialResults, { trial: prev.p5TrialIndex, success: false }],
             p5History: [...prev.p5History, { trial: prev.p5TrialIndex, success: false }]
           }));
         }
       }, 1000);
-    } else if (action === 'retry_trial') {
+    } else if (action === 'next_trial') {
+      // One guess per trial: advance to a fresh layout regardless of the previous result
       setPuzzleState(prev => ({
         ...prev,
         p5State: 'briefing',
         p5Cones: generateP5Cones(),
-        p5SelectedCones: []
+        p5TrialIndex: prev.p5TrialIndex + 1,
+        p5SelectedCones: [],
+        p5IncorrectAttempts: 0,
+        p5TrialConfig: null
       }));
     }
   };
@@ -956,12 +955,14 @@ export default function PuzzleHUD({
         p5State: 'briefing',
         p5Cones: generateP5Cones(),
         p5TrialIndex: 1,
-        p5TotalTrials: 1,
+        p5TotalTrials: 10,
         p5SelectedCones: [],
         p5IncorrectAttempts: 0,
         p5TotalErrors: 0,
         p5Successes: 0,
+        p5TrialResults: [],
         p5History: [],
+        p5TrialConfig: null,
         p5InputHandler: handleP5Input
       }));
     }
@@ -1691,24 +1692,36 @@ export default function PuzzleHUD({
       }
 
       if (puzzleState.p5State === 'success') {
+        if (puzzleState.p5TrialIndex >= puzzleState.p5TotalTrials) {
+          return (
+            <div style={{ display: 'flex', gap: '10px' }}>
+              <button
+                onClick={() => {
+                  onPuzzleCompleteRef.current('puzzle5', {
+                    accuracy: puzzleState.p5TrialResults.filter(r => r.success).length / puzzleState.p5TrialResults.length,
+                    incorrectAttempts: puzzleState.p5TotalErrors,
+                    totalErrors: puzzleState.p5TotalErrors,
+                    successes: puzzleState.p5Successes,
+                    trialResults: puzzleState.p5TrialResults,
+                    completed: true
+                  });
+                }}
+                className="cyber-button btn-green"
+                style={{ flex: 1, height: '42px', fontWeight: 600 }}
+              >
+                {t('hud.controls.phase5.finishButton')}
+              </button>
+            </div>
+          );
+        }
         return (
-          <div style={{ display: 'flex', gap: '10px' }}>
-            <button
-              onClick={() => {
-                onPuzzleCompleteRef.current('puzzle5', {
-                  accuracy: puzzleState.p5Successes / puzzleState.p5TotalTrials,
-                  incorrectAttempts: puzzleState.p5TotalErrors,
-                  totalErrors: puzzleState.p5TotalErrors,
-                  successes: puzzleState.p5Successes,
-                  completed: true
-                });
-              }}
-              className="cyber-button btn-green"
-              style={{ flex: 1, height: '42px', fontWeight: 600 }}
-            >
-              {t('hud.controls.phase5.finishButton')}
-            </button>
-          </div>
+          <button
+            onClick={() => handleP5Action('next_trial')}
+            className="cyber-button btn-green"
+            style={{ width: '100%', height: '42px', fontWeight: 600 }}
+          >
+            {t('hud.controls.phase5.nextTrialButton', { current: puzzleState.p5TrialIndex, total: puzzleState.p5TotalTrials })}
+          </button>
         );
       }
 
@@ -1717,11 +1730,11 @@ export default function PuzzleHUD({
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', alignItems: 'center' }}>
             <span style={{ fontSize: '0.78rem', color: 'var(--accent-red)', fontWeight: 600 }}>{t('hud.controls.phase5.incorrectTitle')}</span>
             <button
-              onClick={() => handleP5Action('retry_trial')}
+              onClick={() => handleP5Action('next_trial')}
               className="cyber-button btn-yellow"
               style={{ width: '100%', height: '40px' }}
             >
-              {t('hud.controls.phase5.tryAgainButton')}
+              {t('hud.controls.phase5.nextTrialButton', { current: puzzleState.p5TrialIndex, total: puzzleState.p5TotalTrials })}
             </button>
           </div>
         );
@@ -2088,7 +2101,7 @@ export default function PuzzleHUD({
                   {activePuzzle === 2 && t('hud.progress.p2', { current: puzzleState.p2CurrentTrialIndex + 1, total: puzzleState.p2TotalTrials })}
                   {activePuzzle === 3 && t('hud.progress.p3', { count: puzzleState.p3DiscoveredNPCs?.length || 0 })}
                   {activePuzzle === 4 && t('hud.progress.p4', { count: puzzleState.p4PairsMatched || 0 })}
-                  {activePuzzle === 5 && (puzzleState.p5State === 'success' ? t('hud.progress.p5Complete') : t('hud.progress.p5', { count: puzzleState.p5Successes || 0 }))}
+                  {activePuzzle === 5 && ((puzzleState.p5State === 'success' && puzzleState.p5TrialIndex >= puzzleState.p5TotalTrials) ? t('hud.progress.p5Complete') : t('hud.progress.p5', { count: puzzleState.p5Successes || 0, total: puzzleState.p5TotalTrials }))}
                 </span>
               </div>
 

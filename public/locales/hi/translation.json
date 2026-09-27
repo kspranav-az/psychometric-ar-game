@@ -141,7 +141,7 @@
       "p2": "पैटर्न {{current}} / {{total}}",
       "p3": "निरीक्षण किए गए NPC: {{count}} / 3",
       "p4": "मिलान किए गए जोड़े: {{count}} / 6",
-      "p5": "सफलताएँ: {{count}} / 1",
+      "p5": "सफलताएँ: {{count}} / {{total}}",
       "p5Complete": "सभी सिस्टम बहाल"
     },
     "logs": {
@@ -405,8 +405,8 @@
         "shufflingText": "🔄 सिलेंडर शफल हो रहे हैं...",
         "revealingText": "⏳ टारगेट कोर प्रकट हो रहा है...",
         "finishButton": "मिशन पूरा करें",
+        "nextTrialButton": "अगला प्रयास ({{current}}/{{total}})",
         "incorrectTitle": "⚠️ गलत चयन: लक्ष्य खो गया",
-        "tryAgainButton": "पुनः प्रयास करें",
         "selectedLabel": "चुना गया: {{id}}",
         "chooseCup": "वह कप चुनें जिसमें गेंद छिपी है।",
         "confirmButton": "अनुमान की पुष्टि करें",

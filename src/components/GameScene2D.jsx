@@ -479,7 +479,11 @@ export default function GameScene2D({
 
     if (puzzleState.p5State === 'lowering') {
       const timer = setTimeout(() => {
-        const swapsCount = 6;
+        // Per-trial randomized shuffle config: 5-8 swaps, speed ramps down
+        // across the 10 trials (~750ms → ~350ms) with ±60ms jitter, floor 280ms
+        const trialNum = puzzleState.p5TrialIndex || 1;
+        const swapsCount = 5 + Math.floor(Math.random() * 4);
+        const trialSpeed = Math.max(280, Math.round(750 - (trialNum - 1) * 45 + (Math.random() * 120 - 60)));
         const generated = [];
         let lastSwapped = [];
         for (let i = 0; i < swapsCount; i++) {
@@ -499,6 +503,7 @@ export default function GameScene2D({
         setPuzzleState(prev => ({
           ...prev,
           p5State: 'shuffling',
+          p5TrialConfig: { swaps: swapsCount, speed: trialSpeed },
           p5Cones: prev.p5Cones.map(cone => ({
             ...cone,
             y: 1.1,
@@ -514,7 +519,8 @@ export default function GameScene2D({
     if (puzzleState.p5State === 'shuffling') {
       if (p5ActiveSwapIndex < p5Swaps.length) {
         const [slotA, slotB] = p5Swaps[p5ActiveSwapIndex];
-        const swapSpeed = puzzleState.p5TrialIndex === 1 ? 700 : puzzleState.p5TrialIndex === 2 ? 550 : 400;
+        const swapSpeed = puzzleState.p5TrialConfig?.speed
+          ?? (puzzleState.p5TrialIndex === 1 ? 700 : puzzleState.p5TrialIndex === 2 ? 550 : 400);
 
         setPuzzleState(prev => {
           const cones = prev.p5Cones;

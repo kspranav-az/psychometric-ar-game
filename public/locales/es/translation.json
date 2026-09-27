@@ -141,7 +141,7 @@
       "p2": "Patrón {{current}} / {{total}}",
       "p3": "NPCs inspeccionados: {{count}} / 3",
       "p4": "Pares emparejados: {{count}} / 6",
-      "p5": "Éxitos: {{count}} / 1",
+      "p5": "Aciertos: {{count}} / {{total}}",
       "p5Complete": "Todos los sistemas restaurados"
     },
     "logs": {
@@ -405,8 +405,8 @@
         "shufflingText": "🔄 BARAJANDO CILINDROS...",
         "revealingText": "⏳ REVELANDO NÚCLEO OBJETIVO...",
         "finishButton": "COMPLETAR MISIÓN",
+        "nextTrialButton": "SIGUIENTE INTENTO ({{current}}/{{total}})",
         "incorrectTitle": "⚠️ SELECCIÓN INCORRECTA: OBJETIVO PERDIDO",
-        "tryAgainButton": "INTENTAR DE NUEVO",
         "selectedLabel": "Seleccionado: {{id}}",
         "chooseCup": "Elige la copa que esconde la bola.",
         "confirmButton": "CONFIRMAR ADIVINANZA",

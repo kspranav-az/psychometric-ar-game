@@ -201,11 +201,13 @@ const initializePuzzleState = () => {
     p5State: 'briefing', // 'briefing' | 'lowering' | 'shuffling' | 'guess' | 'reveal' | 'success' | 'failed'
     p5Cones: generateP5Cones(),
     p5TrialIndex: 1,
-    p5TotalTrials: 1,
+    p5TotalTrials: 10,
+    p5TrialConfig: null, // { swaps, speed } randomized per trial
     p5SelectedCones: [], // Selected cone IDs
     p5IncorrectAttempts: 0, // In current trial
     p5TotalErrors: 0, // Total across all trials
     p5Successes: 0,
+    p5TrialResults: [], // [{ trial, success }] — one guess per trial
     p5History: [],
 
     // Virtual input handlers for testing/sandbox mode injection

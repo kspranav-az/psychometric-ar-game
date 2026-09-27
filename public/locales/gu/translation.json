@@ -141,7 +141,7 @@
       "p2": "પેટર્ન {{current}} / {{total}}",
       "p3": "NPCs તપાસ્યા: {{count}} / 3",
       "p4": "મેચ કરેલી જોડી: {{count}} / 6",
-      "p5": "સફળતા: {{count}} / 1",
+      "p5": "સફળતાઓ: {{count}} / {{total}}",
       "p5Complete": "બધી સિસ્ટમો રીસ્ટોર થઈ"
     },
     "logs": {
@@ -405,8 +405,8 @@
         "shufflingText": "🔄 સિલિન્ડરો શફલ થઈ રહ્યા છે...",
         "revealingText": "⏳ ટાર્ગેટ કોર જાહેર થઈ રહ્યો છે...",
         "finishButton": "મિશન પૂર્ણ કરો",
+        "nextTrialButton": "આગળાનો પ્રયાસ ({{current}}/{{total}})",
         "incorrectTitle": "⚠️ ખોટી પસંદગી: ટાર્ગેટ ખોવાઈ ગયો",
-        "tryAgainButton": "ફરી પ્રયાસ કરો",
         "selectedLabel": "પસંદ કરેલ: {{id}}",
         "chooseCup": "બોલને છુપાવતો કપ પસંદ કરો.",
         "confirmButton": "અનુમાનની પુષ્ટિ કરો",

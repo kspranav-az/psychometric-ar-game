@@ -141,7 +141,7 @@
       "p2": "Pattern {{current}} / {{total}}",
       "p3": "NPCs inspected: {{count}} / 3",
       "p4": "Pairs matched: {{count}} / 6",
-      "p5": "Successes: {{count}} / 1",
+      "p5": "Successes: {{count}} / {{total}}",
       "p5Complete": "All Systems Restored"
     },
     "logs": {
@@ -405,8 +405,8 @@
         "shufflingText": "🔄 SHUFFLING CYLINDERS...",
         "revealingText": "⏳ REVEALING TARGET CORE...",
         "finishButton": "COMPLETE MISSION",
+        "nextTrialButton": "NEXT TRIAL ({{current}}/{{total}})",
         "incorrectTitle": "⚠️ INCORRECT SELECTION: TARGET LOST",
-        "tryAgainButton": "TRY AGAIN",
         "selectedLabel": "Selected: {{id}}",
         "chooseCup": "Choose the cup hiding the ball.",
         "confirmButton": "CONFIRM GUESS",
