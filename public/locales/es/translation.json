@@ -976,72 +976,7 @@
       "badge": "DOSIER DE EVALUACIÓN",
       "title": "Informe de Evaluación Cognitiva",
       "profileLabel": "Perfil del candidato:",
-      "guestOperator": "Operador Invitado",
-      "referenceId": "ID de referencia: #",
-      "shareLinkedIn": "Compartir en LinkedIn",
-      "printReport": "Imprimir informe",
-      "playAgain": "Jugar de nuevo",
-      "shareText": "¡Acabo de restaurar los cinco sistemas del Theta en Escape Theta de Zetheta con una nota de {{label}} ({{desc}})! Echa un vistazo a mi perfil."
-    },
-    "grade": {
-      "title": "NOTA COGNITIVA",
-      "scaleLabel": "Escala: S (Élite) → C (Estándar)",
-      "percentile": "Top {{rank}}",
-      "unassessed": {
-        "label": "SIN EVALUAR",
-        "short": "U",
-        "desc": "Ningún sistema restaurado",
-        "descLong": "Todos los sistemas quedaron apagados. No se añadieron puntuaciones ni puntos a este informe.",
-        "descDetails": "Por favor, vuelve a intentar los sistemas para generar observaciones de telemetría cognitiva."
-      },
-      "sClass": {
-        "label": "CLASE S",
-        "short": "S",
-        "desc": "Líder cognitivo",
-        "descLong": "Solucionador de problemas de élite que demuestra una velocidad, lógica y precisión excepcionales.",
-        "descDetails": "Los candidatos con este perfil exhiben un análisis de patrones de élite, una planificación de secuencias lógicas excepcional y una capacidad de memoria de trabajo espacial impecable bajo alta presión."
-      },
-      "aClass": {
-        "label": "CLASE A",
-        "short": "A",
-        "desc": "Alto rendimiento",
-        "descLong": "Perfil altamente capaz con una lógica sólida y un enfoque cognitivo consistente.",
-        "descDetails": "Los candidatos con este perfil muestran un análisis de patrones muy fuerte, una planificación de secuencias lógicas robusta y una memoria de trabajo espacial muy consistente bajo presión."
-      },
-      "bClass": {
-        "label": "CLASE B",
-        "short": "B",
-        "desc": "Estratega competente",
-        "descLong": "Perfil equilibrado que muestra sólidas capacidades de resolución de problemas en métricas estándar.",
-        "descDetails": "Los candidatos con este perfil demuestran una coincidencia de patrones competente, una sólida planificación de secuencias lógicas y una capacidad media de memoria de trabajo bajo presión."
-      },
-      "cClass": {
-        "label": "CLASE C",
-        "short": "C",
-        "desc": "Perfil en desarrollo",
-        "descLong": "Perfil cognitivo estándar con margen para el desarrollo específico de habilidades.",
-        "descDetails": "Los candidatos con este perfil exhiben un reconocimiento básico de patrones, una planificación de secuencias lógicas estándar y rangos de memoria espacial en desarrollo bajo presión."
-      },
-      "scale": {
-        "s": "Top 5%",
-        "a": "Top 15%",
-        "b": "Top 40%",
-        "c": "Promedio"
-      }
-    },
-    "metrics": {
-      "percentileRank": "RANGO PERCENTIL",
-      "verificationProfile": "PERFIL DE VERIFICACIÓN",
-      "benchmarkCategory": "CATEGORÍA DE REFERENCIA",
-      "securedLogs": "REGISTROS ASEGURADOS",
-      "enterpriseCores": "NÚCLEOS EMPRESARIALES"
-    },
-    "skippedPhases": {
-      "title": "Sistemas omitidos:",
-      "message": "Las líneas base de los rasgos se ajustaron porque omitiste {{phases}}."
-    },
-    "radar": {
-      "title": "MAPA DE RASGOS COGNITIVOS"
+      "playAgain": "Jugar de nuevo"
     },
     "phases": {
       "prefix": "Sistema ",
@@ -1051,66 +986,33 @@
       "phase4": "Sistema 4",
       "phase5": "Sistema 5"
     },
-    "traits": {
-      "analytical": {
-        "label": "Lógica y patrones",
-        "high": "Excelente secuencia lógica de predicción y construcción de rutas en entorno de pruebas.",
-        "low": "Mapeo estándar de secuencias lógicas y deducciones de rutas estándar."
+    "status": {
+      "completeTitle": "Evaluación Completada",
+      "incompleteTitle": "EVALUACIÓN INCOMPLETA",
+      "incompleteDesc": "Este informe no muestra puntuaciones hasta que se completen los tres sistemas evaluados.",
+      "missingModules": "Sistemas evaluados faltantes: {{modules}}"
+    },
+    "modules": {
+      "engagementTitle": "MÓDULOS DE PARTICIPACIÓN",
+      "engagementNotScored": "Participación — no evaluado",
+      "patternReasoning": {
+        "label": "Razonamiento de Patrones",
+        "desc": "Precisión en 15 pruebas de continuación de patrones."
       },
-      "conscientiousness": {
-        "label": "Enfoque y atención",
-        "high": "Enfoque de escaneo altamente centrado. Evita realizar clics o errores de coincidencia.",
-        "low": "Escaneo exploratorio del espacio de trabajo, comprobando tarjetas o herramientas rápidamente."
+      "memoryEfficiency": {
+        "label": "Eficiencia de Memoria",
+        "desc": "Eficiencia en el juego de cartas respecto al mínimo de movimientos posibles."
       },
-      "stressManagement": {
-        "label": "Trabajo bajo presión",
-        "high": "Velocidad de decisión calmada. Rendimiento perfecto bajo conteos ajustados.",
-        "low": "Trabajador activo. Utiliza acciones correctivas bajo límites de tiempo."
-      },
-      "eq": {
-        "label": "Habilidades interpersonales",
-        "high": "Comunicación empática. Escucha a los sobrevivientes y ayuda primero a los grupos.",
-        "low": "Orientado a tareas. Prioriza las reglas de diagnóstico sobre los valores de diálogo del equipo."
-      },
-      "creativity": {
-        "label": "Creatividad",
-        "high": "Planificación flexible en entorno de pruebas. Prototipa conjuntos de herramientas creativos.",
-        "low": "Pensador confiable. Utiliza plantillas de rutas probadas para completar los pasos."
+      "attention": {
+        "label": "Atención",
+        "desc": "Precisión siguiendo el objetivo a lo largo de 10 pruebas de barajado."
       }
     },
-    "insights": {
-      "strengthsTitle": "FORTALEZAS CLAVE",
-      "developmentTitle": "ÁREAS DE DESARROLLO",
-      "noStrengths": "Perfil operativo equilibrado y consistente.",
-      "noWeaknesses": "Perfil altamente estable sin limitaciones de desarrollo.",
-      "analyticalStrength": "Predicción rápida de patrones e identificación de secuencias bajo criterios complejos.",
-      "analyticalWeakness": "Tiende a rendir mejor cuando trabaja con reglas lógicas estructuradas que con progresiones de formas no estructuradas.",
-      "stressStrength": "Mantiene una precisión de procesamiento excepcional durante condiciones de cuenta regresiva de alto riesgo.",
-      "stressWeakness": "Puede experimentar una reducción del rendimiento durante límites de tiempo sostenidos de alta intensidad; se beneficia de controlar el ritmo.",
-      "eqStrength": "Decodifica las señales de diálogo interpersonal con precisión para elegir acciones de apoyo.",
-      "eqWeakness": "Muestra una tendencia a priorizar las opciones directas y orientadas a tareas sobre el diálogo relacional en escenarios de alto estrés.",
-      "conscientiousnessStrength": "Estrategia de observación meticulosa con tasas de error muy bajas.",
-      "conscientiousnessWeakness": "Favorece la velocidad y la exploración, lo que ocasionalmente puede llevar a errores menores de ejecución bajo presión.",
-      "creativityStrength": "Prueba proactivamente trayectorias y fórmulas alternativas en entornos de pruebas abiertos.",
-      "creativityWeakness": "Tiende a favorecer plantillas establecidas y confiables sobre diseños experimentales al construir líneas de trayectoria."
+    "sync": {
+      "saving": "Guardando resultados de la evaluación...",
+      "cloud": "Tus resultados se han guardado correctamente.",
+      "local": "Tus resultados se han guardado localmente."
     },
-    "benchmarks": {
-      "title": "REFERENCIAS COMPARATIVAS",
-      "subtitle": "Rendimiento del candidato frente al estándar de la industria",
-      "description": "Esta sección compara sus puntuaciones con los parámetros cognitivos verificados calculados a partir de una cohorte global de ingenieros de sistemas de software, analistas y líderes de proyectos senior.",
-      "cohortAverage": "Promedio de la cohorte: {{avg}}%",
-      "sync": {
-        "saving": "Guardando resultados de la evaluación...",
-        "cloud": "Los resultados de su evaluación se han guardado correctamente en la nube.",
-        "local": "Los resultados de su evaluación se han guardado de forma segura localmente."
-      }
-    },
-    "email": {
-      "title": "Enviar informe completo de evaluación",
-      "description": "Reciba una copia de sus rasgos cognitivos, comparación de referencia y dosier de fortalezas para sus registros.",
-      "placeholder": "Introduzca su dirección de correo electrónico...",
-      "sendButton": "Enviar informe",
-      "successAlert": "✓ ¡Informe enviado correctamente a {{email}}! Compruebe su bandeja de entrada (incluyendo spam)."
-    }
+    "referenceIdPrefix": "ID de Referencia: #"
   }
 }

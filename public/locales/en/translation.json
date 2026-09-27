@@ -976,72 +976,7 @@
       "badge": "EVALUATION DOSSIER",
       "title": "Cognitive Assessment Report",
       "profileLabel": "Candidate Profile:",
-      "guestOperator": "Guest Operator",
-      "referenceId": "Reference ID: #",
-      "shareLinkedIn": "Share on LinkedIn",
-      "printReport": "Print Report",
-      "playAgain": "Play Again",
-      "shareText": "I just restored the five systems of the Theta on Escape Theta by Zetheta and earned a {{label}} ({{desc}}) grade! Check out my profile."
-    },
-    "grade": {
-      "title": "COGNITIVE GRADE",
-      "scaleLabel": "Scale: S (Elite) → C (Standard)",
-      "percentile": "Top {{rank}}",
-      "unassessed": {
-        "label": "UNASSESSED",
-        "short": "U",
-        "desc": "No Systems Restored",
-        "descLong": "All systems were left dark. No score or points were added to this report.",
-        "descDetails": "Please retry the systems to generate cognitive telemetry observations."
-      },
-      "sClass": {
-        "label": "S-CLASS",
-        "short": "S",
-        "desc": "Cognitive Leader",
-        "descLong": "Elite problem solver demonstrating exceptional speed, logic, and precision.",
-        "descDetails": "Candidates with this profile exhibit elite pattern analysis, exceptional logical sequence planning, and flawless spatial working spans under high pressure."
-      },
-      "aClass": {
-        "label": "A-CLASS",
-        "short": "A",
-        "desc": "High Performer",
-        "descLong": "Highly capable profile with robust logic and consistent cognitive focus.",
-        "descDetails": "Candidates with this profile show highly strong pattern analysis, robust logical sequence planning, and very consistent spatial working memory under pressure."
-      },
-      "bClass": {
-        "label": "B-CLASS",
-        "short": "B",
-        "desc": "Competent Strategist",
-        "descLong": "Balanced profile showing solid problem-solving capabilities across standard metrics.",
-        "descDetails": "Candidates with this profile demonstrate competent pattern matching, solid logical sequence planning, and average working memory capacity under pressure."
-      },
-      "cClass": {
-        "label": "C-CLASS",
-        "short": "C",
-        "desc": "Developing Profile",
-        "descLong": "Standard cognitive profile with room for targeted skill development.",
-        "descDetails": "Candidates with this profile exhibit basic pattern recognition, standard logical sequence planning, and developing spatial memory spans under pressure."
-      },
-      "scale": {
-        "s": "Top 5%",
-        "a": "Top 15%",
-        "b": "Top 40%",
-        "c": "Average"
-      }
-    },
-    "metrics": {
-      "percentileRank": "PERCENTILE RANK",
-      "verificationProfile": "VERIFICATION PROFILE",
-      "benchmarkCategory": "BENCHMARK CATEGORY",
-      "securedLogs": "SECURED LOGS",
-      "enterpriseCores": "ENTERPRISE CORES"
-    },
-    "skippedPhases": {
-      "title": "Skipped Systems:",
-      "message": "Trait baselines were adjusted because you skipped {{phases}}."
-    },
-    "radar": {
-      "title": "COGNITIVE TRAIT MAP"
+      "playAgain": "Play Again"
     },
     "phases": {
       "prefix": "System ",
@@ -1051,66 +986,33 @@
       "phase4": "System 4",
       "phase5": "System 5"
     },
-    "traits": {
-      "analytical": {
-        "label": "Logic & Patterns",
-        "high": "Excellent logical sequence predicting and sandbox path building.",
-        "low": "Standard logical sequence mapping and standard path deductions."
+    "status": {
+      "completeTitle": "Assessment Complete",
+      "incompleteTitle": "INCOMPLETE ASSESSMENT",
+      "incompleteDesc": "This report shows no scores until all three scored systems are completed.",
+      "missingModules": "Missing scored systems: {{modules}}"
+    },
+    "modules": {
+      "engagementTitle": "ENGAGEMENT MODULES",
+      "engagementNotScored": "Engagement — not scored",
+      "patternReasoning": {
+        "label": "Pattern Reasoning",
+        "desc": "Accuracy across 15 pattern-continuation trials."
       },
-      "conscientiousness": {
-        "label": "Focus & Attention",
-        "high": "Highly focused scan approach. Avoids making clicks/mismatches.",
-        "low": "Exploratory workspace scanning, checking cards or tools rapidly."
+      "memoryEfficiency": {
+        "label": "Memory Efficiency",
+        "desc": "Card-matching efficiency vs. the fewest possible moves."
       },
-      "stressManagement": {
-        "label": "Working Under Pressure",
-        "high": "Calm decision speed. Perfect performance under tight counts.",
-        "low": "Active worker. Uses correcting actions under timer limits."
-      },
-      "eq": {
-        "label": "People Skills",
-        "high": "Empathetic communication. Listens to survivors and helps pods first.",
-        "low": "Task-driven. Prioritizes diagnostic rules over crew dialog values."
-      },
-      "creativity": {
-        "label": "Creativity",
-        "high": "Flexible sandbox planning. Prototypes creative tool sets.",
-        "low": "Reliable thinker. Uses proven path templates to clear steps."
+      "attention": {
+        "label": "Attention",
+        "desc": "Accuracy tracking the target across 10 shuffle trials."
       }
     },
-    "insights": {
-      "strengthsTitle": "KEY STRENGTHS",
-      "developmentTitle": "DEVELOPMENT AREAS",
-      "noStrengths": "Consistent, balanced operational profile.",
-      "noWeaknesses": "Highly stable profile with no dev limitations.",
-      "analyticalStrength": "Rapid pattern prediction and sequence identification under complex criteria.",
-      "analyticalWeakness": "Tends to perform best when working with structured logical rules rather than unstructured shape progressions.",
-      "stressStrength": "Maintains exceptional processing accuracy during high-stakes countdown conditions.",
-      "stressWeakness": "May experience reduced throughput during sustained high-intensity time limits; benefits from pacing.",
-      "eqStrength": "Decodes interpersonal dialogue cues accurately to choose supportive actions.",
-      "eqWeakness": "Shows a tendency to prioritize direct, task-oriented choices over relational dialogue in high-stress scenarios.",
-      "conscientiousnessStrength": "Meticulous observation strategy with very low mismatch rates.",
-      "conscientiousnessWeakness": "Favors speed and exploration, which can occasionally lead to minor execution errors under pressure.",
-      "creativityStrength": "Proactively tests alternative trajectories and formulas in open sandboxes.",
-      "creativityWeakness": "Tends to favor established, reliable templates over experimental designs when building trajectory lines."
+    "sync": {
+      "saving": "Saving assessment results...",
+      "cloud": "Your assessment results have been successfully saved.",
+      "local": "Your assessment results have been safely saved locally."
     },
-    "benchmarks": {
-      "title": "COMPARATIVE BENCHMARKS",
-      "subtitle": "Candidate Performance vs. Industry Standard",
-      "description": "This section compares your scores against verified cognitive baselines computed from a global cohort of senior software systems engineers, analysts, and project leads.",
-      "cohortAverage": "Cohort Average: {{avg}}%",
-      "sync": {
-        "saving": "Saving assessment results...",
-        "cloud": "Your assessment results have been successfully saved to the cloud.",
-        "local": "Your assessment results have been safely saved locally."
-      }
-    },
-    "email": {
-      "title": "Email Full Assessment Report",
-      "description": "Receive a copy of your cognitive traits, benchmark comparison, and strengths dossier for your records.",
-      "placeholder": "Enter your email address...",
-      "sendButton": "Send Report",
-      "successAlert": "✓ Report sent successfully to {{email}}! Check your inbox (including spam)."
-    }
+    "referenceIdPrefix": "Reference ID: #"
   }
 }
