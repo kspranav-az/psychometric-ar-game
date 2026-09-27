@@ -146,7 +146,28 @@ export default function WelcomeScreen({ onStart }) {
     setSuccessMessage('');
 
     if (mode === 'guest') {
-      onStart({ username: username.trim(), playMode });
+      setLoading(true);
+      try {
+        const response = await fetch('/api/auth/guest', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: username.trim() })
+        });
+        let data = {};
+        const contentType = response.headers.get('content-type');
+        if (contentType && contentType.includes('application/json')) {
+          data = await response.json();
+        }
+        if (!response.ok || !data.token) {
+          throw new Error(data.error || t('welcome.errors.serverError', { status: response.status }));
+        }
+        sessionStorage.setItem('escape_theta_token', data.token);
+        setLoading(false);
+        onStart({ username: username.trim(), playMode });
+      } catch (err) {
+        setError(err.message);
+        setLoading(false);
+      }
       return;
     }
 
@@ -176,6 +197,10 @@ export default function WelcomeScreen({ onStart }) {
       }
 
       if (mode === 'login') {
+        if (!data.token) {
+          throw new Error(t('welcome.errors.serverError', { status: response.status }));
+        }
+        sessionStorage.setItem('escape_theta_token', data.token);
         setLoading(false);
         onStart({ username: username.trim(), playMode });
       } else {

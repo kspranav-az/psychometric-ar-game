@@ -59,6 +59,7 @@ export const saveAssessmentResult = async (telemetry, psychometrics) => {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        'Authorization': `Bearer ${sessionStorage.getItem('escape_theta_token') || ''}`
       },
       body: JSON.stringify(payload),
     });

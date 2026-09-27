@@ -32,6 +32,8 @@ services:
       POSTGRES_PASSWORD: psypass
       POSTGRES_DB: psychometric
       PORT: 5000
+      MOCK_MODE: "true"
+      AUTH_SECRET: local-dev-secret
     ports:
       - "5001:5000"
     networks:

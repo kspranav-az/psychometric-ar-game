@@ -64,6 +64,41 @@ function hashPassword(password) {
   return crypto.createHash('sha256').update(password).digest('hex');
 }
 
+// Token + auth helpers (HMAC-signed bearer tokens, no sessions table needed)
+const AUTH_SECRET = process.env.AUTH_SECRET || 'dev-only-insecure-secret';
+if (!process.env.AUTH_SECRET) {
+  console.warn('⚠️ AUTH_SECRET not set; using insecure development secret. Set AUTH_SECRET in production.');
+}
+const MOCK_MODE = process.env.MOCK_MODE === 'true'; // explicit dev-only flag
+
+function signToken(username) {
+  const expiry = Date.now() + 12 * 60 * 60 * 1000; // 12 h
+  const payload = `${username}.${expiry}`;
+  const hmac = crypto.createHmac('sha256', AUTH_SECRET).update(payload).digest('hex');
+  return `${payload}.${hmac}`;
+}
+
+function verifyToken(token) {
+  if (!token) return null;
+  const parts = token.split('.');
+  if (parts.length !== 3) return null;
+  const [username, expiry, hmac] = parts;
+  const payload = `${username}.${expiry}`;
+  const expected = crypto.createHmac('sha256', AUTH_SECRET).update(payload).digest('hex');
+  if (hmac.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(hmac), Buffer.from(expected))) return null;
+  if (Date.now() > Number(expiry)) return null;
+  return username;
+}
+
+function requireAuth(req, res, next) {
+  const header = req.headers.authorization || '';
+  const token = header.startsWith('Bearer ') ? header.slice(7) : null;
+  const username = verifyToken(token);
+  if (!username) return res.status(401).json({ success: false, error: 'Authentication required.' });
+  req.authenticatedUser = username;
+  next();
+}
+
 // Setup table schema
 async function initDb() {
   if (!pool) return;
@@ -82,8 +117,6 @@ async function initDb() {
       total_time INTEGER NOT NULL,
       telemetry JSONB NOT NULL,
       psychometrics JSONB NOT NULL,
-      top_career VARCHAR(255) NOT NULL,
-      careers JSONB NOT NULL,
       created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
     );
   `;
@@ -96,25 +129,30 @@ async function initDb() {
   }
 }
 
-app.post('/api/assessments', async (req, res) => {
-  const { username, totalTime, telemetry, psychometrics, topCareer, careers } = req.body;
+app.post('/api/assessments', requireAuth, async (req, res) => {
+  const { username, totalTime, telemetry, psychometrics } = req.body;
   console.log(`📥 Received assessment payload for: ${username}`);
+
+  if (req.authenticatedUser !== username) {
+    return res.status(403).json({ success: false, error: 'Token username does not match payload username.' });
+  }
+
+  // Server-side control of the synthetic flag (client cannot force false on a synthetic build)
+  const normalizedTelemetry = { ...(telemetry || {}), synthetic: req.body.synthetic === true };
 
   if (pool) {
     try {
       const result = await pool.query(
-        `INSERT INTO assessments (username, total_time, telemetry, psychometrics, top_career, careers)
-         VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+        `INSERT INTO assessments (username, total_time, telemetry, psychometrics)
+         VALUES ($1, $2, $3, $4) RETURNING id`,
         [
-          username, 
-          totalTime, 
-          JSON.stringify(telemetry), 
-          JSON.stringify(psychometrics), 
-          topCareer, 
-          JSON.stringify(careers)
+          username,
+          totalTime,
+          JSON.stringify(normalizedTelemetry),
+          JSON.stringify(psychometrics)
         ]
       );
-      
+
       console.log(`✅ Assessment saved. Assigned Postgres ID: ${result.rows[0].id}`);
       return res.status(201).json({
         success: true,
@@ -122,8 +160,14 @@ app.post('/api/assessments', async (req, res) => {
         id: result.rows[0].id
       });
     } catch (error) {
-      console.error('❌ Error inserting record into PostgreSQL, falling back to mock mode:', error.message);
+      console.error('❌ Error inserting record into PostgreSQL:', error.message);
+      return res.status(500).json({ success: false, error: 'Failed to save assessment.' });
     }
+  }
+
+  if (!MOCK_MODE) {
+    // Fail closed in production without a database
+    return res.status(503).json({ success: false, error: 'Storage unavailable.' });
   }
 
   console.log('⚠️ Server running in mock mode. Payload acknowledged.');
@@ -151,10 +195,16 @@ app.post('/api/auth/register', async (req, res) => {
 
       await pool.query('INSERT INTO users (username, password) VALUES ($1, $2)', [username, hashedPassword]);
       console.log(`👤 User registered in Postgres: ${username}`);
-      return res.status(201).json({ success: true, mode: 'postgres', message: 'Registration successful.' });
+      return res.status(201).json({ success: true, mode: 'postgres', message: 'Registration successful.', token: signToken(username) });
     } catch (error) {
-      console.error('❌ Error during user registration in Postgres, falling back to mock:', error.message);
+      console.error('❌ Error during user registration in Postgres:', error.message);
+      return res.status(500).json({ success: false, error: 'Registration failed.' });
     }
+  }
+
+  if (!MOCK_MODE) {
+    // Fail closed in production without a database
+    return res.status(503).json({ success: false, error: 'Storage unavailable.' });
   }
 
   if (mockUsers.has(username)) {
@@ -162,7 +212,7 @@ app.post('/api/auth/register', async (req, res) => {
   }
   mockUsers.set(username, hashedPassword);
   console.log(`👤 [Mock Mode] User registered: ${username}`);
-  return res.status(201).json({ success: true, mode: 'mock_postgres', message: 'Mock registration successful.' });
+  return res.status(201).json({ success: true, mode: 'mock_postgres', message: 'Mock registration successful.', token: signToken(username) });
 });
 
 app.post('/api/auth/login', async (req, res) => {
@@ -181,25 +231,35 @@ app.post('/api/auth/login', async (req, res) => {
           return res.status(401).json({ success: false, error: 'Incorrect username or password.' });
         }
         console.log(`👤 User logged in via Postgres: ${username}`);
-        return res.status(200).json({ success: true, mode: 'postgres', message: 'Login successful.' });
+        return res.status(200).json({ success: true, mode: 'postgres', message: 'Login successful.', token: signToken(username) });
       }
     } catch (error) {
-      console.error('❌ Error during user login query in Postgres, using mock fallback:', error.message);
+      console.error('❌ Error during user login query in Postgres:', error.message);
     }
   }
 
-  // Mock database fallback
-  if (mockUsers.has(username)) {
-    if (mockUsers.get(username) !== hashedPassword) {
-      return res.status(401).json({ success: false, error: 'Incorrect username or password.' });
+  // Mock database fallback (dev only, explicitly enabled via MOCK_MODE)
+  if (MOCK_MODE) {
+    if (mockUsers.has(username)) {
+      if (mockUsers.get(username) !== hashedPassword) {
+        return res.status(401).json({ success: false, error: 'Incorrect username or password.' });
+      }
+      console.log(`👤 [Mock Mode] User logged in: ${username}`);
+      return res.status(200).json({ success: true, mode: 'mock_postgres', message: 'Login successful.', token: signToken(username) });
     }
-  } else {
-    // Automatically accept credential for local dev testing if not registered yet
-    mockUsers.set(username, hashedPassword);
   }
 
-  console.log(`👤 [Mock Mode] User logged in: ${username}`);
-  return res.status(200).json({ success: true, mode: 'mock_postgres', message: 'Login successful.' });
+  return res.status(401).json({ success: false, error: 'Incorrect username or password.' });
+});
+
+app.post('/api/auth/guest', (req, res) => {
+  const { username } = req.body;
+  if (!username || !String(username).trim()) {
+    return res.status(400).json({ success: false, error: 'A display name is required.' });
+  }
+  const name = String(username).trim().slice(0, 255);
+  console.log(`👤 Guest session started for: ${name}`);
+  return res.status(200).json({ success: true, token: signToken(name), mode: pool ? 'postgres' : 'mock_postgres' });
 });
 
 // Resolve the dirname in ES modules
@@ -224,7 +284,8 @@ app.get('/api/status', (req, res) => {
     endpoints: {
       auth: {
         register: 'POST /api/auth/register',
-        login: 'POST /api/auth/login'
+        login: 'POST /api/auth/login',
+        guest: 'POST /api/auth/guest'
       },
       assessments: {
         save: 'POST /api/assessments'
