@@ -415,152 +415,452 @@
     },
     "patterns": [
       {
-        "title": "Ciclo numérico y de color",
-        "description": "Analice la progresión de la forma, el ciclo de color y la secuencia aritmética.",
-        "explanation": "La secuencia suma +3 en cada paso (3 ➔ 6 ➔ 9 ➔ 12 ➔ 15) con una forma de toro morado.",
+        "title": "Ciclo de Formas y Colores",
+        "description": "Sigue el orden de las formas y el orden de los colores al mismo tiempo.",
+        "explanation": "Las formas avanzan esfera → cono → cilindro → caja → toro mientras los colores avanzan cian → verde → rojo → amarillo → púrpura. La siguiente figura es un toro púrpura.",
         "sequence": [
-          "3",
-          "6",
-          "9",
-          "12",
+          "Esfera Cian",
+          "Cono Verde",
+          "Cilindro Rojo",
+          "Caja Amarilla",
           "?"
         ],
         "options": [
           {
-            "label": "15",
-            "desc": "Toro morado (15)"
+            "label": "Toro Púrpura",
+            "desc": "Toro Púrpura"
           },
           {
-            "label": "14",
-            "desc": "Toro azul (14)"
+            "label": "Toro Azul",
+            "desc": "Toro Azul"
           },
           {
-            "label": "15",
-            "desc": "Caja morada (15)"
+            "label": "Caja Púrpura",
+            "desc": "Caja Púrpura"
           },
           {
-            "label": "18",
-            "desc": "Toro amarillo (18)"
+            "label": "Toro Amarillo",
+            "desc": "Toro Amarillo"
           }
         ]
       },
       {
-        "title": "Fibonacci y cambio rotacional",
-        "description": "Observe la secuencia de números y la velocidad de sus giros.",
-        "explanation": "La secuencia sigue los números de Fibonacci (1, 2, 3, 5 ➔ 8) con un giro de toro naranja.",
+        "title": "Pasos de Velocidad de Giro",
+        "description": "Observa qué tan rápido gira cada anillo.",
+        "explanation": "La velocidad de giro aumenta 20 en cada paso (20 → 40 → 60 → 80 → 100) mientras los colores siguen su ciclo. La siguiente figura es un toro naranja girando a 100.",
         "sequence": [
-          "1",
-          "2",
-          "3",
-          "5",
+          "Toro Verde 20",
+          "Toro Cian 40",
+          "Toro Rojo 60",
+          "Toro Amarillo 80",
           "?"
         ],
         "options": [
           {
-            "label": "7",
-            "desc": "Toro amarillo (7)"
+            "label": "Toro Amarillo",
+            "desc": "Toro Amarillo"
           },
           {
-            "label": "8",
-            "desc": "Toro naranja (8)"
+            "label": "Toro Naranja 100",
+            "desc": "Toro Naranja 100"
           },
           {
-            "label": "8",
-            "desc": "Toro verde (8)"
+            "label": "Toro Verde",
+            "desc": "Toro Verde"
           },
           {
-            "label": "8",
-            "desc": "Esfera naranja (8)"
+            "label": "Esfera Naranja",
+            "desc": "Esfera Naranja"
           }
         ]
       },
       {
-        "title": "Matriz de cuadrícula de símbolos",
-        "description": "Descifre la transformación combinada de formas, colores y operaciones alternas.",
-        "explanation": "Patrón aritmético alterno (×3, +4): 2×3=6, 6+4=10, 10×3=30... 22×3=66 cilindro morado.",
+        "title": "Relevo de Ejes de Rotación",
+        "description": "Sigue las formas y los colores mientras se turnan.",
+        "explanation": "Las formas ciclan caja → cilindro → toro mientras los colores avanzan rojo → azul → verde → naranja → púrpura. La siguiente figura es un cilindro púrpura.",
         "sequence": [
-          "2",
-          "6",
-          "18",
-          "22",
+          "Caja Roja",
+          "Cilindro Azul",
+          "Toro Verde",
+          "Caja Naranja",
           "?"
         ],
         "options": [
           {
-            "label": "66",
-            "desc": "Cilindro morado (66)"
+            "label": "Cilindro Púrpura",
+            "desc": "Cilindro Púrpura"
           },
           {
-            "label": "66",
-            "desc": "Caja morada (66)"
+            "label": "Caja Púrpura",
+            "desc": "Caja Púrpura"
           },
           {
-            "label": "26",
-            "desc": "Cilindro azul (26)"
+            "label": "Cilindro Azul",
+            "desc": "Cilindro Azul"
           },
           {
-            "label": "66",
-            "desc": "Toro naranja (66)"
+            "label": "Toro Naranja",
+            "desc": "Toro Naranja"
           }
         ]
       },
       {
-        "title": "Progresión numérica ascendente",
-        "description": "Siga los pasos numéricos y las transiciones de forma.",
-        "explanation": "La secuencia avanza de 3 en 3 (1 ➔ 4 ➔ 7 ➔ 10 ➔ 13) con una forma de cono amarillo.",
+        "title": "Alturas Ascendentes",
+        "description": "Observa cómo la altura sube paso a paso.",
+        "explanation": "Cada figura sube el mismo paso mientras las formas ciclan cono → toro → esfera → cilindro y el primer color regresa. La siguiente figura es un cono amarillo.",
         "sequence": [
-          "1",
-          "4",
-          "7",
-          "10",
+          "Cono Amarillo",
+          "Toro Rosa",
+          "Esfera Cian",
+          "Cilindro Verde",
           "?"
         ],
         "options": [
           {
-            "label": "13",
-            "desc": "Cono amarillo (13)"
+            "label": "Cono Amarillo",
+            "desc": "Cono Amarillo"
           },
           {
-            "label": "12",
-            "desc": "Cono verde (12)"
+            "label": "Cono Verde",
+            "desc": "Cono Verde"
           },
           {
-            "label": "13",
-            "desc": "Esfera rosa (13)"
+            "label": "Esfera Rosa",
+            "desc": "Esfera Rosa"
           },
           {
-            "label": "11",
-            "desc": "Toro amarillo (11)"
+            "label": "Toro Amarillo",
+            "desc": "Toro Amarillo"
           }
         ]
       },
       {
-        "title": "Cambio de escala binaria descendente",
-        "description": "Observe el patrón de tamaños duplicados, formas alternas y números.",
-        "explanation": "La secuencia retrocede de 2 en 2 (24 ➔ 22 ➔ 20 ➔ 18 ➔ 16) con una forma de esfera azul.",
+        "title": "Escala Creciente",
+        "description": "Las formas se alternan mientras el tamaño crece cada vez más rápido.",
+        "explanation": "Esfera y caja se alternan en azul y púrpura, y la escala crece con pasos crecientes (+0.10, +0.15, +0.20, +0.25). La siguiente figura es una esfera azul.",
         "sequence": [
-          "24",
-          "22",
-          "20",
-          "18",
+          "Esfera Azul",
+          "Caja Púrpura",
+          "Esfera Azul",
+          "Caja Púrpura",
           "?"
         ],
         "options": [
           {
-            "label": "16",
-            "desc": "Esfera azul (16)"
+            "label": "Esfera Azul",
+            "desc": "Esfera Azul"
           },
           {
-            "label": "16",
-            "desc": "Caja azul (16)"
+            "label": "Caja Azul",
+            "desc": "Caja Azul"
           },
           {
-            "label": "17",
-            "desc": "Esfera morada (17)"
+            "label": "Esfera Púrpura",
+            "desc": "Esfera Púrpura"
           },
           {
-            "label": "15",
-            "desc": "Esfera roja (15)"
+            "label": "Esfera Roja",
+            "desc": "Esfera Roja"
+          }
+        ]
+      },
+      {
+        "title": "Acumulación de Rotación",
+        "description": "El anillo gira más en cada paso.",
+        "explanation": "El toro rota 45° más en cada paso (0 → 45 → 90 → 135 → 180) con un color verde constante. La siguiente figura es un toro verde en 180°.",
+        "sequence": [
+          "Toro Verde 0°",
+          "Toro Verde 45°",
+          "Toro Verde 90°",
+          "Toro Verde 135°",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Toro Verde 180°",
+            "desc": "Toro Verde 180°"
+          },
+          {
+            "label": "Toro Verde 135°",
+            "desc": "Toro Verde 135°"
+          },
+          {
+            "label": "Toro Amarillo 180°",
+            "desc": "Toro Amarillo 180°"
+          },
+          {
+            "label": "Esfera Verde 180°",
+            "desc": "Esfera Verde 180°"
+          }
+        ]
+      },
+      {
+        "title": "Orden Arcoíris",
+        "description": "Una sola forma recorre los colores del espectro.",
+        "explanation": "La esfera se mantiene constante mientras el color avanza por el espectro: rojo → naranja → amarillo → verde → azul. La siguiente figura es una esfera azul.",
+        "sequence": [
+          "Esfera Roja",
+          "Esfera Naranja",
+          "Esfera Amarilla",
+          "Esfera Verde",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Esfera Azul",
+            "desc": "Esfera Azul"
+          },
+          {
+            "label": "Esfera Púrpura",
+            "desc": "Esfera Púrpura"
+          },
+          {
+            "label": "Caja Azul",
+            "desc": "Caja Azul"
+          },
+          {
+            "label": "Esfera Verde",
+            "desc": "Esfera Verde"
+          }
+        ]
+      },
+      {
+        "title": "Alternancia Constante",
+        "description": "Dos figuras se turnan.",
+        "explanation": "Cono y toro se alternan, cada uno conservando su color (cono rojo, toro azul). La siguiente figura es el cono rojo.",
+        "sequence": [
+          "Cono Rojo",
+          "Toro Azul",
+          "Cono Rojo",
+          "Toro Azul",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Cono Rojo",
+            "desc": "Cono Rojo"
+          },
+          {
+            "label": "Toro Azul",
+            "desc": "Toro Azul"
+          },
+          {
+            "label": "Cono Azul",
+            "desc": "Cono Azul"
+          },
+          {
+            "label": "Esfera Roja",
+            "desc": "Esfera Roja"
+          }
+        ]
+      },
+      {
+        "title": "Crecimiento Constante",
+        "description": "La misma figura crece un paso fijo.",
+        "explanation": "El cilindro púrpura crece 0.10 en cada paso (0.15 → 0.25 → 0.35 → 0.45 → 0.55). La siguiente figura es un cilindro púrpura en 0.55.",
+        "sequence": [
+          "Cilindro Púrpura 0.15",
+          "Cilindro Púrpura 0.25",
+          "Cilindro Púrpura 0.35",
+          "Cilindro Púrpura 0.45",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Cilindro Púrpura 0.55",
+            "desc": "Cilindro Púrpura 0.55"
+          },
+          {
+            "label": "Cilindro Púrpura 0.45",
+            "desc": "Cilindro Púrpura 0.45"
+          },
+          {
+            "label": "Cilindro Naranja 0.55",
+            "desc": "Cilindro Naranja 0.55"
+          },
+          {
+            "label": "Esfera Púrpura 0.55",
+            "desc": "Esfera Púrpura 0.55"
+          }
+        ]
+      },
+      {
+        "title": "Alturas Descendentes",
+        "description": "La altura baja un paso fijo.",
+        "explanation": "La esfera cian desciende 0.3 en cada paso (0.6 → 0.3 → 0.0 → −0.3 → −0.6). La siguiente figura es una esfera cian en −0.6.",
+        "sequence": [
+          "Esfera Cian 0.6",
+          "Esfera Cian 0.3",
+          "Esfera Cian 0.0",
+          "Esfera Cian -0.3",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Esfera Cian -0.6",
+            "desc": "Esfera Cian -0.6"
+          },
+          {
+            "label": "Esfera Cian 0.0",
+            "desc": "Esfera Cian 0.0"
+          },
+          {
+            "label": "Esfera Rosa -0.6",
+            "desc": "Esfera Rosa -0.6"
+          },
+          {
+            "label": "Cono Cian -0.6",
+            "desc": "Cono Cian -0.6"
+          }
+        ]
+      },
+      {
+        "title": "Giro Doble",
+        "description": "El giro se duplica en cada paso.",
+        "explanation": "La velocidad de giro se duplica en cada paso (10 → 20 → 40 → 80 → 160) sobre un toro rojo constante. La siguiente figura es un toro rojo girando a 160.",
+        "sequence": [
+          "Toro Rojo 10",
+          "Toro Rojo 20",
+          "Toro Rojo 40",
+          "Toro Rojo 80",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Toro Rojo 160",
+            "desc": "Toro Rojo 160"
+          },
+          {
+            "label": "Toro Rojo 80",
+            "desc": "Toro Rojo 80"
+          },
+          {
+            "label": "Toro Cian 160",
+            "desc": "Toro Cian 160"
+          },
+          {
+            "label": "Esfera Roja 160",
+            "desc": "Esfera Roja 160"
+          }
+        ]
+      },
+      {
+        "title": "Doble Ciclo",
+        "description": "La forma y el color ciclan por separado.",
+        "explanation": "Las formas ciclan esfera → cono → caja mientras los colores ciclan rojo → azul → verde, y ambos reinician juntos. La siguiente figura es un cono azul.",
+        "sequence": [
+          "Esfera Roja",
+          "Cono Azul",
+          "Caja Verde",
+          "Esfera Roja",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Cono Azul",
+            "desc": "Cono Azul"
+          },
+          {
+            "label": "Cono Rojo",
+            "desc": "Cono Rojo"
+          },
+          {
+            "label": "Esfera Azul",
+            "desc": "Esfera Azul"
+          },
+          {
+            "label": "Caja Verde",
+            "desc": "Caja Verde"
+          }
+        ]
+      },
+      {
+        "title": "Combinaciones de Ejes",
+        "description": "Las inclinaciones combinan dos ejes a la vez.",
+        "explanation": "El eje de rotación cicla x → y → z, y luego los pares se combinan (x+y, después y+z), mientras las formas ciclan cilindro → caja → toro. La siguiente figura es una caja naranja inclinada en y y z.",
+        "sequence": [
+          "Cilindro Naranja x",
+          "Caja Naranja y",
+          "Toro Naranja z",
+          "Cilindro Naranja x+y",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Caja Naranja y+z",
+            "desc": "Caja Naranja y+z"
+          },
+          {
+            "label": "Caja Naranja x+z",
+            "desc": "Caja Naranja x+z"
+          },
+          {
+            "label": "Cilindro Naranja y+z",
+            "desc": "Cilindro Naranja y+z"
+          },
+          {
+            "label": "Caja Naranja x+y",
+            "desc": "Caja Naranja x+y"
+          }
+        ]
+      },
+      {
+        "title": "Cristal Cambia Color",
+        "description": "El cristal alterna entre dos colores.",
+        "explanation": "El octaedro alterna cian y verde. La siguiente figura es un octaedro cian.",
+        "sequence": [
+          "Octaedro Cian",
+          "Octaedro Verde",
+          "Octaedro Cian",
+          "Octaedro Verde",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Octaedro Cian",
+            "desc": "Octaedro Cian"
+          },
+          {
+            "label": "Octaedro Verde",
+            "desc": "Octaedro Verde"
+          },
+          {
+            "label": "Esfera Cian",
+            "desc": "Esfera Cian"
+          },
+          {
+            "label": "Octaedro Amarillo",
+            "desc": "Octaedro Amarillo"
+          }
+        ]
+      },
+      {
+        "title": "Tamaño Pulsante",
+        "description": "El anillo crece y se encoge por turnos.",
+        "explanation": "El toro púrpura alterna entre escala 0.5 y 0.3. La siguiente figura es el toro púrpura grande (0.5).",
+        "sequence": [
+          "Toro Púrpura 0.5",
+          "Toro Púrpura 0.3",
+          "Toro Púrpura 0.5",
+          "Toro Púrpura 0.3",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Toro Púrpura 0.5",
+            "desc": "Toro Púrpura 0.5"
+          },
+          {
+            "label": "Toro Púrpura 0.3",
+            "desc": "Toro Púrpura 0.3"
+          },
+          {
+            "label": "Toro Naranja 0.5",
+            "desc": "Toro Naranja 0.5"
+          },
+          {
+            "label": "Esfera Púrpura 0.5",
+            "desc": "Esfera Púrpura 0.5"
           }
         ]
       }

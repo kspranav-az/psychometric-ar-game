@@ -1,6 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { generateP4Cards, generateP1Layout } from '../App';
+import { patternShapeData } from '../data/patterns';
 import { Shield, Sparkles, User, Activity, Heart, RefreshCw, Zap, Award, HelpCircle } from 'lucide-react';
 
 const CANVAS_COLORS = {
@@ -79,58 +80,7 @@ const P5_SLOT_POSITIONS = [
   { x: 1.25, y: 1.1, z: -2.2 }
 ];
 
-const PATTERNS = [
-  {
-    id: 1,
-    sequence: [
-      { shape: "sphere", color: "#00e5ff", label: "3" },
-      { shape: "cone", color: "#39ff14", label: "6" },
-      { shape: "cylinder", color: "#ff2a5f", label: "9" },
-      { shape: "box", color: "#ffe600", label: "12" },
-      { shape: "question", color: "#a855f7", label: "?" }
-    ]
-  },
-  {
-    id: 2,
-    sequence: [
-      { shape: "torus", color: "#39ff14", label: "1", spinSpeed: 20 },
-      { shape: "torus", color: "#00e5ff", label: "2", spinSpeed: 40 },
-      { shape: "torus", color: "#ff2a5f", label: "3", spinSpeed: 60 },
-      { shape: "torus", color: "#ffe600", label: "5", spinSpeed: 80 },
-      { shape: "question", color: "#f97316", label: "?", spinSpeed: 0 }
-    ]
-  },
-  {
-    id: 3,
-    sequence: [
-      { shape: "box", color: "#ef4444", label: "2", rotation: "30 0 0" },
-      { shape: "cylinder", color: "#3b82f6", label: "6", rotation: "0 30 0" },
-      { shape: "torus", color: "#22c55e", label: "18", rotation: "0 0 30" },
-      { shape: "box", color: "#f97316", label: "22", rotation: "30 30 0" },
-      { shape: "question", color: "#a855f7", label: "?" }
-    ]
-  },
-  {
-    id: 4,
-    sequence: [
-      { shape: "cone", color: "#eab308", label: "1", heightOffset: -0.3 },
-      { shape: "torus", color: "#ec4899", label: "4", heightOffset: 0.0 },
-      { shape: "sphere", color: "#06b6d4", label: "7", heightOffset: 0.3 },
-      { shape: "cylinder", color: "#22c55e", label: "10", heightOffset: 0.6 },
-      { shape: "question", color: "#ffe600", label: "?", heightOffset: 0.9 }
-    ]
-  },
-  {
-    id: 5,
-    sequence: [
-      { shape: "sphere", color: "#3b82f6", label: "24", scale: "0.15 0.15 0.15" },
-      { shape: "box", color: "#a855f7", label: "22", scale: "0.25 0.25 0.25" },
-      { shape: "sphere", color: "#3b82f6", label: "20", scale: "0.4 0.4 0.4" },
-      { shape: "box", color: "#a855f7", label: "18", scale: "0.6 0.6 0.6" },
-      { shape: "question", color: "#39ff14", label: "?" }
-    ]
-  }
-];
+
 
 export default function GameScene2D({
   activePuzzle,
@@ -1427,6 +1377,14 @@ export default function GameScene2D({
         </svg>
       );
     }
+    if (shape === 'octahedron') {
+      return (
+        <svg viewBox="0 0 64 64" style={style}>
+          <polygon points="32,5 57,32 32,59 7,32" fill="none" stroke={color} strokeWidth="3.2" />
+          <polygon points="32,16 48,32 32,48 16,32" fill="none" stroke={color} strokeWidth="1.5" opacity="0.6" />
+        </svg>
+      );
+    }
     if (isQuestion) {
       return (
         <div style={{
@@ -1452,6 +1410,18 @@ export default function GameScene2D({
     // Width of container is 100%, 6 slots spaced out
     return `${10 + slotIndex * 14}%`;
   };
+
+  // P2 sequence display data — shared trials merged with locale labels
+  const PATTERNS = useMemo(() => {
+    const translated = t('hud.patterns', { returnObjects: true }) || [];
+    return patternShapeData.map((base, i) => ({
+      ...base,
+      sequence: base.sequence.map((item, j) => ({
+        ...item,
+        label: translated[i]?.sequence?.[j] || ''
+      }))
+    }));
+  }, [t]);
 
   const currentTrial = PATTERNS[puzzleState.p2CurrentTrialIndex] || PATTERNS[0];
 

@@ -167,7 +167,8 @@ const initializePuzzleState = () => {
     p2Status: 'briefing', // 'briefing' | 'playing' | 'success'
     p2StartTime: null,
     p2TrialStartTime: null,
-    p2TotalTrials: 5,
+    p2TotalTrials: 15,
+    p2TrialResults: [], // [{ correct, responseTime }] per trial
 
     // Phase 3 (AR Survivor Rescue - Emotional Intelligence)
     p3NPCs: [

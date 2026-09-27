@@ -415,152 +415,452 @@
     },
     "patterns": [
       {
-        "title": "Numeric & Color Cycle",
-        "description": "Analyse the shape progression, color cycle, and arithmetic sequence.",
-        "explanation": "Sequence adds +3 at each step (3 ➔ 6 ➔ 9 ➔ 12 ➔ 15) with a purple torus shape.",
+        "title": "Shape & Color Cycle",
+        "description": "Track the shape order and the color order at the same time.",
+        "explanation": "Shapes advance sphere → cone → cylinder → box → torus while colors advance cyan → green → red → yellow → purple. The next figure is a purple torus.",
         "sequence": [
-          "3",
-          "6",
-          "9",
-          "12",
+          "Cyan Sphere",
+          "Green Cone",
+          "Red Cylinder",
+          "Yellow Box",
           "?"
         ],
         "options": [
           {
-            "label": "15",
-            "desc": "Purple Torus (15)"
+            "label": "Purple Torus",
+            "desc": "Purple Torus"
           },
           {
-            "label": "14",
-            "desc": "Blue Torus (14)"
+            "label": "Blue Torus",
+            "desc": "Blue Torus"
           },
           {
-            "label": "15",
-            "desc": "Purple Box (15)"
+            "label": "Purple Box",
+            "desc": "Purple Box"
           },
           {
-            "label": "18",
-            "desc": "Yellow Torus (18)"
+            "label": "Yellow Torus",
+            "desc": "Yellow Torus"
           }
         ]
       },
       {
-        "title": "Fibonacci & Rotational Shift",
-        "description": "Look at the sequence of numbers and notice the speed of their spins.",
-        "explanation": "Sequence follows Fibonacci numbers (1, 2, 3, 5 ➔ 8) with an orange torus spin.",
+        "title": "Spin Speed Steps",
+        "description": "Watch how fast each ring spins.",
+        "explanation": "Spin speed increases by 20 each step (20 → 40 → 60 → 80 → 100) while colors keep cycling. The next figure is an orange torus spinning at 100.",
         "sequence": [
-          "1",
-          "2",
-          "3",
-          "5",
+          "Green Torus 20",
+          "Cyan Torus 40",
+          "Red Torus 60",
+          "Yellow Torus 80",
           "?"
         ],
         "options": [
           {
-            "label": "7",
-            "desc": "Yellow Torus (7)"
+            "label": "Yellow Torus",
+            "desc": "Yellow Torus"
           },
           {
-            "label": "8",
-            "desc": "Orange Torus (8)"
+            "label": "Orange Torus 100",
+            "desc": "Orange Torus 100"
           },
           {
-            "label": "8",
-            "desc": "Green Torus (8)"
+            "label": "Green Torus",
+            "desc": "Green Torus"
           },
           {
-            "label": "8",
-            "desc": "Orange Sphere (8)"
+            "label": "Orange Sphere",
+            "desc": "Orange Sphere"
           }
         ]
       },
       {
-        "title": "Symbol Grid Matrix",
-        "description": "Decipher the combined transformation of shapes, colors, and alternating operations.",
-        "explanation": "Alternating arithmetic pattern (×3, +4): 2×3=6, 6+4=10, 10×3=30... 22×3=66 purple cylinder.",
+        "title": "Rotation Axis Relay",
+        "description": "Follow the shapes and colors as they take turns.",
+        "explanation": "Shapes cycle box → cylinder → torus while colors advance red → blue → green → orange → purple. The next figure is a purple cylinder.",
         "sequence": [
-          "2",
-          "6",
-          "18",
-          "22",
+          "Red Box",
+          "Blue Cylinder",
+          "Green Torus",
+          "Orange Box",
           "?"
         ],
         "options": [
           {
-            "label": "66",
-            "desc": "Purple Cylinder (66)"
+            "label": "Purple Cylinder",
+            "desc": "Purple Cylinder"
           },
           {
-            "label": "66",
-            "desc": "Purple Box (66)"
+            "label": "Purple Box",
+            "desc": "Purple Box"
           },
           {
-            "label": "26",
-            "desc": "Blue Cylinder (26)"
+            "label": "Blue Cylinder",
+            "desc": "Blue Cylinder"
           },
           {
-            "label": "66",
-            "desc": "Orange Torus (66)"
+            "label": "Orange Torus",
+            "desc": "Orange Torus"
           }
         ]
       },
       {
-        "title": "Ascending Numeric Progression",
-        "description": "Follow the numerical steps and shape transitions.",
-        "explanation": "Sequence steps forward by 3 (1 ➔ 4 ➔ 7 ➔ 10 ➔ 13) with a yellow cone shape.",
+        "title": "Rising Heights",
+        "description": "Watch the height climb step by step.",
+        "explanation": "Each figure rises by the same step while shapes cycle cone → torus → sphere → cylinder and the first color returns. The next figure is a yellow cone.",
         "sequence": [
-          "1",
-          "4",
-          "7",
-          "10",
+          "Yellow Cone",
+          "Pink Torus",
+          "Cyan Sphere",
+          "Green Cylinder",
           "?"
         ],
         "options": [
           {
-            "label": "13",
-            "desc": "Yellow Cone (13)"
+            "label": "Yellow Cone",
+            "desc": "Yellow Cone"
           },
           {
-            "label": "12",
-            "desc": "Green Cone (12)"
+            "label": "Green Cone",
+            "desc": "Green Cone"
           },
           {
-            "label": "13",
-            "desc": "Pink Sphere (13)"
+            "label": "Pink Sphere",
+            "desc": "Pink Sphere"
           },
           {
-            "label": "11",
-            "desc": "Yellow Torus (11)"
+            "label": "Yellow Torus",
+            "desc": "Yellow Torus"
           }
         ]
       },
       {
-        "title": "Descending Binary Scale Shift",
-        "description": "Observe the pattern of doubling sizes, alternating shapes, and numbers.",
-        "explanation": "Sequence steps backward by 2 (24 ➔ 22 ➔ 20 ➔ 18 ➔ 16) with a blue sphere shape.",
+        "title": "Growing Scale",
+        "description": "Shapes alternate while the size grows faster and faster.",
+        "explanation": "Sphere and box alternate in blue and purple, and the scale grows by an increasing step (+0.10, +0.15, +0.20, +0.25). The next figure is a blue sphere.",
         "sequence": [
-          "24",
-          "22",
-          "20",
-          "18",
+          "Blue Sphere",
+          "Purple Box",
+          "Blue Sphere",
+          "Purple Box",
           "?"
         ],
         "options": [
           {
-            "label": "16",
-            "desc": "Blue Sphere (16)"
+            "label": "Blue Sphere",
+            "desc": "Blue Sphere"
           },
           {
-            "label": "16",
-            "desc": "Blue Box (16)"
+            "label": "Blue Box",
+            "desc": "Blue Box"
           },
           {
-            "label": "17",
-            "desc": "Purple Sphere (17)"
+            "label": "Purple Sphere",
+            "desc": "Purple Sphere"
           },
           {
-            "label": "15",
-            "desc": "Red Sphere (15)"
+            "label": "Red Sphere",
+            "desc": "Red Sphere"
+          }
+        ]
+      },
+      {
+        "title": "Rotation Accumulation",
+        "description": "The ring twists further at every step.",
+        "explanation": "The torus rotates 45° more each step (0 → 45 → 90 → 135 → 180) with a constant green color. The next figure is a green torus at 180°.",
+        "sequence": [
+          "Green Torus 0°",
+          "Green Torus 45°",
+          "Green Torus 90°",
+          "Green Torus 135°",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Green Torus 180°",
+            "desc": "Green Torus 180°"
+          },
+          {
+            "label": "Green Torus 135°",
+            "desc": "Green Torus 135°"
+          },
+          {
+            "label": "Yellow Torus 180°",
+            "desc": "Yellow Torus 180°"
+          },
+          {
+            "label": "Green Sphere 180°",
+            "desc": "Green Sphere 180°"
+          }
+        ]
+      },
+      {
+        "title": "Rainbow Order",
+        "description": "One shape walks through the colors of the spectrum.",
+        "explanation": "The sphere stays constant while the color walks through the spectrum: red → orange → yellow → green → blue. The next figure is a blue sphere.",
+        "sequence": [
+          "Red Sphere",
+          "Orange Sphere",
+          "Yellow Sphere",
+          "Green Sphere",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Blue Sphere",
+            "desc": "Blue Sphere"
+          },
+          {
+            "label": "Purple Sphere",
+            "desc": "Purple Sphere"
+          },
+          {
+            "label": "Blue Box",
+            "desc": "Blue Box"
+          },
+          {
+            "label": "Green Sphere",
+            "desc": "Green Sphere"
+          }
+        ]
+      },
+      {
+        "title": "Steady Alternation",
+        "description": "Two figures take turns.",
+        "explanation": "Cone and torus alternate, each keeping its own color (red cone, blue torus). The next figure is the red cone.",
+        "sequence": [
+          "Red Cone",
+          "Blue Torus",
+          "Red Cone",
+          "Blue Torus",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Red Cone",
+            "desc": "Red Cone"
+          },
+          {
+            "label": "Blue Torus",
+            "desc": "Blue Torus"
+          },
+          {
+            "label": "Blue Cone",
+            "desc": "Blue Cone"
+          },
+          {
+            "label": "Red Sphere",
+            "desc": "Red Sphere"
+          }
+        ]
+      },
+      {
+        "title": "Steady Growth",
+        "description": "The same figure grows by a fixed step.",
+        "explanation": "The purple cylinder grows by 0.10 each step (0.15 → 0.25 → 0.35 → 0.45 → 0.55). The next figure is a purple cylinder at 0.55.",
+        "sequence": [
+          "Purple Cylinder 0.15",
+          "Purple Cylinder 0.25",
+          "Purple Cylinder 0.35",
+          "Purple Cylinder 0.45",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Purple Cylinder 0.55",
+            "desc": "Purple Cylinder 0.55"
+          },
+          {
+            "label": "Purple Cylinder 0.45",
+            "desc": "Purple Cylinder 0.45"
+          },
+          {
+            "label": "Orange Cylinder 0.55",
+            "desc": "Orange Cylinder 0.55"
+          },
+          {
+            "label": "Purple Sphere 0.55",
+            "desc": "Purple Sphere 0.55"
+          }
+        ]
+      },
+      {
+        "title": "Falling Heights",
+        "description": "The height drops by a fixed step.",
+        "explanation": "The cyan sphere sinks by 0.3 each step (0.6 → 0.3 → 0.0 → −0.3 → −0.6). The next figure is a cyan sphere at −0.6.",
+        "sequence": [
+          "Cyan Sphere 0.6",
+          "Cyan Sphere 0.3",
+          "Cyan Sphere 0.0",
+          "Cyan Sphere -0.3",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Cyan Sphere -0.6",
+            "desc": "Cyan Sphere -0.6"
+          },
+          {
+            "label": "Cyan Sphere 0.0",
+            "desc": "Cyan Sphere 0.0"
+          },
+          {
+            "label": "Pink Sphere -0.6",
+            "desc": "Pink Sphere -0.6"
+          },
+          {
+            "label": "Cyan Cone -0.6",
+            "desc": "Cyan Cone -0.6"
+          }
+        ]
+      },
+      {
+        "title": "Doubling Spin",
+        "description": "The spin doubles every step.",
+        "explanation": "Spin speed doubles each step (10 → 20 → 40 → 80 → 160) on a constant red torus. The next figure is a red torus spinning at 160.",
+        "sequence": [
+          "Red Torus 10",
+          "Red Torus 20",
+          "Red Torus 40",
+          "Red Torus 80",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Red Torus 160",
+            "desc": "Red Torus 160"
+          },
+          {
+            "label": "Red Torus 80",
+            "desc": "Red Torus 80"
+          },
+          {
+            "label": "Cyan Torus 160",
+            "desc": "Cyan Torus 160"
+          },
+          {
+            "label": "Red Sphere 160",
+            "desc": "Red Sphere 160"
+          }
+        ]
+      },
+      {
+        "title": "Double Cycle",
+        "description": "Shape and color each cycle on their own.",
+        "explanation": "Shapes cycle sphere → cone → box while colors cycle red → blue → green, both restarting together. The next figure is a blue cone.",
+        "sequence": [
+          "Red Sphere",
+          "Blue Cone",
+          "Green Box",
+          "Red Sphere",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Blue Cone",
+            "desc": "Blue Cone"
+          },
+          {
+            "label": "Red Cone",
+            "desc": "Red Cone"
+          },
+          {
+            "label": "Blue Sphere",
+            "desc": "Blue Sphere"
+          },
+          {
+            "label": "Green Box",
+            "desc": "Green Box"
+          }
+        ]
+      },
+      {
+        "title": "Axis Combinations",
+        "description": "Tilts combine two axes at a time.",
+        "explanation": "The rotation axis cycles x → y → z, then pairs combine (x+y, then y+z), while shapes cycle cylinder → box → torus. The next figure is an orange box tilted on y and z.",
+        "sequence": [
+          "Orange Cylinder x",
+          "Orange Box y",
+          "Orange Torus z",
+          "Orange Cylinder x+y",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Orange Box y+z",
+            "desc": "Orange Box y+z"
+          },
+          {
+            "label": "Orange Box x+z",
+            "desc": "Orange Box x+z"
+          },
+          {
+            "label": "Orange Cylinder y+z",
+            "desc": "Orange Cylinder y+z"
+          },
+          {
+            "label": "Orange Box x+y",
+            "desc": "Orange Box x+y"
+          }
+        ]
+      },
+      {
+        "title": "Crystal Color Swap",
+        "description": "The crystal flips between two colors.",
+        "explanation": "The octahedron alternates cyan and green. The next figure is a cyan octahedron.",
+        "sequence": [
+          "Cyan Octahedron",
+          "Green Octahedron",
+          "Cyan Octahedron",
+          "Green Octahedron",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Cyan Octahedron",
+            "desc": "Cyan Octahedron"
+          },
+          {
+            "label": "Green Octahedron",
+            "desc": "Green Octahedron"
+          },
+          {
+            "label": "Cyan Sphere",
+            "desc": "Cyan Sphere"
+          },
+          {
+            "label": "Yellow Octahedron",
+            "desc": "Yellow Octahedron"
+          }
+        ]
+      },
+      {
+        "title": "Pulsing Size",
+        "description": "The ring grows and shrinks in turn.",
+        "explanation": "The purple torus alternates between scale 0.5 and 0.3. The next figure is the larger purple torus (0.5).",
+        "sequence": [
+          "Purple Torus 0.5",
+          "Purple Torus 0.3",
+          "Purple Torus 0.5",
+          "Purple Torus 0.3",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Purple Torus 0.5",
+            "desc": "Purple Torus 0.5"
+          },
+          {
+            "label": "Purple Torus 0.3",
+            "desc": "Purple Torus 0.3"
+          },
+          {
+            "label": "Orange Torus 0.5",
+            "desc": "Orange Torus 0.5"
+          },
+          {
+            "label": "Purple Sphere 0.5",
+            "desc": "Purple Sphere 0.5"
           }
         ]
       }

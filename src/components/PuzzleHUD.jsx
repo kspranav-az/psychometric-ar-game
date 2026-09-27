@@ -3,94 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { Sparkles, Clock, HelpCircle, RotateCcw, AlertTriangle, ArrowRight, ArrowLeft, ArrowUp, ArrowDown, RotateCw, Trash2, Zap, TrendingUp, Activity, CheckCircle, Lock, Unlock, Copy } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { generateP5Cones, PUZZLE_SEQUENCE } from '../App';
+import { patternShapeData, P2_TOTAL_TRIALS } from '../data/patterns';
 
-const patternShapeData = [
-  {
-    id: 1,
-    sequence: [
-      { shape: "sphere", color: "#00e5ff" },
-      { shape: "cone", color: "#39ff14" },
-      { shape: "cylinder", color: "#ff2a5f" },
-      { shape: "box", color: "#ffe600" },
-      { shape: "question", color: "#a855f7" }
-    ],
-    options: [
-      { id: "A", shape: "torus", color: "#a855f7" },
-      { id: "B", shape: "torus", color: "#3b82f6" },
-      { id: "C", shape: "box", color: "#a855f7" },
-      { id: "D", shape: "torus", color: "#ffe600" }
-    ],
-    correctOption: "A"
-  },
-  {
-    id: 2,
-    sequence: [
-      { shape: "torus", color: "#39ff14", spinSpeed: 20 },
-      { shape: "torus", color: "#00e5ff", spinSpeed: 40 },
-      { shape: "torus", color: "#ff2a5f", spinSpeed: 60 },
-      { shape: "torus", color: "#ffe600", spinSpeed: 80 },
-      { shape: "question", color: "#f97316", spinSpeed: 0 }
-    ],
-    options: [
-      { id: "A", shape: "torus", color: "#ffe600" },
-      { id: "B", shape: "torus", color: "#f97316" },
-      { id: "C", shape: "torus", color: "#39ff14" },
-      { id: "D", shape: "sphere", color: "#f97316" }
-    ],
-    correctOption: "B"
-  },
-  {
-    id: 3,
-    sequence: [
-      { shape: "box", color: "#ef4444", rotation: "30 0 0" },
-      { shape: "cylinder", color: "#3b82f6", rotation: "0 30 0" },
-      { shape: "torus", color: "#22c55e", rotation: "0 0 30" },
-      { shape: "box", color: "#f97316", rotation: "30 30 0" },
-      { shape: "question", color: "#a855f7" }
-    ],
-    options: [
-      { id: "A", shape: "cylinder", color: "#a855f7" },
-      { id: "B", shape: "box", color: "#a855f7" },
-      { id: "C", shape: "cylinder", color: "#3b82f6" },
-      { id: "D", shape: "torus", color: "#f97316" }
-    ],
-    correctOption: "A"
-  },
-  {
-    id: 4,
-    sequence: [
-      { shape: "cone", color: "#eab308", heightOffset: -0.3 },
-      { shape: "torus", color: "#ec4899", heightOffset: 0.0 },
-      { shape: "sphere", color: "#06b6d4", heightOffset: 0.3 },
-      { shape: "cylinder", color: "#22c55e", heightOffset: 0.6 },
-      { shape: "question", color: "#ffe600", heightOffset: 0.9 }
-    ],
-    options: [
-      { id: "A", shape: "cone", color: "#eab308" },
-      { id: "B", shape: "cone", color: "#22c55e" },
-      { id: "C", shape: "sphere", color: "#ec4899" },
-      { id: "D", shape: "torus", color: "#eab308" }
-    ],
-    correctOption: "A"
-  },
-  {
-    id: 5,
-    sequence: [
-      { shape: "sphere", color: "#3b82f6", scale: "0.15 0.15 0.15" },
-      { shape: "box", color: "#a855f7", scale: "0.25 0.25 0.25" },
-      { shape: "sphere", color: "#3b82f6", scale: "0.4 0.4 0.4" },
-      { shape: "box", color: "#a855f7", scale: "0.6 0.6 0.6" },
-      { shape: "question", color: "#39ff14" }
-    ],
-    options: [
-      { id: "A", shape: "sphere", color: "#3b82f6" },
-      { id: "B", shape: "box", color: "#3b82f6" },
-      { id: "C", shape: "sphere", color: "#a855f7" },
-      { id: "D", shape: "sphere", color: "#ef4444" }
-    ],
-    correctOption: "A"
-  }
-];
+
 
 function WalkthroughDemo({ activePuzzle }) {
   const { t: translate } = useTranslation();
@@ -632,9 +547,16 @@ const renderOptionShapeIcon = (shape, color) => {
       </svg>
     );
   }
+  if (shape === 'octahedron') {
+    return (
+      <svg viewBox="0 0 64 64" style={style}>
+        <polygon points="32,5 57,32 32,59 7,32" fill="none" stroke={color} strokeWidth="3.5" />
+        <polygon points="32,16 48,32 32,48 16,32" fill="none" stroke={color} strokeWidth="1.5" opacity="0.6" />
+      </svg>
+    );
+  }
   return null;
 };
-
 
 export default function PuzzleHUD({
   activePuzzle,
@@ -699,7 +621,7 @@ export default function PuzzleHUD({
       }
     } else if (activePuzzle === 2) {
       if (puzzleState.p2Status === 'playing') {
-        newLog = t('hud.logs.p2.playing', { current: puzzleState.p2CurrentTrialIndex + 1, total: 5 });
+        newLog = t('hud.logs.p2.playing', { current: puzzleState.p2CurrentTrialIndex + 1, total: puzzleState.p2TotalTrials });
       } else if (puzzleState.p2Status === 'success') {
         newLog = t('hud.logs.p2.success');
       }
@@ -1059,7 +981,8 @@ export default function PuzzleHUD({
         p2Streak: 0,
         p2MaxStreak: 0,
         p2ResponseTimes: [],
-        p2TotalTrials: 5
+        p2TrialResults: [],
+        p2TotalTrials: P2_TOTAL_TRIALS
       }));
     } else if (action === 'submit') {
       const prev = puzzleState;
@@ -1102,7 +1025,7 @@ export default function PuzzleHUD({
         const nextMaxStreak = Math.max(prev.p2MaxStreak, nextStreak);
         const nextResponseTimes = [...prev.p2ResponseTimes, responseTime];
 
-        if (prev.p2CurrentTrialIndex < 4) {
+        if (prev.p2CurrentTrialIndex < P2_TOTAL_TRIALS - 1) {
           setPuzzleState(p => ({
             ...p,
             p2CurrentTrialIndex: p.p2CurrentTrialIndex + 1,
@@ -1111,6 +1034,7 @@ export default function PuzzleHUD({
             p2Streak: nextStreak,
             p2MaxStreak: nextMaxStreak,
             p2ResponseTimes: nextResponseTimes,
+            p2TrialResults: [...p.p2TrialResults, { correct, responseTime }],
             p2TrialStartTime: Date.now()
           }));
         } else {
@@ -1121,6 +1045,7 @@ export default function PuzzleHUD({
             p2Streak: nextStreak,
             p2MaxStreak: nextMaxStreak,
             p2ResponseTimes: nextResponseTimes,
+            p2TrialResults: [...p.p2TrialResults, { correct, responseTime }],
             p2Status: 'success'
           }));
         }
@@ -1131,10 +1056,11 @@ export default function PuzzleHUD({
 
       onPuzzleCompleteRef.current('puzzle2', {
         correctAnswers: puzzleState.p2Score,
-        totalTrials: 5,
+        totalTrials: P2_TOTAL_TRIALS,
         incorrectAnswers: puzzleState.p2IncorrectCount,
         averageResponseTime: avgTime,
         maxStreak: puzzleState.p2MaxStreak,
+        trialResults: puzzleState.p2TrialResults,
         completed: true
       });
     }
@@ -1527,7 +1453,7 @@ export default function PuzzleHUD({
       return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>{t('hud.controls.phase2.patternProgress', { current: puzzleState.p2CurrentTrialIndex + 1, total: 5 })}</span>
+            <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>{t('hud.controls.phase2.patternProgress', { current: puzzleState.p2CurrentTrialIndex + 1, total: puzzleState.p2TotalTrials })}</span>
             <span style={{ fontSize: '0.74rem', color: 'var(--accent-purple)', fontWeight: 600 }}>{t('hud.controls.phase2.streakLabel', { streak: puzzleState.p2Streak })}</span>
           </div>
 
@@ -2159,7 +2085,7 @@ export default function PuzzleHUD({
                 <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>{t('hud.header.puzzleProgress')}</span>
                 <span style={{ fontSize: '0.8rem', color: '#fafafa', fontWeight: 600 }}>
                   {activePuzzle === 1 && t('hud.progress.p1', { count: (puzzleState.p1Items || []).length })}
-                  {activePuzzle === 2 && t('hud.progress.p2', { current: puzzleState.p2CurrentTrialIndex + 1, total: 5 })}
+                  {activePuzzle === 2 && t('hud.progress.p2', { current: puzzleState.p2CurrentTrialIndex + 1, total: puzzleState.p2TotalTrials })}
                   {activePuzzle === 3 && t('hud.progress.p3', { count: puzzleState.p3DiscoveredNPCs?.length || 0 })}
                   {activePuzzle === 4 && t('hud.progress.p4', { count: puzzleState.p4PairsMatched || 0 })}
                   {activePuzzle === 5 && (puzzleState.p5State === 'success' ? t('hud.progress.p5Complete') : t('hud.progress.p5', { count: puzzleState.p5Successes || 0 }))}
