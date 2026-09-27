@@ -1,0 +1,10 @@
+import { chromium } from 'playwright';
+const browser = await chromium.launch({ headless: true });
+const page = await browser.newPage({ viewport: { width: 1470, height: 956 } });
+await page.goto('https://escaperoom.zetheta.me', { waitUntil: 'networkidle' });
+await page.waitForTimeout(2500);
+await page.screenshot({ path: 'scratch/live_site.png' });
+const errors = [];
+page.on('pageerror', e => errors.push(e.message));
+console.log('title:', await page.title());
+await browser.close();

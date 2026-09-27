@@ -929,65 +929,6 @@ export default function PuzzleHUD({
     setShowHintModal(true);
   };
 
-  const handleSkipPuzzle = () => {
-    const isAutosolve = new URLSearchParams(window.location.search).get('autosolve') === 'true';
-    if (!isAutosolve) {
-      const playIndex = (PUZZLE_SEQUENCE || [2, 4, 3, 1, 5]).indexOf(activePuzzle);
-      const displayPhase = playIndex !== -1 ? playIndex + 1 : activePuzzle;
-      const confirmSkip = window.confirm(t('hud.skip.confirm', { phase: displayPhase }));
-      if (!confirmSkip) return;
-    }
-
-    const puzzleId = `puzzle${activePuzzle}`;
-    let completionDetails = { skipped: true };
-
-    if (activePuzzle === 1) {
-      completionDetails = {
-        attempts: 2,
-        itemsCount: 3,
-        itemTypesUsedCount: 3,
-        planningTime: 12000,
-        adjustments: 6,
-        completed: true,
-        skipped: true
-      };
-    } else if (activePuzzle === 2) {
-      completionDetails = {
-        correctAnswers: 10,
-        totalTrials: 20,
-        incorrectAnswers: 10,
-        averageResponseTime: 1200,
-        maxStreak: 4,
-        completed: false,
-        skipped: true
-      };
-    } else if (activePuzzle === 3) {
-      completionDetails = {
-        prioritization: 'child',
-        dialogueChoices: ['empathic'],
-        helpFrequency: 1,
-        completed: true,
-        skipped: true
-      };
-    } else if (activePuzzle === 4) {
-      completionDetails = {
-        maxDigitSpan: puzzleState.p4PairsMatched || 0,
-        incorrectAttempts: puzzleState.p4IncorrectAttempts || 0,
-        totalAttempts: (puzzleState.p4IncorrectAttempts || 0) + (puzzleState.p4PairsMatched || 0),
-        skipped: true
-      };
-    } else if (activePuzzle === 5) {
-      completionDetails = {
-        selectedSolutions: ['empathic'],
-        empathicChoicesCount: 1,
-        accuracyCount: 1,
-        skipped: true
-      };
-    }
-
-    onPuzzleCompleteRef.current(puzzleId, completionDetails);
-  };
-
   const handleP5Input = useCallback((action, val) => {
     if (action === 'select_cone') {
       const coneId = val;
@@ -2095,15 +2036,6 @@ export default function PuzzleHUD({
             >
               {t('hud.hints.button')}
             </button>
-            {/* Skip button disabled for now
-            <button
-              onClick={handleSkipPuzzle}
-              className="cyber-button btn-pink"
-              style={{ flex: 1, padding: '8px', fontSize: '0.74rem' }}
-            >
-              {t('hud.skip.button')}
-            </button>
-            */}
           </div>
         </div>
 

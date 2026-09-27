@@ -19,14 +19,7 @@ export default function WelcomeScreen({ onStart }) {
   const langDropdownRef = useRef(null);
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('autosolve') === 'true') {
-      onStart({ username: 'Autosolve Agent', playMode: 'sandbox' });
-    }
-  }, [onStart]);
-
-  // Close language dropdown when clicking outside
-  useEffect(() => {
+    // Close language dropdown when clicking outside
     const handleClickOutside = (e) => {
       if (langDropdownRef.current && !langDropdownRef.current.contains(e.target)) {
         setLangDropdownOpen(false);

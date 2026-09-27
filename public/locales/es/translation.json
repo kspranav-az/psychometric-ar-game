@@ -573,10 +573,6 @@
       "p3Child": "Leo (Niño)",
       "p4": "Módulo de descifrado",
       "p5": "Núcleo del centinela A.R.I.A."
-    },
-    "skip": {
-      "button": "SALTAR NIVEL",
-      "confirm": "¿Saltar el Sistema {{phase}}? Esta acción quedará registrada."
     }
   },
   "game": {

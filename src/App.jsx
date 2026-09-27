@@ -219,27 +219,11 @@ const initializePuzzleState = () => {
 export const PUZZLE_SEQUENCE = [2, 4, 3, 1, 5];
 
 export default function App() {
-  const [screen, setScreen] = useState(() => {
-    const params = new URLSearchParams(window.location.search);
-    return params.get('bypass') === 'true' ? 'playing' : 'welcome';
-  }); // 'welcome' | 'playing' | 'results'
-  const [username, setUsername] = useState(() => {
-    const params = new URLSearchParams(window.location.search);
-    return params.get('bypass') === 'true' ? 'bypass_operator' : '';
-  });
+  const [screen, setScreen] = useState('welcome'); // 'welcome' | 'playing' | 'results'
+  const [username, setUsername] = useState('');
   const [playMode, setPlayMode] = useState('sandbox');
-  const [activePuzzle, setActivePuzzle] = useState(() => {
-    const params = new URLSearchParams(window.location.search);
-    const puzzleParam = parseInt(params.get('puzzle') || '2', 10);
-    return (puzzleParam >= 1 && puzzleParam <= 5) ? puzzleParam : 2;
-  });
-  const [telemetry, setTelemetry] = useState(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('bypass') === 'true') {
-      return initTelemetry('bypass_operator');
-    }
-    return null;
-  });
+  const [activePuzzle, setActivePuzzle] = useState(PUZZLE_SEQUENCE[0]);
+  const [telemetry, setTelemetry] = useState(null);
 
   const [doorStatus, setDoorStatus] = useState('closed'); // 'closed' | 'opening' | 'open'
   
@@ -337,56 +321,6 @@ export default function App() {
     if (!telemetry) return;
     logMicroAction(telemetry, puzzleId, actionType, details);
   };
-
-  // Autosolve testing hook for canvas/WebGL test automation
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('autosolve') === 'true' && screen === 'playing') {
-      const timer = setTimeout(() => {
-        if (activePuzzle === 1) {
-          handlePuzzleComplete('puzzle1', {
-            attempts: 2,
-            itemsCount: 3,
-            itemTypesUsedCount: 3,
-            planningTime: 12000,
-            adjustments: 6,
-            completed: true
-          });
-        } else if (activePuzzle === 2) {
-          handlePuzzleComplete('puzzle2', {
-            correctAnswers: 5,
-            totalTrials: 5,
-            incorrectAnswers: 0,
-            averageResponseTime: 1200,
-            maxStreak: 5,
-            completed: true
-          });
-        } else if (activePuzzle === 3) {
-          handlePuzzleComplete('puzzle3', {
-            prioritization: 'child',
-            dialogueChoices: ['empathic', 'analytical'],
-            helpFrequency: 3,
-            completed: true
-          });
-        } else if (activePuzzle === 4) {
-          handlePuzzleComplete('puzzle4', {
-            maxDigitSpan: 6,
-            incorrectAttempts: 0,
-            totalAttempts: 4
-          });
-        } else if (activePuzzle === 5) {
-          handlePuzzleComplete('puzzle5', {
-            accuracy: 1.0,
-            incorrectAttempts: 0,
-            totalErrors: 0,
-            successes: 1,
-            completed: true
-          });
-        }
-      }, 2000); // Wait 2 seconds per stage so it's clearly recorded
-      return () => clearTimeout(timer);
-    }
-  }, [screen, activePuzzle, telemetry]);
 
   const handleRestart = () => {
     setScreen('welcome');

@@ -573,10 +573,6 @@
       "p3Child": "Leo (Child)",
       "p4": "Decryption Module",
       "p5": "A.R.I.A. Sentinel Core"
-    },
-    "skip": {
-      "button": "SKIP LEVEL",
-      "confirm": "Skip System {{phase}}? This action will be logged."
     }
   },
   "game": {
