@@ -138,7 +138,11 @@ app.post('/api/assessments', requireAuth, async (req, res) => {
   }
 
   // Server-side control of the synthetic flag (client cannot force false on a synthetic build)
-  const normalizedTelemetry = { ...(telemetry || {}), synthetic: req.body.synthetic === true };
+  const normalizedTelemetry = {
+    ...(telemetry || {}),
+    synthetic: req.body.synthetic === true,
+    device: req.body.device || null
+  };
 
   if (pool) {
     try {
