@@ -5,6 +5,15 @@ import dotenv from 'dotenv';
 import crypto from 'crypto';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import Redis from 'ioredis';
+import {
+  SessionService,
+  RedisSessionStore,
+  InMemorySessionStore,
+} from './auth/session.js';
+import { createAuthMiddleware } from './auth/middleware.js';
+import { createZethetaStrategy } from './auth/zetheta.js';
+import { createAuthRouter } from './auth/routes.js';
 
 dotenv.config();
 
@@ -12,6 +21,70 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+const IS_PRODUCTION = process.env.NODE_ENV === 'production';
+
+// ── Auth configuration ───────────────────────────────────────────────────────
+const AUTH_MODE = process.env.AUTH_MODE || 'zetheta'; // 'zetheta' | 'local'
+const SESSION_SECRET = process.env.SESSION_SECRET || '';
+const SESSION_NAME = process.env.SESSION_NAME || 'auth.sid';
+const SESSION_MAX_AGE_MS = Number(process.env.SESSION_MAX_AGE_MS || 30 * 24 * 60 * 60 * 1000);
+const ZETHETA_API_URL = process.env.ZETHETA_API_URL || 'https://www.zetheta.com/wp-json/promptwar/v1/user';
+const AUTH_LOGIN_REDIRECT = process.env.AUTH_LOGIN_REDIRECT || '/';
+const AUTH_LOGOUT_REDIRECT = process.env.AUTH_LOGOUT_REDIRECT || '/login';
+const REDIS_URL = process.env.REDIS_URL || '';
+const MOCK_MODE = process.env.MOCK_MODE === 'true'; // explicit dev-only flag
+
+// Boot check (production): fail fast on missing critical configuration
+if (IS_PRODUCTION) {
+  const missing = [];
+  if (!SESSION_SECRET || SESSION_SECRET.length < 32) missing.push('SESSION_SECRET (min 32 chars)');
+  if (!process.env.ZETHETA_API_URL) missing.push('ZETHETA_API_URL');
+  if (!REDIS_URL) missing.push('REDIS_URL');
+  if (missing.length > 0) {
+    console.error(`❌ Fatal: missing required production environment variables: ${missing.join(', ')}`);
+    process.exit(1);
+  }
+}
+if (!SESSION_SECRET) {
+  console.warn('⚠️ SESSION_SECRET not set; using insecure development secret. Set SESSION_SECRET in production.');
+}
+
+const sessionConfig = {
+  name: SESSION_NAME,
+  secret: SESSION_SECRET || 'dev-only-insecure-session-secret',
+  maxAgeMs: SESSION_MAX_AGE_MS,
+  secure: IS_PRODUCTION, // Secure cookies only over HTTPS in production
+  sameSite: 'Lax',
+  domain: process.env.SESSION_DOMAIN || undefined,
+  path: '/',
+};
+
+// ── Session store (Redis in production / when configured; in-memory otherwise)
+let sessionStore;
+let redis = null;
+if (REDIS_URL) {
+  redis = new Redis(REDIS_URL, {
+    maxRetriesPerRequest: 2,
+    commandTimeout: 3000, // a hung Redis must reject, not block forever (fail closed)
+    connectTimeout: 5000,
+    retryStrategy: (times) => Math.min(times * 200, 2000),
+  });
+  redis.on('error', (err) => console.error('❌ Redis error:', err.message));
+  redis.on('connect', () => console.log('✅ Connected to Redis session store.'));
+  sessionStore = new RedisSessionStore(redis);
+} else {
+  if (IS_PRODUCTION) {
+    console.error('❌ Fatal: REDIS_URL is required in production.');
+    process.exit(1);
+  }
+  console.warn('⚠️ REDIS_URL not set; using in-memory session store (development only).');
+  sessionStore = new InMemorySessionStore();
+}
+
+const sessionService = new SessionService(sessionStore, sessionConfig);
+const { requireAuth, optionalAuth } = createAuthMiddleware(sessionService, { production: IS_PRODUCTION });
+
+// ── PostgreSQL ───────────────────────────────────────────────────────────────
 const pgHost = process.env.POSTGRES_HOST;
 const pgPort = process.env.POSTGRES_PORT || '5432';
 const pgUser = process.env.POSTGRES_USER;
@@ -59,53 +132,53 @@ if (databaseUrl) {
   console.warn('The server will operate in dry-run/mock mode.');
 }
 
-// Hash helper
+// Hash helper (local mode only)
 function hashPassword(password) {
   return crypto.createHash('sha256').update(password).digest('hex');
 }
 
-// Token + auth helpers (HMAC-signed bearer tokens, no sessions table needed)
-const AUTH_SECRET = process.env.AUTH_SECRET || 'dev-only-insecure-secret';
-if (!process.env.AUTH_SECRET) {
-  console.warn('⚠️ AUTH_SECRET not set; using insecure development secret. Set AUTH_SECRET in production.');
-}
-const MOCK_MODE = process.env.MOCK_MODE === 'true'; // explicit dev-only flag
-
-function signToken(username) {
-  const expiry = Date.now() + 12 * 60 * 60 * 1000; // 12 h
-  const payload = `${username}.${expiry}`;
-  const hmac = crypto.createHmac('sha256', AUTH_SECRET).update(payload).digest('hex');
-  return `${payload}.${hmac}`;
+// ── User repository (shared by local mode and the zetheta strategy) ──────────
+async function findUserByCompanyUserId(companyUserId) {
+  if (!pool) return null;
+  const result = await pool.query('SELECT username, role FROM users WHERE company_user_id = $1', [companyUserId]);
+  return result.rows[0] || null;
 }
 
-function verifyToken(token) {
-  if (!token) return null;
-  const parts = token.split('.');
-  if (parts.length !== 3) return null;
-  const [username, expiry, hmac] = parts;
-  const payload = `${username}.${expiry}`;
-  const expected = crypto.createHmac('sha256', AUTH_SECRET).update(payload).digest('hex');
-  if (hmac.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(hmac), Buffer.from(expected))) return null;
-  if (Date.now() > Number(expiry)) return null;
-  return username;
+async function updateLastLogin(username, when) {
+  if (!pool) return;
+  await pool.query('UPDATE users SET last_login_at = $2 WHERE username = $1', [username, when]);
 }
 
-function requireAuth(req, res, next) {
-  const header = req.headers.authorization || '';
-  const token = header.startsWith('Bearer ') ? header.slice(7) : null;
-  const username = verifyToken(token);
-  if (!username) return res.status(401).json({ success: false, error: 'Authentication required.' });
-  req.authenticatedUser = username;
-  next();
+async function createUser({ companyUserId, username, email, role }) {
+  if (!pool) throw new Error('Database unavailable.');
+  // Preferred username is the display name; fall back to a suffixed form on conflict.
+  const attempt = await pool.query(
+    `INSERT INTO users (username, password, company_user_id, email, role, last_login_at)
+     VALUES ($1, NULL, $2, $3, $4, CURRENT_TIMESTAMP)
+     ON CONFLICT (username) DO NOTHING
+     RETURNING username, role`,
+    [username, companyUserId, email, role]
+  );
+  if (attempt.rows.length > 0) return attempt.rows[0];
+  const fallback = `${username} (${companyUserId})`;
+  const result = await pool.query(
+    `INSERT INTO users (username, password, company_user_id, email, role, last_login_at)
+     VALUES ($1, NULL, $2, $3, $4, CURRENT_TIMESTAMP)
+     ON CONFLICT (username) DO NOTHING
+     RETURNING username, role`,
+    [fallback, companyUserId, email, role]
+  );
+  if (result.rows.length === 0) throw new Error(`Could not allocate username for ${companyUserId}`);
+  return result.rows[0];
 }
 
-// Setup table schema
+// ── Schema (with migration for the auth columns) ─────────────────────────────
 async function initDb() {
   if (!pool) return;
   const createUsersTable = `
     CREATE TABLE IF NOT EXISTS users (
       username VARCHAR(255) PRIMARY KEY,
-      password VARCHAR(255) NOT NULL,
+      password VARCHAR(255),
       created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
     );
   `;
@@ -120,15 +193,176 @@ async function initDb() {
       created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
     );
   `;
+  // Migration 2026-11: shared "Prompt Wars" auth columns
+  const migrateUsers = `
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS company_user_id TEXT UNIQUE;
+    ALTER TABLE users ALTER COLUMN password DROP NOT NULL;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS email TEXT;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'student';
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMPTZ;
+  `;
   try {
     await pool.query(createUsersTable);
     await pool.query(createAssessmentsTable);
+    await pool.query(migrateUsers);
     console.log('✅ Database schema initialized ("users" and "assessments" tables ready).');
   } catch (error) {
     console.error('❌ Failed to initialize database schema:', error.message);
   }
 }
 
+// ── Auth endpoints ───────────────────────────────────────────────────────────
+// Mounted at /auth. The zetheta strategy is active only in zetheta mode;
+// in local mode the login entry point is intentionally absent (404).
+if (AUTH_MODE === 'zetheta') {
+  const strategy = createZethetaStrategy({
+    sessionService,
+    findUserByCompanyUserId,
+    createUser,
+    updateLastLogin,
+    zethetaApiUrl: ZETHETA_API_URL,
+    loginRedirect: AUTH_LOGIN_REDIRECT,
+    logoutRedirect: AUTH_LOGOUT_REDIRECT,
+  });
+  app.use('/auth', createAuthRouter({
+    strategy,
+    sessionService,
+    logoutRedirect: AUTH_LOGOUT_REDIRECT,
+  }));
+} else {
+  const localAuthRouter = express.Router();
+  localAuthRouter.get('/login', (req, res) => {
+    res.status(404).json({ success: false, error: 'Zetheta login is not available in local auth mode.' });
+  });
+  localAuthRouter.post('/logout', (req, res) => {
+    sessionService.destroySession(req, res)
+      .then(() => res.redirect(AUTH_LOGOUT_REDIRECT))
+      .catch(() => res.redirect(AUTH_LOGOUT_REDIRECT));
+  });
+  localAuthRouter.get('/me', (req, res) => {
+    sessionService.getUser(req, res)
+      .then((user) => {
+        if (!user) return res.status(401).json({ success: false, error: 'Not authenticated' });
+        res.json({ user });
+      })
+      .catch((err) => res.status(503).json({ success: false, error: 'Session store unavailable.' }));
+  });
+  localAuthRouter.get('/status', (req, res) => {
+    sessionService.getUser(req, res)
+      .then((user) => res.json(user ? { authenticated: true, username: user.username, role: user.role } : { authenticated: false }))
+      .catch(() => res.json({ authenticated: false }));
+  });
+  app.use('/auth', localAuthRouter);
+}
+
+// Local-mode-only register/login (session cookie instead of bearer token)
+if (AUTH_MODE === 'local') {
+  app.post('/api/auth/register', async (req, res) => {
+    const { username, password } = req.body;
+    if (!username || !password) {
+      return res.status(400).json({ success: false, error: 'Username and password are required.' });
+    }
+
+    const name = String(username).trim().slice(0, 255);
+    const hashedPassword = hashPassword(password);
+
+    if (pool) {
+      try {
+        const existing = await pool.query('SELECT username FROM users WHERE username = $1', [name]);
+        if (existing.rows.length > 0) {
+          return res.status(400).json({ success: false, error: 'Username already exists.' });
+        }
+
+        await pool.query(
+          `INSERT INTO users (username, password, role, last_login_at) VALUES ($1, $2, 'student', CURRENT_TIMESTAMP)`,
+          [name, hashedPassword]
+        );
+        console.log(`👤 User registered in Postgres: ${name}`);
+        await sessionService.createSession(req, res, { username: name, role: 'student' });
+        return res.status(201).json({ success: true, mode: 'postgres', message: 'Registration successful.' });
+      } catch (error) {
+        console.error('❌ Error during user registration in Postgres:', error.message);
+        return res.status(500).json({ success: false, error: 'Registration failed.' });
+      }
+    }
+
+    if (!MOCK_MODE) {
+      return res.status(503).json({ success: false, error: 'Storage unavailable.' });
+    }
+
+    if (mockUsers.has(name)) {
+      return res.status(400).json({ success: false, error: 'Username already exists.' });
+    }
+    mockUsers.set(name, hashedPassword);
+    console.log(`👤 [Mock Mode] User registered: ${name}`);
+    await sessionService.createSession(req, res, { username: name, role: 'student' });
+    return res.status(201).json({ success: true, mode: 'mock_postgres', message: 'Mock registration successful.' });
+  });
+
+  app.post('/api/auth/login', async (req, res) => {
+    const { username, password } = req.body;
+    if (!username || !password) {
+      return res.status(400).json({ success: false, error: 'Username and password are required.' });
+    }
+
+    const name = String(username).trim().slice(0, 255);
+    const hashedPassword = hashPassword(password);
+
+    if (pool) {
+      try {
+        const result = await pool.query('SELECT password, role FROM users WHERE username = $1', [name]);
+        if (result.rows.length > 0) {
+          if (result.rows[0].password !== hashedPassword) {
+            return res.status(401).json({ success: false, error: 'Incorrect username or password.' });
+          }
+          await updateLastLogin(name, new Date());
+          console.log(`👤 User logged in via Postgres: ${name}`);
+          await sessionService.createSession(req, res, { username: name, role: result.rows[0].role || 'student' });
+          return res.status(200).json({ success: true, mode: 'postgres', message: 'Login successful.' });
+        }
+      } catch (error) {
+        console.error('❌ Error during user login query in Postgres:', error.message);
+      }
+    }
+
+    if (MOCK_MODE) {
+      if (mockUsers.has(name)) {
+        if (mockUsers.get(name) !== hashedPassword) {
+          return res.status(401).json({ success: false, error: 'Incorrect username or password.' });
+        }
+        console.log(`👤 [Mock Mode] User logged in: ${name}`);
+        await sessionService.createSession(req, res, { username: name, role: 'student' });
+        return res.status(200).json({ success: true, mode: 'mock_postgres', message: 'Login successful.' });
+      }
+    }
+
+    return res.status(401).json({ success: false, error: 'Incorrect username or password.' });
+  });
+} else {
+  // zetheta mode: username/password endpoints are disabled
+  const disabled = (req, res) => res.status(404).json({ success: false, error: 'Not found.' });
+  app.post('/api/auth/register', disabled);
+  app.post('/api/auth/login', disabled);
+}
+
+// Guest sessions — available in both modes, UX unchanged, cookie-based now.
+app.post('/api/auth/guest', async (req, res) => {
+  const { username } = req.body;
+  if (!username || !String(username).trim()) {
+    return res.status(400).json({ success: false, error: 'A display name is required.' });
+  }
+  const name = String(username).trim().slice(0, 255);
+  try {
+    await sessionService.createSession(req, res, { username: name, role: 'guest' });
+  } catch (err) {
+    console.error('❌ Guest session creation failed:', err.message);
+    return res.status(503).json({ success: false, error: 'Session store unavailable.' });
+  }
+  console.log(`👤 Guest session started for: ${name}`);
+  return res.status(200).json({ success: true, mode: pool ? 'postgres' : 'mock_postgres' });
+});
+
+// ── Assessment endpoint (session-authenticated) ──────────────────────────────
 app.post('/api/assessments', requireAuth, async (req, res) => {
   const { username, totalTime, telemetry, psychometrics } = req.body;
   console.log(`📥 Received assessment payload for: ${username}`);
@@ -182,115 +416,38 @@ app.post('/api/assessments', requireAuth, async (req, res) => {
   });
 });
 
-app.post('/api/auth/register', async (req, res) => {
-  const { username, password } = req.body;
-  if (!username || !password) {
-    return res.status(400).json({ success: false, error: 'Username and password are required.' });
-  }
-
-  const hashedPassword = hashPassword(password);
-
-  if (pool) {
-    try {
-      const existing = await pool.query('SELECT username FROM users WHERE username = $1', [username]);
-      if (existing.rows.length > 0) {
-        return res.status(400).json({ success: false, error: 'Username already exists.' });
-      }
-
-      await pool.query('INSERT INTO users (username, password) VALUES ($1, $2)', [username, hashedPassword]);
-      console.log(`👤 User registered in Postgres: ${username}`);
-      return res.status(201).json({ success: true, mode: 'postgres', message: 'Registration successful.', token: signToken(username) });
-    } catch (error) {
-      console.error('❌ Error during user registration in Postgres:', error.message);
-      return res.status(500).json({ success: false, error: 'Registration failed.' });
-    }
-  }
-
-  if (!MOCK_MODE) {
-    // Fail closed in production without a database
-    return res.status(503).json({ success: false, error: 'Storage unavailable.' });
-  }
-
-  if (mockUsers.has(username)) {
-    return res.status(400).json({ success: false, error: 'Username already exists.' });
-  }
-  mockUsers.set(username, hashedPassword);
-  console.log(`👤 [Mock Mode] User registered: ${username}`);
-  return res.status(201).json({ success: true, mode: 'mock_postgres', message: 'Mock registration successful.', token: signToken(username) });
-});
-
-app.post('/api/auth/login', async (req, res) => {
-  const { username, password } = req.body;
-  if (!username || !password) {
-    return res.status(400).json({ success: false, error: 'Username and password are required.' });
-  }
-
-  const hashedPassword = hashPassword(password);
-
-  if (pool) {
-    try {
-      const result = await pool.query('SELECT password FROM users WHERE username = $1', [username]);
-      if (result.rows.length > 0) {
-        if (result.rows[0].password !== hashedPassword) {
-          return res.status(401).json({ success: false, error: 'Incorrect username or password.' });
-        }
-        console.log(`👤 User logged in via Postgres: ${username}`);
-        return res.status(200).json({ success: true, mode: 'postgres', message: 'Login successful.', token: signToken(username) });
-      }
-    } catch (error) {
-      console.error('❌ Error during user login query in Postgres:', error.message);
-    }
-  }
-
-  // Mock database fallback (dev only, explicitly enabled via MOCK_MODE)
-  if (MOCK_MODE) {
-    if (mockUsers.has(username)) {
-      if (mockUsers.get(username) !== hashedPassword) {
-        return res.status(401).json({ success: false, error: 'Incorrect username or password.' });
-      }
-      console.log(`👤 [Mock Mode] User logged in: ${username}`);
-      return res.status(200).json({ success: true, mode: 'mock_postgres', message: 'Login successful.', token: signToken(username) });
-    }
-  }
-
-  return res.status(401).json({ success: false, error: 'Incorrect username or password.' });
-});
-
-app.post('/api/auth/guest', (req, res) => {
-  const { username } = req.body;
-  if (!username || !String(username).trim()) {
-    return res.status(400).json({ success: false, error: 'A display name is required.' });
-  }
-  const name = String(username).trim().slice(0, 255);
-  console.log(`👤 Guest session started for: ${name}`);
-  return res.status(200).json({ success: true, token: signToken(name), mode: pool ? 'postgres' : 'mock_postgres' });
-});
-
-// Resolve the dirname in ES modules
+// ── Static frontend + status ─────────────────────────────────────────────────
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const frontendDistPath = path.join(__dirname, '../dist');
 
-// Serve static assets from the frontend build directory
 app.use(express.static(frontendDistPath));
 
-// Health check endpoint (for container health checks / sidecars)
 app.get('/health', (req, res) => {
   res.status(200).send('OK');
 });
 
-// API Status endpoint (explicitly named so it doesn't get overridden by static fallback)
 app.get('/api/status', (req, res) => {
   res.json({
     status: 'online',
     message: 'Escape Theta Backend API is active.',
     database_connected: pool !== null,
+    auth_mode: AUTH_MODE,
     endpoints: {
-      auth: {
-        register: 'POST /api/auth/register',
-        login: 'POST /api/auth/login',
-        guest: 'POST /api/auth/guest'
-      },
+      auth: AUTH_MODE === 'local'
+        ? {
+            register: 'POST /api/auth/register',
+            login: 'POST /api/auth/login',
+            guest: 'POST /api/auth/guest',
+            me: 'GET /auth/me',
+            logout: 'POST /auth/logout'
+          }
+        : {
+            login: 'GET /auth/login?token=...',
+            guest: 'POST /api/auth/guest',
+            me: 'GET /auth/me',
+            logout: 'POST /auth/logout'
+          },
       assessments: {
         save: 'POST /api/assessments'
       }
@@ -318,6 +475,5 @@ app.get('*', (req, res, next) => {
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
-  console.log(`🚀 Express server listening on http://localhost:${PORT}`);
+  console.log(`🚀 Express server listening on http://localhost:${PORT} (AUTH_MODE=${AUTH_MODE})`);
 });
-
