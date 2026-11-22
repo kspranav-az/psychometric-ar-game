@@ -15,12 +15,12 @@ A browser-based **gamified psychometric assessment platform**, branded **Escape 
 | Item | Value |
 |------|-------|
 | Stack | React 18, Vite, HTML5 Canvas, Node.js, Express, PostgreSQL |
-| Auth | SHA-256 hashed passwords via `/api/auth/*` (no tokens/sessions) |
+| Auth | Signed HTTP-only session cookie (`auth.sid`), Redis-backed; login via Zetheta platform handoff (`/auth/login?token=…`, production) or username/password + guest (local dev mode `AUTH_MODE=local`); SHA-256 password hashing (local mode only) |
 | Persistence | PostgreSQL → Firebase Firestore fallback → LocalStorage (all three written from the client save pipeline) |
 | i18n | i18next + http-backend; 4 locales: `en`, `hi`, `es`, `gu` (524 leaf keys each, key parity enforced) |
 | Tests | Playwright (`scratch/verify_puzzles.js`); no test command in `package.json` |
 | Live URL | https://escaperoom.zetheta.me (Cloudflare flexible → GCP VM `escaperoom`, asia-south1-c, project `promptwars-497703`) |
-| Deployment | VM runs `docker compose up --build -d` (postgres + backend + nginx sidecar on :8080); local mirror via `docker-compose.local.yml` |
+| Deployment | VM runs `docker compose up --build -d` (postgres + redis + backend + nginx sidecar on :80); edge is Cloudflare → VM :80; local mirror via `docker-compose.local.yml` |
 
 ---
 
@@ -94,15 +94,26 @@ docker compose -f docker-compose.local.yml up --build
 
 Manual dev:
 ```bash
-cd server && npm install && npm start   # API on :5000
-npm install && npm run dev              # Vite dev server, proxies /api → :5000
+npm install && docker compose -f docker-compose.local.yml up -d   # API on :5001 (compose; macOS ControlCenter squats :5000)
+npm install && npm run dev                                        # Vite dev server, proxies /api + /auth → :5001
 ```
 
-Frontend dev server proxies `/api` to `localhost:5000` (`vite.config.js`).
+Frontend dev server proxies `/api` and `/auth` to `localhost:5001` (`vite.config.js`); set `VITE_AUTH_MODE=local` as a shell env to get the username/password form in dev (`.env*` files are git-ignored and can't be committed).
 
 ---
 
 ## Deployment to the VM
+
+Target: GCP VM `escaperoom` (asia-south1-c, project `promptwars-497703`), app dir `~/psychometric-ar-game` (rsync mirror, **no `.git`**). Edge: Cloudflare terminates TLS → origin VM `:80` (the compose sidecar). The VM's `.env` (survives rsync; `--exclude '.env*'`) currently holds `NGINX_PORT`, `POSTGRES_USER/PASSWORD/DB`.
+
+**Prerequisite since the auth integration (2026-11):** `docker-compose.yml` requires `SESSION_SECRET` (min 32 chars) — compose refuses to start without it. Add once:
+
+```bash
+ssh pranav@escaperoom.asia-south1-c.promptwars-497703 \
+  'echo "SESSION_SECRET=$(openssl rand -hex 32)" >> ~/psychometric-ar-game/.env'
+```
+
+The same compose change added the **Redis** container (sessions) and runs the backend with `NODE_ENV=production` (fail-fast on missing `SESSION_SECRET`/`REDIS_URL`/`ZETHETA_API_URL`; `Secure` cookies — fine, browsers see HTTPS at the Cloudflare edge). The DB migration (auth columns on `users`) self-applies at backend boot; it is additive and idempotent, so rollback to the pre-auth image is safe even after it runs.
 
 ```bash
 # from project root — mirror source (excludes node_modules/dist/.git/.env*)
@@ -110,14 +121,21 @@ rsync -az --delete --exclude node_modules --exclude dist --exclude .git \
   --exclude '.env*' --exclude 'scratch/*.png' -e ssh ./ \
   pranav@escaperoom.asia-south1-c.promptwars-497703:~/psychometric-ar-game/
 
-# rebuild + restart on the VM
+# rebuild + restart on the VM (rebuilds backend + sidecar, creates redis container)
 ssh pranav@escaperoom.asia-south1-c.promptwars-497703 \
   'cd ~/psychometric-ar-game && docker compose up --build -d --remove-orphans'
 ```
 
 The SSH alias works because of `gcloud compute config-ssh --project promptwars-497703`. Git remote is SSH: `git@github.com:kspranav-az/psychometric-ar-game.git` (HTTPS credential was removed from the macOS keychain; branch `staging`).
 
-Verification after deploy: check `https://escaperoom.zetheta.me/` (200), the served locale JSONs (`/locales/en/translation.json` etc.), and that the JS bundle hash in the HTML matches the local build. Note: locales are runtime-loaded, so locale-only edits do not change the JS bundle hash — that's expected.
+**Verification after deploy:**
+1. `docker compose ps` — all four containers up; backend + postgres + redis `healthy`
+2. `docker compose logs psychometric-ar-game-backend` — `✅ Connected to Redis session store`, `✅ Database schema initialized`
+3. `https://escaperoom.zetheta.me/` → 200 (served locale JSONs, JS bundle hash matches local build; locales are runtime-loaded so locale-only edits don't change the bundle hash — expected)
+4. `https://escaperoom.zetheta.me/auth/status` → JSON (on pre-auth deploys this returns `200 text/html` — the old sidecar's SPA fallback — so JSON confirms the new sidecar conf is live)
+5. `/auth/login?token=fake` → 302 to `/login?error=invalid_token` (proves sidecar `/auth/` proxy + backend → Zetheta API reachability); real login completes only once the platform redirect targets `https://escaperoom.zetheta.me/auth/login?token=…`
+
+**Rollback:** old images stay on the VM; restore the previous `docker-compose.yml` from git and `docker compose up -d` (migration is additive, old code ignores the new columns).
 
 ---
 
@@ -126,10 +144,19 @@ Verification after deploy: check `https://escaperoom.zetheta.me/` (200), the ser
 Frontend (Vite):
 - `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`
 - `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID`
+- `VITE_AUTH_MODE` — build-time; set to `local` to show the username/password form (dev only, e.g. via shell env; `.env*` is git-ignored and un-committable). Absent = zetheta mode.
 
-Backend:
+Backend (`server/index.js`):
 - `DATABASE_URL` (preferred), or `POSTGRES_HOST` / `POSTGRES_PORT` / `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB`
 - `PORT` (default 5000)
+- **Auth (required in production; backend fails fast if missing):**
+  - `SESSION_SECRET` — min 32 chars; signs session cookies. **Must be present in the VM `.env` before deploy.**
+  - `REDIS_URL` — session store (compose wires `redis://redis:6379`; in-memory dev fallback only when not production)
+  - `ZETHETA_API_URL` — token validation endpoint (default `https://www.zetheta.com/wp-json/promptwar/v1/user`)
+  - `AUTH_MODE` — `zetheta` (default; platform login only, register/login endpoints 404) | `local` (adds username/password + guest)
+  - `SESSION_NAME` (default `auth.sid`), `SESSION_MAX_AGE_MS` (default 30 days), `SESSION_DOMAIN` (unset = host-only cookie)
+  - `AUTH_LOGIN_REDIRECT` (default `/`), `AUTH_LOGOUT_REDIRECT` (default `/login`)
+  - `MOCK_MODE=true` — dev-only synthetic-run flag; never set in production
 
 ---
 
