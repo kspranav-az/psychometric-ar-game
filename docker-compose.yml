@@ -18,6 +18,19 @@ services:
       retries: 5
     restart: unless-stopped
 
+  # Redis session store (required by the backend in production)
+  redis:
+    image: redis:7-alpine
+    container_name: psychometric-ar-game-redis
+    networks:
+      - psychometric-ar-game_net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
   # Express backend API (no host port exposed)
   psychometric-ar-game-backend:
     build:
@@ -25,16 +38,28 @@ services:
       dockerfile: Dockerfile
     container_name: psychometric-ar-game-backend
     environment:
+      NODE_ENV: production
       POSTGRES_HOST: postgres
       POSTGRES_PORT: 5432
       POSTGRES_USER: ${POSTGRES_USER:-psyuser}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-psypass}
       POSTGRES_DB: ${POSTGRES_DB:-psychometric}
+      REDIS_URL: redis://redis:6379
+      # Required in production (backend fails fast if missing/short, min 32 chars):
+      #   openssl rand -hex 32
+      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in the shell or a compose .env file (min 32 chars)}
+      SESSION_NAME: ${SESSION_NAME:-auth.sid}
+      # Defaults to the real Zetheta platform API; override only for testing.
+      ZETHETA_API_URL: ${ZETHETA_API_URL:-https://www.zetheta.com/wp-json/promptwar/v1/user}
+      # 'zetheta' (default) = platform login only; 'local' adds username/password + guest.
+      AUTH_MODE: ${AUTH_MODE:-zetheta}
       PORT: 5000
     networks:
       - psychometric-ar-game_net
     depends_on:
       postgres:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:5000/health"]
