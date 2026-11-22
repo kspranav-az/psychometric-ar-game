@@ -19,7 +19,7 @@ A browser-based **gamified psychometric assessment platform**, branded **Escape 
 | Persistence | PostgreSQL → Firebase Firestore fallback → LocalStorage (all three written from the client save pipeline) |
 | i18n | i18next + http-backend; 4 locales: `en`, `hi`, `es`, `gu` (524 leaf keys each, key parity enforced) |
 | Tests | Playwright (`scratch/verify_puzzles.js`); no test command in `package.json` |
-| Live URL | https://escaperoom.zetheta.me (Cloudflare flexible → GCP VM `escaperoom`, asia-south1-c, project `promptwars-497703`) |
+| Live URL | https://escaperoom.zetheta.me (Cloudflare flexible → GCP VM `escaperoom`, asia-south1-c, project `promptwars-497703`); auth build live since 2026-11-22 |
 | Deployment | VM runs `docker compose up --build -d` (postgres + redis + backend + nginx sidecar on :80); edge is Cloudflare → VM :80; local mirror via `docker-compose.local.yml` |
 
 ---
@@ -104,9 +104,12 @@ Frontend dev server proxies `/api` and `/auth` to `localhost:5001` (`vite.config
 
 ## Deployment to the VM
 
-Target: GCP VM `escaperoom` (asia-south1-c, project `promptwars-497703`), app dir `~/psychometric-ar-game` (rsync mirror, **no `.git`**). Edge: Cloudflare terminates TLS → origin VM `:80` (the compose sidecar). The VM's `.env` (survives rsync; `--exclude '.env*'`) currently holds `NGINX_PORT`, `POSTGRES_USER/PASSWORD/DB`.
+Target: GCP VM `escaperoom` (asia-south1-c, project `promptwars-497703`), app dir `~/psychometric-ar-game` (rsync mirror, **no `.git`**). Edge: Cloudflare terminates TLS → origin VM `:80` (the compose sidecar). The VM's `.env` (survives rsync; `--exclude '.env*'`) holds `NGINX_PORT`, `POSTGRES_USER/PASSWORD/DB`, and since 2026-11-22 `SESSION_SECRET`.
 
-**Prerequisite since the auth integration (2026-11):** `docker-compose.yml` requires `SESSION_SECRET` (min 32 chars) — compose refuses to start without it. Add once:
+**Deploy log:**
+- **2026-11-22** — auth integration deployed (working tree of branch `phase1-scoring-rebuild`, last commit `95a617f`). Prior live build was the 2026-09-18 rebrand. `SESSION_SECRET` generated on the VM, redis container added, DB migration self-applied (postgres volume preserved, no data loss). All five verification steps below passed live. **Pending on the Zetheta platform side:** point the school-platform post-login redirect at `https://escaperoom.zetheta.me/auth/login?token=…` — until then real platform logins end at `?error=invalid_token` (verified correct fail path) and only guest play is reachable.
+
+**Prerequisite since the auth integration (2026-11):** `docker-compose.yml` requires `SESSION_SECRET` (min 32 chars) — compose refuses to start without it. (Done on the VM 2026-11-22; command kept for any fresh box:)
 
 ```bash
 ssh pranav@escaperoom.asia-south1-c.promptwars-497703 \
