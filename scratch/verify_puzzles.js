@@ -23,6 +23,19 @@ async function verify() {
   console.log(`🔗 Navigating to ${BASE}...`);
   await page.goto(BASE);
 
+  const ENTRY = process.env.E2E_ENTRY || 'local'; // 'local' | 'zetheta'
+
+  if (ENTRY === 'zetheta') {
+    // Production-style entry: the Zetheta platform redirects the browser to
+    // /auth/login?token=..., which validates against the (stubbed) Zetheta API,
+    // sets the session cookie, and redirects back to the app.
+    console.log('🔐 Simulating Zetheta platform redirect: /auth/login?token=good-token');
+    await page.goto(new URL('/auth/login?token=good-token', BASE).href);
+    await page.waitForSelector('button:has-text("Continue as")', { timeout: 30000 });
+    const banner = await page.evaluate(() => document.body.innerText.match(/Signed in as .+/)?.[0]);
+    console.log(`✅ Session restored after platform login: "${banner}"`);
+    await page.click('button:has-text("Continue as")');
+  } else {
   const username = `verify_user_${Date.now()}`;
   const password = 'password123';
 
@@ -40,6 +53,7 @@ async function verify() {
   await page.fill('input[id="username"]', username);
   await page.fill('input[id="password"]', password);
   await page.locator('button:has-text("Launch Escape Theta")').click();
+  }
 
   // ================= PHASE 1 OF SEQUENCE: P2 — Pattern Core (15 trials) =================
   console.log('⌛ Waiting for P2 briefing...');

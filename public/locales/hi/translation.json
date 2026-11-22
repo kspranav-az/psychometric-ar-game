@@ -52,7 +52,10 @@
       "submitRegister": "ऑपरेटर पंजीकृत करें",
       "guestTitle": "त्वरित पहुंच",
       "guestSubtitle": "तुरंत बोर्ड करने के लिए अपना नाम दर्ज करें। अतिथि रिपोर्ट केवल एक बार दिखाई जाती है और सहेजी नहीं जाती।",
-      "submitGuest": "Escape Theta लॉन्च करें"
+      "submitGuest": "Escape Theta लॉन्च करें",
+      "signedInAs": "{{name}} के रूप में साइन इन",
+      "continueButton": "{{name}} के रूप में जारी रखें",
+      "signOut": "साइन आउट"
     },
     "errors": {
       "emptyUsername": "कृपया एक उपयोगकर्ता नाम दर्ज करें।",

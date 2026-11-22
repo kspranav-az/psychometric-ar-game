@@ -54,14 +54,14 @@ export const saveAssessmentResult = async (telemetry, psychometrics) => {
     console.warn("Could not save to localStorage:", e);
   }
 
-  // PostgreSQL API save with Firebase Firestore fallback
+  // PostgreSQL API save with Firebase Firestore fallback (session cookie auth)
   try {
     const response = await fetch('/api/assessments', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${sessionStorage.getItem('escape_theta_token') || ''}`
       },
+      credentials: 'include',
       body: JSON.stringify(payload),
     });
     

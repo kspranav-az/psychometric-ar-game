@@ -5,18 +5,38 @@ import i18n from '../i18n';
 
 export default function WelcomeScreen({ onStart }) {
   const { t } = useTranslation();
+  // Password login/register are local-dev only. In zetheta mode (default,
+  // production) login happens via the Zetheta platform redirecting to
+  // /auth/login?token=..., which sets a session cookie; this app only
+  // restores the session and offers guest play.
+  const LOCAL_AUTH = (import.meta.env.VITE_AUTH_MODE || 'zetheta') === 'local';
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [mode, setMode] = useState('login'); // 'login' | 'register' | 'guest'
+  const [mode, setMode] = useState(LOCAL_AUTH ? 'login' : 'guest'); // 'login' | 'register' | 'guest'
   const [showPassword, setShowPassword] = useState(false);
   const [playMode] = useState('sandbox'); // Fixed to standard 2D simulator mode
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [loading, setLoading] = useState(false);
   const [langDropdownOpen, setLangDropdownOpen] = useState(false);
+  const [sessionUser, setSessionUser] = useState(null); // restored via GET /auth/me
 
   const canvasRef = useRef(null);
   const langDropdownRef = useRef(null);
+
+  // Session restore: show the logged-in name when a valid session cookie exists.
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/auth/me', { credentials: 'include' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && data?.user) {
+          setSessionUser(data.user);
+        }
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     // Close language dropdown when clicking outside
@@ -151,6 +171,7 @@ export default function WelcomeScreen({ onStart }) {
         const response = await fetch('/api/auth/guest', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
           body: JSON.stringify({ username: username.trim() })
         });
         let data = {};
@@ -158,10 +179,9 @@ export default function WelcomeScreen({ onStart }) {
         if (contentType && contentType.includes('application/json')) {
           data = await response.json();
         }
-        if (!response.ok || !data.token) {
+        if (!response.ok) {
           throw new Error(data.error || t('welcome.errors.serverError', { status: response.status }));
         }
-        sessionStorage.setItem('escape_theta_token', data.token);
         setLoading(false);
         onStart({ username: username.trim(), playMode });
       } catch (err) {
@@ -180,6 +200,7 @@ export default function WelcomeScreen({ onStart }) {
         headers: {
           'Content-Type': 'application/json',
         },
+        credentials: 'include',
         body: JSON.stringify({
           username: username.trim(),
           password: password
@@ -197,10 +218,7 @@ export default function WelcomeScreen({ onStart }) {
       }
 
       if (mode === 'login') {
-        if (!data.token) {
-          throw new Error(t('welcome.errors.serverError', { status: response.status }));
-        }
-        sessionStorage.setItem('escape_theta_token', data.token);
+        // Session cookie is set by the server; nothing to store client-side.
         setLoading(false);
         onStart({ username: username.trim(), playMode });
       } else {
@@ -213,6 +231,21 @@ export default function WelcomeScreen({ onStart }) {
       setError(err.message);
       setLoading(false);
     }
+  };
+
+  const handleContinueSession = () => {
+    if (sessionUser) {
+      onStart({ username: sessionUser.username, playMode });
+    }
+  };
+
+  const handleSignOut = async () => {
+    try {
+      await fetch('/auth/logout', { method: 'POST', credentials: 'include' });
+    } catch (e) {
+      // Session may already be gone; clear local state regardless.
+    }
+    setSessionUser(null);
   };
 
   return (
@@ -586,47 +619,51 @@ export default function WelcomeScreen({ onStart }) {
           )}
 
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-            {/* Tab selection */}
+            {/* Tab selection — login/register only exist in local dev mode */}
             <div style={{
               display: 'flex',
               borderBottom: '1px solid var(--border-color)',
               marginBottom: '8px',
               gap: '12px'
             }}>
-              <button
-                type="button"
-                onClick={() => { setMode('login'); setError(''); setSuccessMessage(''); }}
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  borderBottom: mode === 'login' ? '2px solid var(--accent-cyan)' : '2px solid transparent',
-                  color: mode === 'login' ? '#fafafa' : 'var(--text-muted)',
-                  fontSize: '0.92rem',
-                  fontWeight: '600',
-                  padding: '8px 12px 8px 4px',
-                  cursor: 'pointer',
-                  fontFamily: 'var(--font-title)'
-                }}
-              >
-                {t('welcome.form.loginTab')}
-              </button>
-              <button
-                type="button"
-                onClick={() => { setMode('register'); setError(''); setSuccessMessage(''); }}
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  borderBottom: mode === 'register' ? '2px solid var(--accent-cyan)' : '2px solid transparent',
-                  color: mode === 'register' ? '#fafafa' : 'var(--text-muted)',
-                  fontSize: '0.92rem',
-                  fontWeight: '600',
-                  padding: '8px 12px',
-                  cursor: 'pointer',
-                  fontFamily: 'var(--font-title)'
-                }}
-              >
-                {t('welcome.form.signupTab')}
-              </button>
+              {LOCAL_AUTH && (
+                <button
+                  type="button"
+                  onClick={() => { setMode('login'); setError(''); setSuccessMessage(''); }}
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    borderBottom: mode === 'login' ? '2px solid var(--accent-cyan)' : '2px solid transparent',
+                    color: mode === 'login' ? '#fafafa' : 'var(--text-muted)',
+                    fontSize: '0.92rem',
+                    fontWeight: '600',
+                    padding: '8px 12px 8px 4px',
+                    cursor: 'pointer',
+                    fontFamily: 'var(--font-title)'
+                  }}
+                >
+                  {t('welcome.form.loginTab')}
+                </button>
+              )}
+              {LOCAL_AUTH && (
+                <button
+                  type="button"
+                  onClick={() => { setMode('register'); setError(''); setSuccessMessage(''); }}
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    borderBottom: mode === 'register' ? '2px solid var(--accent-cyan)' : '2px solid transparent',
+                    color: mode === 'register' ? '#fafafa' : 'var(--text-muted)',
+                    fontSize: '0.92rem',
+                    fontWeight: '600',
+                    padding: '8px 12px',
+                    cursor: 'pointer',
+                    fontFamily: 'var(--font-title)'
+                  }}
+                >
+                  {t('welcome.form.signupTab')}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => { setMode('guest'); setError(''); setSuccessMessage(''); }}
@@ -645,6 +682,41 @@ export default function WelcomeScreen({ onStart }) {
                 {t('welcome.form.guestTab')}
               </button>
             </div>
+
+            {/* Restored session banner (cookie set by /auth/login or local login) */}
+            {sessionUser && (
+              <div style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '10px',
+                padding: '12px 14px',
+                background: 'rgba(16, 185, 129, 0.05)',
+                border: '1px solid rgba(16, 185, 129, 0.2)',
+                borderRadius: '6px',
+              }}>
+                <span style={{ color: '#fafafa', fontSize: '0.9rem' }}>
+                  {t('welcome.form.signedInAs', { name: sessionUser.username })}
+                </span>
+                <div style={{ display: 'flex', gap: '10px' }}>
+                  <button
+                    type="button"
+                    onClick={handleContinueSession}
+                    className="cyber-button btn-green"
+                    style={{ flex: 1, height: '38px', fontWeight: 600 }}
+                  >
+                    {t('welcome.form.continueButton', { name: sessionUser.username })}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSignOut}
+                    className="cyber-button"
+                    style={{ height: '38px', padding: '0 14px' }}
+                  >
+                    {t('welcome.form.signOut')}
+                  </button>
+                </div>
+              </div>
+            )}
 
             {/* Username / Full name */}
             <div className="cyber-input-group">

@@ -52,7 +52,10 @@
       "submitRegister": "ઓપરેટર રજીસ્ટર કરો",
       "guestTitle": "ઝડપી ઍક્સેસ",
       "guestSubtitle": "તરત જ બોર્ડ થવા માટે તમારું નામ દાખલ કરો. ગેસ્ટ રિપોર્ટ એક વાર બતાવવામાં આવે છે અને સેવ થતા નથી.",
-      "submitGuest": "Escape Theta લોન્ચ કરો"
+      "submitGuest": "Escape Theta લોન્ચ કરો",
+      "signedInAs": "{{name}} તરીકે સાઇન ઇન",
+      "continueButton": "{{name}} તરીકે ચાલુ રાખો",
+      "signOut": "સાઇન આઉટ"
     },
     "errors": {
       "emptyUsername": "કૃપા કરીને યુઝરનેમ દાખલ કરો.",

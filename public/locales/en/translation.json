@@ -52,7 +52,10 @@
       "submitRegister": "Register Operator",
       "guestTitle": "Quick Access",
       "guestSubtitle": "Enter your name to board immediately. Guest reports are shown once and not saved.",
-      "submitGuest": "Launch Escape Theta"
+      "submitGuest": "Launch Escape Theta",
+      "signedInAs": "Signed in as {{name}}",
+      "continueButton": "Continue as {{name}}",
+      "signOut": "Sign out"
     },
     "errors": {
       "emptyUsername": "Please enter a username.",

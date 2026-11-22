@@ -52,7 +52,10 @@
       "submitRegister": "Registrar operador",
       "guestTitle": "Acceso rápido",
       "guestSubtitle": "Ingrese su nombre para abordar de inmediato. Los informes de invitados se muestran una sola vez y no se guardan.",
-      "submitGuest": "Lanzar Escape Theta"
+      "submitGuest": "Lanzar Escape Theta",
+      "signedInAs": "Sesión iniciada como {{name}}",
+      "continueButton": "Continuar como {{name}}",
+      "signOut": "Cerrar sesión"
     },
     "errors": {
       "emptyUsername": "Por favor, ingrese un nombre de usuario.",
