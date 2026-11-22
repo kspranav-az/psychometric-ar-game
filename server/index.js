@@ -212,48 +212,23 @@ async function initDb() {
 }
 
 // ── Auth endpoints ───────────────────────────────────────────────────────────
-// Mounted at /auth. The zetheta strategy is active only in zetheta mode;
-// in local mode the login entry point is intentionally absent (404).
-if (AUTH_MODE === 'zetheta') {
-  const strategy = createZethetaStrategy({
-    sessionService,
-    findUserByCompanyUserId,
-    createUser,
-    updateLastLogin,
-    zethetaApiUrl: ZETHETA_API_URL,
-    loginRedirect: AUTH_LOGIN_REDIRECT,
-    logoutRedirect: AUTH_LOGOUT_REDIRECT,
-  });
-  app.use('/auth', createAuthRouter({
-    strategy,
-    sessionService,
-    logoutRedirect: AUTH_LOGOUT_REDIRECT,
-  }));
-} else {
-  const localAuthRouter = express.Router();
-  localAuthRouter.get('/login', (req, res) => {
-    res.status(404).json({ success: false, error: 'Zetheta login is not available in local auth mode.' });
-  });
-  localAuthRouter.post('/logout', (req, res) => {
-    sessionService.destroySession(req, res)
-      .then(() => res.redirect(AUTH_LOGOUT_REDIRECT))
-      .catch(() => res.redirect(AUTH_LOGOUT_REDIRECT));
-  });
-  localAuthRouter.get('/me', (req, res) => {
-    sessionService.getUser(req, res)
-      .then((user) => {
-        if (!user) return res.status(401).json({ success: false, error: 'Not authenticated' });
-        res.json({ user });
-      })
-      .catch((err) => res.status(503).json({ success: false, error: 'Session store unavailable.' }));
-  });
-  localAuthRouter.get('/status', (req, res) => {
-    sessionService.getUser(req, res)
-      .then((user) => res.json(user ? { authenticated: true, username: user.username, role: user.role } : { authenticated: false }))
-      .catch(() => res.json({ authenticated: false }));
-  });
-  app.use('/auth', localAuthRouter);
-}
+// Mounted at /auth in BOTH modes: GET /auth/login?token=... performs the
+// Zetheta platform handoff (useful in local mode too, against the stub or the
+// real API). Username/password endpoints below are the local-mode-only part.
+const zethetaStrategy = createZethetaStrategy({
+  sessionService,
+  findUserByCompanyUserId,
+  createUser,
+  updateLastLogin,
+  zethetaApiUrl: ZETHETA_API_URL,
+  loginRedirect: AUTH_LOGIN_REDIRECT,
+  logoutRedirect: AUTH_LOGOUT_REDIRECT,
+});
+app.use('/auth', createAuthRouter({
+  strategy: zethetaStrategy,
+  sessionService,
+  logoutRedirect: AUTH_LOGOUT_REDIRECT,
+}));
 
 // Local-mode-only register/login (session cookie instead of bearer token)
 if (AUTH_MODE === 'local') {

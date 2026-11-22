@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 
 const REDIS_CONTAINER = 'psy-auth-test-redis';
 const PG_CONTAINER = 'psy-auth-test-pg';
-const STUB_PORT = 5600;
+const STUB_PORT = 5630; // 5600 is the always-on local demo stub — keep suites separate
 const ZETHEta_PORT = 5601; // (typo guard) — real const below
 const Z_PORT = 5601;
 const L_PORT = 5602;
