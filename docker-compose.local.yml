@@ -36,8 +36,9 @@ services:
       AUTH_MODE: "local"
       SESSION_SECRET: local-dev-session-secret-0123456789
       REDIS_URL: redis://redis:6379
-      # Local Zetheta stub for testing the platform handoff (node scratch/zetheta_stub.mjs)
-      ZETHETA_API_URL: http://host.docker.internal:5600/user
+      # Real Zetheta platform API — tokens come from the school platform redirect.
+      # Point this at `node scratch/zetheta_stub.mjs` (:5600) for offline testing.
+      ZETHETA_API_URL: https://www.zetheta.com/wp-json/promptwar/v1/user
     ports:
       - "5001:5000"
     networks:
