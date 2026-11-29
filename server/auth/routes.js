@@ -2,21 +2,29 @@
 // Auth Module — Routes (ported from promptwars/src/auth/routes)
 // =============================================================================
 // Mounted at /auth:
-//   GET  /login    → initiate login (zetheta strategy in zetheta mode)
-//   POST /logout   → destroy session, clear cookie, redirect
-//   GET  /logout   → convenience variant
-//   GET  /me       → { user } for the current session, else 401
-//   GET  /status   → { authenticated: bool } — never blocks
+//   GET  /login     → initiate login (zetheta token handoff / oauth redirect)
+//   GET  /callback  → oauth mode only (callbackHandler): IdP authorization
+//                     code callback
+//   POST /logout    → destroy session, clear cookie, redirect
+//   GET  /logout    → convenience variant
+//   GET  /me        → { user } for the current session, else 401
+//   GET  /status    → { authenticated: bool } — never blocks
 // =============================================================================
 
 import { Router } from 'express';
 
-export function createAuthRouter({ strategy, sessionService, logoutRedirect, logger = console }) {
+export function createAuthRouter({ strategy, sessionService, logoutRedirect, callbackHandler, logger = console }) {
   const router = Router();
 
   router.get('/login', (req, res) => {
     void strategy.handleLogin(req, res);
   });
+
+  if (callbackHandler) {
+    router.get('/callback', (req, res) => {
+      void callbackHandler(req, res);
+    });
+  }
 
   router.post('/logout', (req, res) => {
     sessionService.destroySession(req, res)

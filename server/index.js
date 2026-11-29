@@ -13,6 +13,8 @@ import {
 } from './auth/session.js';
 import { createAuthMiddleware } from './auth/middleware.js';
 import { createZethetaStrategy } from './auth/zetheta.js';
+import { createOAuthStrategy } from './auth/oauth.js';
+import { verifyIdToken } from './auth/oauthVerify.js';
 import { createAuthRouter } from './auth/routes.js';
 
 dotenv.config();
@@ -24,7 +26,7 @@ app.use(express.json());
 const IS_PRODUCTION = process.env.NODE_ENV === 'production';
 
 // ── Auth configuration ───────────────────────────────────────────────────────
-const AUTH_MODE = process.env.AUTH_MODE || 'zetheta'; // 'zetheta' | 'local'
+const AUTH_MODE = process.env.AUTH_MODE || 'zetheta'; // 'zetheta' | 'local' | 'oauth'
 const SESSION_SECRET = process.env.SESSION_SECRET || '';
 const SESSION_NAME = process.env.SESSION_NAME || 'auth.sid';
 const SESSION_MAX_AGE_MS = Number(process.env.SESSION_MAX_AGE_MS || 30 * 24 * 60 * 60 * 1000);
@@ -34,16 +36,46 @@ const AUTH_LOGOUT_REDIRECT = process.env.AUTH_LOGOUT_REDIRECT || '/login';
 const REDIS_URL = process.env.REDIS_URL || '';
 const MOCK_MODE = process.env.MOCK_MODE === 'true'; // explicit dev-only flag
 
+// OAuth mode (AUTH_MODE=oauth) configuration — all required when the mode is on
+const OAUTH_CONFIG = AUTH_MODE === 'oauth' ? {
+  clientId: process.env.OAUTH_CLIENT_ID || '',
+  clientSecret: process.env.OAUTH_CLIENT_SECRET || '',
+  authorizationUrl: process.env.OAUTH_AUTHORIZATION_URL || '',
+  tokenUrl: process.env.OAUTH_TOKEN_URL || '',
+  jwksUrl: process.env.OAUTH_JWKS_URL || '',
+  redirectUri: process.env.OAUTH_REDIRECT_URI || '',
+  issuer: process.env.OAUTH_ISSUER || '',
+  audience: process.env.OAUTH_AUDIENCE || '',
+} : null;
+
 // Boot check (production): fail fast on missing critical configuration
 if (IS_PRODUCTION) {
   const missing = [];
   if (!SESSION_SECRET || SESSION_SECRET.length < 32) missing.push('SESSION_SECRET (min 32 chars)');
   if (!process.env.ZETHETA_API_URL) missing.push('ZETHETA_API_URL');
   if (!REDIS_URL) missing.push('REDIS_URL');
+  if (OAUTH_CONFIG) {
+    for (const [envName, value] of Object.entries({
+      OAUTH_CLIENT_ID: OAUTH_CONFIG.clientId,
+      OAUTH_CLIENT_SECRET: OAUTH_CONFIG.clientSecret,
+      OAUTH_AUTHORIZATION_URL: OAUTH_CONFIG.authorizationUrl,
+      OAUTH_TOKEN_URL: OAUTH_CONFIG.tokenUrl,
+      OAUTH_JWKS_URL: OAUTH_CONFIG.jwksUrl,
+      OAUTH_REDIRECT_URI: OAUTH_CONFIG.redirectUri,
+      OAUTH_ISSUER: OAUTH_CONFIG.issuer,
+      OAUTH_AUDIENCE: OAUTH_CONFIG.audience,
+    })) {
+      if (!value) missing.push(envName);
+    }
+  }
   if (missing.length > 0) {
     console.error(`❌ Fatal: missing required production environment variables: ${missing.join(', ')}`);
     process.exit(1);
   }
+}
+if (OAUTH_CONFIG && !REDIS_URL) {
+  console.error('❌ Fatal: AUTH_MODE=oauth requires REDIS_URL (pending OAuth state is stored in Redis).');
+  process.exit(1);
 }
 if (!SESSION_SECRET) {
   console.warn('⚠️ SESSION_SECRET not set; using insecure development secret. Set SESSION_SECRET in production.');
@@ -230,6 +262,27 @@ async function createOidcUser({ issuer, sub, username, email, role = 'student' }
   return result.rows[0];
 }
 
+// Map OIDC claims to an internal user: reuse the (issuer, sub) row if present,
+// otherwise link-on-email to an existing account, otherwise create a new row.
+async function mapOidcClaimsToUser(claims) {
+  const issuer = claims.iss;
+  const sub = claims.sub;
+  const email = typeof claims.email === 'string' && claims.email.length > 0 ? claims.email : null;
+  const username = claims.name || claims.preferred_username
+    || (email ? email.split('@')[0] : `user-${String(sub).slice(0, 24)}`);
+
+  const existing = await findUserByOidc(issuer, sub);
+  if (existing) {
+    await updateLastLogin(existing.username, new Date());
+    return existing;
+  }
+  if (email) {
+    const attached = await attachOidcToUser({ email, issuer, sub });
+    if (attached) return attached;
+  }
+  return createOidcUser({ issuer, sub, username, email, role: 'student' });
+}
+
 // ── Schema (with migration for the auth columns) ─────────────────────────────
 async function initDb() {
   if (!pool) return;
@@ -279,23 +332,52 @@ async function initDb() {
 }
 
 // ── Auth endpoints ───────────────────────────────────────────────────────────
-// Mounted at /auth in BOTH modes: GET /auth/login?token=... performs the
-// Zetheta platform handoff (useful in local mode too, against the stub or the
-// real API). Username/password endpoints below are the local-mode-only part.
-const zethetaStrategy = createZethetaStrategy({
-  sessionService,
-  findUserByCompanyUserId,
-  createUser,
-  updateLastLogin,
-  zethetaApiUrl: ZETHETA_API_URL,
-  loginRedirect: AUTH_LOGIN_REDIRECT,
-  logoutRedirect: AUTH_LOGOUT_REDIRECT,
-});
-app.use('/auth', createAuthRouter({
-  strategy: zethetaStrategy,
-  sessionService,
-  logoutRedirect: AUTH_LOGOUT_REDIRECT,
-}));
+// Mounted at /auth in ALL modes. In zetheta/local modes: GET /auth/login?token=...
+// performs the Zetheta platform handoff (kept live in local mode too, against
+// the stub or the real API). In oauth mode: /auth/login redirects to the IdP
+// and GET /auth/callback completes the flow; the zetheta ?token= path is 404.
+if (AUTH_MODE === 'oauth') {
+  const oauthStrategy = createOAuthStrategy({
+    redis,
+    oauthConfig: OAUTH_CONFIG,
+    verifyIdToken,
+    mapClaimsToUser: mapOidcClaimsToUser,
+    sessionService,
+    loginRedirect: AUTH_LOGIN_REDIRECT,
+    logoutRedirect: AUTH_LOGOUT_REDIRECT,
+  });
+  const strategy = {
+    handleLogin: (req, res) => {
+      // The zetheta handoff is disabled in oauth mode — a stray ?token= must
+      // not silently fall through to the oauth redirect.
+      if (req.query['token'] !== undefined) {
+        return res.status(404).json({ success: false, error: 'Not found.' });
+      }
+      return oauthStrategy.handleLogin(req, res);
+    },
+  };
+  app.use('/auth', createAuthRouter({
+    strategy,
+    sessionService,
+    logoutRedirect: AUTH_LOGOUT_REDIRECT,
+    callbackHandler: oauthStrategy.handleCallback,
+  }));
+} else {
+  const zethetaStrategy = createZethetaStrategy({
+    sessionService,
+    findUserByCompanyUserId,
+    createUser,
+    updateLastLogin,
+    zethetaApiUrl: ZETHETA_API_URL,
+    loginRedirect: AUTH_LOGIN_REDIRECT,
+    logoutRedirect: AUTH_LOGOUT_REDIRECT,
+  });
+  app.use('/auth', createAuthRouter({
+    strategy: zethetaStrategy,
+    sessionService,
+    logoutRedirect: AUTH_LOGOUT_REDIRECT,
+  }));
+}
 
 // Local-mode-only register/login (session cookie instead of bearer token)
 if (AUTH_MODE === 'local') {
@@ -484,12 +566,20 @@ app.get('/api/status', (req, res) => {
             me: 'GET /auth/me',
             logout: 'POST /auth/logout'
           }
-        : {
-            login: 'GET /auth/login?token=...',
-            guest: 'POST /api/auth/guest',
-            me: 'GET /auth/me',
-            logout: 'POST /auth/logout'
-          },
+        : AUTH_MODE === 'oauth'
+          ? {
+              login: 'GET /auth/login (redirects to IdP)',
+              callback: 'GET /auth/callback',
+              guest: 'POST /api/auth/guest',
+              me: 'GET /auth/me',
+              logout: 'POST /auth/logout'
+            }
+          : {
+              login: 'GET /auth/login?token=...',
+              guest: 'POST /api/auth/guest',
+              me: 'GET /auth/me',
+              logout: 'POST /auth/logout'
+            },
       assessments: {
         save: 'POST /api/assessments'
       }
