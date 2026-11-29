@@ -138,16 +138,16 @@ GET /auth/callback?code=&state=
 
 ## 4. Verification checklist (all must pass before the final commit)
 
-- [ ] `AUTH_MODE=oauth` full login→callback→session round trip against the stub IdP
-- [ ] Second login reuses the same `users` row; `last_login_at` bumped
-- [ ] All §3.6 negatives: state (missing/wrong/replay), PKCE, nonce replay, wrong alg, bad iss/aud/exp/nbf → correct status, no session
-- [ ] Zetheta `?token=` returns 404 (not silent fallback) in oauth mode
-- [ ] register/login stay 404 in oauth mode; guest works in all three modes
-- [ ] Boot fails fast with a clear message for each missing `OAUTH_*` var
-- [ ] No IdP tokens in any log line or response body
-- [ ] zetheta + local modes: existing unit/integration suites still green (19/19, 15/15)
-- [ ] `vite build` clean; locale parity green
-- [ ] No merge to `staging`, no push, no deploy
+- [x] `AUTH_MODE=oauth` full login→callback→session round trip against the stub IdP
+- [x] Second login reuses the same `users` row; `last_login_at` bumped
+- [x] All §3.6 negatives: state (missing/wrong/replay), PKCE, nonce replay, wrong alg, bad iss/aud/exp/nbf → correct status, no session
+- [x] Zetheta `?token=` returns 404 (not silent fallback) in oauth mode
+- [x] register/login stay 404 in oauth mode; guest works in all three modes
+- [x] Boot fails fast with a clear message for each missing `OAUTH_*` var
+- [x] No IdP tokens in any log line or response body
+- [x] zetheta + local modes: existing unit/integration suites still green (19/19, 15/15)
+- [x] `vite build` clean; locale parity green
+- [x] No merge to `staging`, no push, no deploy
 
 ## 5. Risks & notes
 

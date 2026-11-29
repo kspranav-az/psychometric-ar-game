@@ -156,7 +156,8 @@ Backend (`server/index.js`):
   - `SESSION_SECRET` — min 32 chars; signs session cookies. **Must be present in the VM `.env` before deploy.**
   - `REDIS_URL` — session store (compose wires `redis://redis:6379`; in-memory dev fallback only when not production)
   - `ZETHETA_API_URL` — token validation endpoint (default `https://www.zetheta.com/wp-json/promptwar/v1/user`)
-  - `AUTH_MODE` — `zetheta` (default; platform login only, register/login endpoints 404) | `local` (adds username/password + guest)
+  - `AUTH_MODE` — `zetheta` (default; platform login only, register/login endpoints 404) | `local` (adds username/password + guest) | `oauth` (OIDC Authorization Code + PKCE against any standards IdP; §3.6 of AUTH_INTEGRATION_REQUIREMENTS.md, implemented 2026-11-29 — pending-state in Redis `auth:oauth:<state>` per the doc, diverging from the promptwars reference's cookie storage)
+  - OAuth mode only (all required when `AUTH_MODE=oauth`; boot fails fast otherwise): `OAUTH_CLIENT_ID`, `OAUTH_CLIENT_SECRET`, `OAUTH_AUTHORIZATION_URL`, `OAUTH_TOKEN_URL`, `OAUTH_JWKS_URL`, `OAUTH_REDIRECT_URI`, `OAUTH_ISSUER`, `OAUTH_AUDIENCE`
   - `SESSION_NAME` (default `auth.sid`), `SESSION_MAX_AGE_MS` (default 30 days), `SESSION_DOMAIN` (unset = host-only cookie)
   - `AUTH_LOGIN_REDIRECT` (default `/`), `AUTH_LOGOUT_REDIRECT` (default `/login`)
   - `MOCK_MODE=true` — dev-only synthetic-run flag; never set in production
