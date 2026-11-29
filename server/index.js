@@ -172,6 +172,64 @@ async function createUser({ companyUserId, username, email, role }) {
   return result.rows[0];
 }
 
+// ── OIDC user repository (oauth mode) ─────────────────────────────────────────
+async function findUserByOidc(issuer, sub) {
+  if (!pool) return null;
+  const result = await pool.query(
+    'SELECT username, role FROM users WHERE oidc_issuer = $1 AND oidc_sub = $2',
+    [issuer, sub]
+  );
+  return result.rows[0] || null;
+}
+
+async function findUserByEmail(email) {
+  if (!pool) return null;
+  const result = await pool.query(
+    'SELECT username, role, oidc_issuer, oidc_sub FROM users WHERE email = $1 ORDER BY created_at LIMIT 1',
+    [email]
+  );
+  return result.rows[0] || null;
+}
+
+// Link-on-email: attach this OIDC identity to an existing row matched by email.
+// Refuses to steal a row that already has a different OIDC identity.
+async function attachOidcToUser({ email, issuer, sub }) {
+  const existing = await findUserByEmail(email);
+  if (!existing) return null;
+  if (existing.oidc_issuer && existing.oidc_sub && (existing.oidc_issuer !== issuer || existing.oidc_sub !== sub)) {
+    throw new Error(`Email ${email} is already linked to a different OIDC identity.`);
+  }
+  const result = await pool.query(
+    `UPDATE users SET oidc_issuer = $2, oidc_sub = $3, last_login_at = CURRENT_TIMESTAMP
+     WHERE username = $1 RETURNING username, role`,
+    [existing.username, issuer, sub]
+  );
+  return result.rows[0] || null;
+}
+
+async function createOidcUser({ issuer, sub, username, email, role = 'student' }) {
+  if (!pool) throw new Error('Database unavailable.');
+  const name = String(username || email || `oidc-${sub}`).slice(0, 255);
+  const attempt = await pool.query(
+    `INSERT INTO users (username, password, oidc_issuer, oidc_sub, email, role, last_login_at)
+     VALUES ($1, NULL, $2, $3, $4, $5, CURRENT_TIMESTAMP)
+     ON CONFLICT (username) DO NOTHING
+     RETURNING username, role`,
+    [name, issuer, sub, email, role]
+  );
+  if (attempt.rows.length > 0) return attempt.rows[0];
+  const fallback = `${name} (${sub})`.slice(0, 255);
+  const result = await pool.query(
+    `INSERT INTO users (username, password, oidc_issuer, oidc_sub, email, role, last_login_at)
+     VALUES ($1, NULL, $2, $3, $4, $5, CURRENT_TIMESTAMP)
+     ON CONFLICT (username) DO NOTHING
+     RETURNING username, role`,
+    [fallback, issuer, sub, email, role]
+  );
+  if (result.rows.length === 0) throw new Error(`Could not allocate username for oidc:${sub}`);
+  return result.rows[0];
+}
+
 // ── Schema (with migration for the auth columns) ─────────────────────────────
 async function initDb() {
   if (!pool) return;
@@ -201,10 +259,19 @@ async function initDb() {
     ALTER TABLE users ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'student';
     ALTER TABLE users ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMPTZ;
   `;
+  // Migration 2026-11 (oauth): OIDC identity columns — additive, idempotent.
+  // Postgres unique indexes treat NULLs as distinct, so zetheta/local rows
+  // (NULL, NULL) do not collide.
+  const migrateOidc = `
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS oidc_issuer TEXT;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS oidc_sub TEXT;
+    CREATE UNIQUE INDEX IF NOT EXISTS users_oidc_unique ON users (oidc_issuer, oidc_sub);
+  `;
   try {
     await pool.query(createUsersTable);
     await pool.query(createAssessmentsTable);
     await pool.query(migrateUsers);
+    await pool.query(migrateOidc);
     console.log('✅ Database schema initialized ("users" and "assessments" tables ready).');
   } catch (error) {
     console.error('❌ Failed to initialize database schema:', error.message);
