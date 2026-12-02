@@ -20,6 +20,7 @@ export default function WelcomeScreen({ onStart }) {
   const [loading, setLoading] = useState(false);
   const [langDropdownOpen, setLangDropdownOpen] = useState(false);
   const [sessionUser, setSessionUser] = useState(null); // restored via GET /auth/me
+  const [serverAuthMode, setServerAuthMode] = useState(null); // from GET /api_status (auth_mode)
 
   const canvasRef = useRef(null);
   const langDropdownRef = useRef(null);
@@ -32,6 +33,20 @@ export default function WelcomeScreen({ onStart }) {
       .then((data) => {
         if (!cancelled && data?.user) {
           setSessionUser(data.user);
+        }
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+
+  // Backend auth mode (zetheta | local | oauth) — drives the OAuth login button.
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/status')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && data?.auth_mode) {
+          setServerAuthMode(data.auth_mode);
         }
       })
       .catch(() => {});
@@ -587,6 +602,30 @@ export default function WelcomeScreen({ onStart }) {
             <Activity size={14} style={{ color: 'var(--accent-cyan)' }} />
             <span>{t('welcome.form.meta')}</span>
           </div>
+
+          {/* OAuth entry point: backend in oauth mode and no active session →
+              send the browser through the IdP login (GET /auth/login redirects). */}
+          {serverAuthMode === 'oauth' && !sessionUser && (
+            <button
+              type="button"
+              onClick={() => window.location.assign('/auth/login')}
+              className="cyber-button outline-hover-cyan"
+              style={{
+                width: '100%',
+                height: '44px',
+                marginBottom: '15px',
+                fontWeight: 600,
+                fontSize: '0.95rem',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '8px'
+              }}
+            >
+              <Shield size={16} />
+              {t('welcome.form.loginWithZetheta')}
+            </button>
+          )}
 
           {/* Notifications */}
           {successMessage && (

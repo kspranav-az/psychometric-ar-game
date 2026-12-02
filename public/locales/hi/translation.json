@@ -54,6 +54,7 @@
       "guestSubtitle": "तुरंत बोर्ड करने के लिए अपना नाम दर्ज करें। अतिथि रिपोर्ट केवल एक बार दिखाई जाती है और सहेजी नहीं जाती।",
       "submitGuest": "Escape Theta लॉन्च करें",
       "signedInAs": "{{name}} के रूप में साइन इन",
+      "loginWithZetheta": "Zetheta से लॉगिन करें",
       "continueButton": "{{name}} के रूप में जारी रखें",
       "signOut": "साइन आउट"
     },

@@ -54,6 +54,7 @@
       "guestSubtitle": "Enter your name to board immediately. Guest reports are shown once and not saved.",
       "submitGuest": "Launch Escape Theta",
       "signedInAs": "Signed in as {{name}}",
+      "loginWithZetheta": "Login with Zetheta",
       "continueButton": "Continue as {{name}}",
       "signOut": "Sign out"
     },
