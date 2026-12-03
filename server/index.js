@@ -20,6 +20,7 @@ import { createAuthRouter } from './auth/routes.js';
 import { createEventProvisioning } from './events/provisioning.js';
 import { createRateLimiter, rateLimitMiddleware } from './events/rateLimit.js';
 import { buildScoreProfile, isRunCompleted } from './events/scoreProfile.js';
+import { assembleReport, reportOnce, createReportDrain } from './events/report.js';
 
 dotenv.config();
 
@@ -73,6 +74,14 @@ const eventModeConfigured = () => (
 if (!eventModeConfigured()) {
   console.warn('⚠️ Event mode (Zeckathon) not fully configured — event endpoints will 503 until JWT_HANDOFF_* / ZECKATHON_* / EVENT_PROVISIONING_API_KEYS are set.');
 }
+// Zeckathon score-report drain: 30 s ticks over pending_reports, exponential
+// backoff, at-least-once delivery (Zeckathon dedupes by launch_id — §8).
+const reportDrain = createReportDrain({
+  getPool: () => pool,
+  resultsUrl: ZECKATHON_RESULTS_URL,
+  apiKey: ZECKATHON_API_KEY,
+});
+reportDrain.start();
 
 // Boot check (production): fail fast on missing critical configuration
 if (IS_PRODUCTION) {
@@ -747,6 +756,52 @@ app.post('/api/assessments', requireAuth, async (req, res) => {
 
       // Release the one-live-run guard regardless of completion (launch consumed).
       await redis.del(`auth:event:live:${eventId}:${username}`).catch(() => {});
+
+      // ── Zeckathon reporting (spec §8): internal record is already durable
+      //    (§8.3). Enqueue the outbox row, then attempt immediate delivery;
+      //    failures stay in pending_reports for the drain worker.
+      const reportBody = assembleReport({ launchId, profile, completed, eventId, occurredAt: new Date() });
+      let pendingId = null;
+      try {
+        const q = await pool.query(
+          'INSERT INTO pending_reports (event_run_id, body) VALUES ($1, $2) RETURNING id',
+          [runId, JSON.stringify(reportBody)]
+        );
+        pendingId = q.rows[0].id;
+      } catch (e) {
+        console.error(`❌ pending_reports enqueue failed (launch ${launchId}): ${e.message}`);
+      }
+      if (pendingId !== null && ZECKATHON_API_KEY) {
+        reportOnce(reportBody, { resultsUrl: ZECKATHON_RESULTS_URL, apiKey: ZECKATHON_API_KEY })
+          .then(async (outcome) => {
+            try {
+              if (outcome.outcome === 'SENT' || outcome.outcome === 'DUPLICATE') {
+                await pool.query('DELETE FROM pending_reports WHERE id = $1', [pendingId]);
+                await pool.query(
+                  `UPDATE event_runs SET report_status = $1, last_report_response = $2, reported_at = CURRENT_TIMESTAMP WHERE id = $3`,
+                  [`REPORTED_${outcome.outcome}`, String(outcome.status), runId]
+                );
+                console.log(`✅ Zeckathon report ${outcome.outcome} (run ${runId}, status ${outcome.status}).`);
+              } else if (outcome.outcome === 'FAILED_NO_RETRY') {
+                await pool.query('DELETE FROM pending_reports WHERE id = $1', [pendingId]);
+                await pool.query(
+                  `UPDATE event_runs SET report_status = 'FAILED', last_report_response = $1 WHERE id = $2`,
+                  [`${outcome.status} no-retry`, runId]
+                );
+                console.error(`⚠️ Zeckathon report FAILED_NO_RETRY (run ${runId}) status=${outcome.status} — manual intervention required.`);
+              } else {
+                await pool.query(
+                  `UPDATE event_runs SET report_attempts = report_attempts + 1, last_report_response = $1 WHERE id = $2`,
+                  [outcome.detail ?? `status ${outcome.status}`, runId]
+                );
+                console.warn(`⚠️ Zeckathon report deferred to drain (run ${runId}): ${outcome.detail ?? `status ${outcome.status}`}`);
+              }
+            } catch (e) {
+              console.error(`❌ report post-processing failed (run ${runId}): ${e.message}`);
+            }
+          })
+          .catch(() => {});
+      }
 
       console.log(`✅ Event run saved: ${runId} (event ${eventId}, completed=${completed})`);
       return res.status(201).json({ success: true, mode: 'event', runId, completed });
