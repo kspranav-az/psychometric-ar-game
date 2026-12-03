@@ -1,0 +1,1040 @@
+{
+  "welcome": {
+    "badge": "UNA MISIÓN DE RESCATE DE ZETHETA",
+    "title": "Escape Theta",
+    "description": "Una nave llamada Theta se apagó cerca del cinturón exterior. Su baliza logró conectar contigo. Cinco sistemas necesitan una mano humana. No hay nota mínima de aprobación, pero está puntuado, y sales con un informe sobre cómo piensas.",
+    "phases": [
+      {
+        "title": "SISTEMA 1: Núcleo de Patrones",
+        "tag": "LÓGICA",
+        "description": "La cuadrícula de luces solo responde a secuencias. Estudia lo que brilla, adivina qué sigue y el relé se mantiene."
+      },
+      {
+        "title": "SISTEMA 2: Bóveda de Memoria",
+        "tag": "MEMORIA",
+        "description": "La mitad del archivo de la nave se corrompió en el salto. Voltea lo que queda y encuentra los pares antes de que la unidad falle."
+      },
+      {
+        "title": "SISTEMA 3: Comunicaciones de Tripulación",
+        "tag": "EMPATÍA",
+        "description": "Tres supervivientes esperan en la línea: una científica, un ingeniero y un niño que nadie registró. Escúchalos a todos y luego decide quién sale primero."
+      },
+      {
+        "title": "SISTEMA 4: Laboratorio de Trayectorias",
+        "tag": "CREATIVIDAD",
+        "description": "Gravedad cero, un solo intento. Traza el camino que lleva la bola exactamente donde tiene que caer."
+      },
+      {
+        "title": "SISTEMA 5: Rastreador de Señales",
+        "tag": "ATENCIÓN",
+        "description": "Seis contenedores en el visor y una sola baliza activa. No le quites el ojo mientras el cinturón se desplaza."
+      }
+    ],
+    "form": {
+      "loginTitle": "Terminal de embarque",
+      "registerTitle": "Registrar cuenta",
+      "loginSubtitle": "Ingrese sus credenciales para autorizar la sincronización.",
+      "registerSubtitle": "Cree sus credenciales para comenzar los registros del perfil cognitivo.",
+      "meta": "5 sistemas • aprox. 15 minutos • sin respuestas correctas o incorrectas",
+      "successMessage": "¡Cuenta creada con éxito! Por favor, inicie sesión ahora.",
+      "loginTab": "Iniciar sesión",
+      "signupTab": "Registrarse",
+      "guestTab": "Invitado",
+      "usernameLabel": "Nombre de usuario",
+      "usernamePlaceholder": "Ingrese nombre de usuario...",
+      "fullNameLabel": "Nombre completo",
+      "fullNamePlaceholder": "Ingrese su nombre completo...",
+      "passwordLabel": "Contraseña",
+      "passwordPlaceholder": "Ingrese contraseña...",
+      "forgotPassword": "¿Olvidó su contraseña?",
+      "submitLoading": "Autenticando...",
+      "submitLogin": "Lanzar Escape Theta",
+      "submitRegister": "Registrar operador",
+      "guestTitle": "Acceso rápido",
+      "guestSubtitle": "Ingrese su nombre para abordar de inmediato. Los informes de invitados se muestran una sola vez y no se guardan.",
+      "submitGuest": "Lanzar Escape Theta",
+      "signedInAs": "Sesión iniciada como {{name}}",
+      "loginWithZetheta": "Iniciar sesión con Zetheta",
+      "continueButton": "Continuar como {{name}}",
+      "signOut": "Cerrar sesión"
+    },
+    "errors": {
+      "emptyUsername": "Por favor, ingrese un nombre de usuario.",
+      "emptyPassword": "Por favor, ingrese una contraseña.",
+      "emptyFullName": "Por favor, ingrese su nombre completo.",
+      "serverError": "Error del servidor (Estado: {{status}}). Asegúrese de que el servidor backend esté en funcionamiento.",
+      "passwordRecovery": "Recuperación de contraseña: por seguridad, los restablecimientos en desarrollo local requieren una alineación manual de la base de datos, o puede registrar un nuevo nombre de operador.",
+      "zeckathon_missing_token": "No se encontró el token de acceso. Vuelve a entrar desde la página de Zeckathon.",
+      "zeckathon_invalid_token": "Tu enlace de acceso caducó o no es válido. Vuelve a entrar desde la página de Zeckathon.",
+      "zeckathon_replay": "Este enlace ya fue usado. Vuelve a entrar desde la página de Zeckathon para obtener uno nuevo.",
+      "zeckathon_unknown_event": "Este evento no está activo en este juego. Vuelve a entrar desde la página de Zeckathon.",
+      "zeckathon_event_closed": "Este evento está cerrado. Vuelve a entrar desde la página de Zeckathon.",
+      "zeckathon_run_in_progress": "Ya tienes una partida en curso en este evento. Termínala o vuelve a entrar desde la página de Zeckathon.",
+      "zeckathon_auth_failed": "Error de inicio de sesión. Vuelve a entrar desde la página de Zeckathon.",
+      "zeckathon_generic": "Error de inicio de sesión. Vuelve a entrar desde la página de Zeckathon."
+    },
+    "language": {
+      "label": "Cambiar idioma",
+      "en": "English",
+      "hi": "हिन्दी",
+      "es": "Español",
+      "gu": "ગુજરાતી"
+    },
+    "event": {
+      "banner": "Estás jugando en {{event}}",
+      "endsAt": "El evento termina el {{date}}",
+      "standingsTitle": "Clasificación en vivo",
+      "colRank": "#",
+      "colPlayer": "Jugador",
+      "colScore": "Puntuación",
+      "colTime": "Tiempo",
+      "empty": "Aún no hay rondas completadas. ¡Sé el primero!"
+    }
+  },
+  "hud": {
+    "header": {
+      "title": "ESCAPE THETA",
+      "systemOnline": "SISTEMA: EN LÍNEA",
+      "phaseLabel": "Sistema {{num}}",
+      "timeLabel": "TIEMPO: {{time}}",
+      "multiplierLabel": "MULTIPLICADOR: x{{multiplier}}",
+      "multiplierTooltip": "Se obtiene al responder correctamente secuencias consecutivas del Núcleo de Patrones. Aumenta tu puntuación en los sistemas posteriores.",
+      "operationalBriefing": "INFORME OPERATIVO",
+      "missionStatus": "ESTADO DE LA MISIÓN",
+      "overallProgress": "Progreso general",
+      "currentObjective": "Objetivo actual",
+      "puzzleProgress": "Progreso del rompecabezas",
+      "attempts": "Intentos",
+      "correctAnswers": "Respuestas correctas"
+    },
+    "levelMeta": {
+      "difficultyLabel": "DIFICULTAD",
+      "estTimeLabel": "TIEMPO EST.",
+      "logicLabel": "LÓGICA",
+      "diff": {
+        "hard": "DIFÍCIL",
+        "medium": "MEDIO",
+        "easy": "FÁCIL",
+        "default": "MEDIO"
+      },
+      "time": {
+        "p1": "3-5 MIN",
+        "p2": "2-3 MIN",
+        "p3": "3-4 MIN",
+        "p4": "1-2 MIN",
+        "p5": "2-3 MIN",
+        "default": "2 MIN"
+      },
+      "code": {
+        "p1": "PHYS-01",
+        "p2": "LOGC-02",
+        "p3": "EQ-03",
+        "p4": "MEM-04",
+        "p5": "ATTN-05",
+        "default": "CORE"
+      }
+    },
+    "phase": {
+      "title": {
+        "p1": "Sistema {{num}}: Laboratorio de Trayectorias",
+        "p2": "Sistema {{num}}: Núcleo de Patrones",
+        "p3": "Sistema {{num}}: Comunicaciones de Tripulación",
+        "p4": "Sistema {{num}}: Bóveda de Memoria",
+        "p5": "Sistema {{num}}: Rastreador de Señales",
+        "default": "Sistema {{num}}"
+      },
+      "description": {
+        "p1": "Construye una trayectoria. Añade rampas, muelles o palancas, y gíralos para que la bola caiga de forma segura en el portal objetivo verde.",
+        "p2": "Analiza las reglas de progresión de las formas geométricas. Haz clic en la opción de abajo que encaje con el patrón de la secuencia lógica.",
+        "p3": "Establece enlaces de sincronización neuronal para rescatar a los supervivientes. Inspecciona y habla con la Dra. Evelyn, Marcus y Leo para priorizar el orden de rescate.",
+        "p4": "Empareja 6 pares de cartas de formas geométricas. Memoriza la ubicación de las formas durante los 10 segundos iniciales de visualización, luego selecciona los números de carta coincidentes (#01-#12) para limpiar la cuadrícula.",
+        "p5": "Observa dónde se esconde la bola bajo el cubilete. Sigue los cubiletes de cerca mientras se mueven y barajan, luego adivina en qué ranura de cubilete se esconde la bola objetivo."
+      }
+    },
+    "objective": {
+      "p1": "Construir camino hacia el portal verde",
+      "p2": "Encontrar el patrón perdido",
+      "p3": "Priorizar la secuencia de sincronización de rescate",
+      "p4": "Emparejar todas las tarjetas holográficas",
+      "p5": "Rastrear el contenedor de la bola"
+    },
+    "progress": {
+      "p1": "Elementos de zona de pruebas: {{count}} / 4",
+      "p2": "Patrón {{current}} / {{total}}",
+      "p3": "NPCs inspeccionados: {{count}} / 3",
+      "p4": "Pares emparejados: {{count}} / 6",
+      "p5": "Aciertos: {{count}} / {{total}}",
+      "p5Complete": "Todos los sistemas restaurados"
+    },
+    "logs": {
+      "initial": [
+        "Calibrando el motor de lógica cognitiva...",
+        "Listo para la captura de patrones de respuesta del candidato...",
+        "Registro de telemetría activo."
+      ],
+      "telemetryLabel": "REGISTRO DE TELEMETRÍA DEL SISTEMA",
+      "p1": {
+        "simulationActive": "Motor de simulación física activo. Evaluando trayectoria de prueba...",
+        "success": "Objetivo alineado. Analizando eficiencia de planificación y ruta lógica.",
+        "failed": "Desviación de trayectoria detectada. Midiendo latencia de ajuste...",
+        "itemPlaced": "Planificación espacial activa: el candidato ha colocado un componente en el sandbox ({{count}} elementos en total)."
+      },
+      "p2": {
+        "playing": "Prueba de patrón de formas inicializada. Midiendo velocidad de reconocimiento (Prueba {{current}}/{{total}}).",
+        "success": "Patrones de formas finalizados. Calculando índice de precisión de razonamiento."
+      },
+      "p3": {
+        "inspecting": "Inspeccionando perfil de la tripulación. Registrando elecciones de evaluación social...",
+        "deciding": "Protocolo de priorización activo: analizando clasificación de valores del candidato..."
+      },
+      "p4": {
+        "memorizing": "Matriz de memoria activa. Midiendo tiempo de retención de amplitud de dígitos...",
+        "playing": "Par holográfico emparejado. Rastreando tasa de recuerdo y eficiencia de clic ({{matched}}/{{total}} despejados).",
+        "success": "Cuadrícula descifrada. Calibración de retención de memoria completa."
+      },
+      "p5": {
+        "shuffling": "Rastreo de cilindros: pods de contención intercambiándose. Capturando precisión de seguimiento de atención...",
+        "guess": "Indicador de selección activo. Evaluando retención de enfoque de rastreo...",
+        "success": "Núcleo centinela sincronizado. Precisión de atención alta registrada."
+      }
+    },
+    "hints": {
+      "button": "PISTA",
+      "title": "Asesor de instrucciones",
+      "closeButton": "CERRAR ASESOR",
+      "p1": "NIVEL 1: Haz clic en rampas, muelles o palancas para añadir herramientas. Muévelas o rótalas. Pulsa LANZAR BOLA para ver si la bola cae en el portal objetivo verde.",
+      "p2": "NIVEL 2: Comprueba el orden de las formas, la lógica de conteo o las tasas de giro. Haz clic en las teclas de respuesta correctas para continuar.",
+      "p3": "NIVEL 3: Haz clic en Inspeccionar junto a los tres supervivientes. Habla con Marcus, Evelyn y Leo. Una vez escaneados, elige a quién darás prioridad para extraer.",
+      "p4": "NIVEL 4: Memoriza las cartas. Haz clic para girarlas. Selecciona los gemelos para despejar parejas. Se deducen 5 puntos por cada error.",
+      "p5": "NIVEL 5: Rastrea los nodos objetivo ocultos. Sigue los cilindros que se barajan. Adivina la ranura correcta del recipiente.",
+      "default": "Completa las interacciones visuales para eludir el bloqueo."
+    },
+    "walkthrough": {
+      "guideAdvisor": "GUÍA ASESOR ({{title}})",
+      "prev": "ANTERIOR",
+      "next": "SIGUIENTE",
+      "title": {
+        "p1": {
+          "1": "Cómo jugar",
+          "2": "Añadir una herramienta",
+          "3": "Ajustar la herramienta",
+          "4": "Soltar la pelota"
+        },
+        "p2": {
+          "1": "Empezar",
+          "2": "Encontrar el patrón",
+          "3": "Elegir forma"
+        },
+        "p3": {
+          "1": "Instrucciones",
+          "2": "Inspeccionar al científico",
+          "3": "Enviar mensaje",
+          "4": "Volver a la lista",
+          "5": "Rescatar",
+          "6": "Elegir a quién salvar primero"
+        },
+        "p4": {
+          "1": "Empezar",
+          "2": "Recordar posiciones",
+          "3": "Voltear carta",
+          "4": "Encontrar pareja"
+        },
+        "p5": {
+          "1": "Observar la pelota",
+          "2": "Seguir los vasos",
+          "3": "Adivinar el vaso"
+        }
+      },
+      "description": {
+        "p1": {
+          "1": "Mira la demostración de las instrucciones del nivel y haz clic en INICIAR EL JUEGO.",
+          "2": "Haz clic en +Rampa, +Muelle o +Palanca abajo para añadirlo al tablero.",
+          "3": "Haz clic en la herramienta colocada para mostrar sus controles.",
+          "4": "Mueve o gira la herramienta, luego haz clic en LANZAR PRUEBA para dejar caer la bola en el portal verde."
+        },
+        "p2": {
+          "1": "Mira la demostración del patrón de formas y haz clic en INICIAR EL JUEGO.",
+          "2": "Observa las formas giratorias en la pantalla y elige la opción de abajo que encaje con el patrón.",
+          "3": "Responde a los 5 patrones de formas, luego haz clic en ENVIAR RESPUESTAS."
+        },
+        "p3": {
+          "1": "Mira la animación del escáner, luego haz clic en INICIAR EL JUEGO.",
+          "2": "Haz clic en 'Inspeccionar' junto a la Dra. Evelyn para hablar con ella.",
+          "3": "Elige una opción de respuesta para enviársela.",
+          "4": "Haz clic en 'VOLVER A LA LISTA' para regresar.",
+          "5": "Habla con todos los supervivientes, luego haz clic en 'INICIAR SISTEMA DE RESCATE'.",
+          "6": "Selecciona a quién quieres salvar primero."
+        },
+        "p4": {
+          "1": "Mira la vista previa de emparejamiento de cartas y haz clic en INICIAR EL JUEGO.",
+          "2": "Recuerda las posiciones de las cartas durante la vista previa de 10 segundos.",
+          "3": "Haz clic en una carta para darle la vuelta.",
+          "4": "Haz clic en otra carta con la misma forma para encontrar el par."
+        },
+        "p5": {
+          "1": "Encuentra la bola bajo el cubilete, luego haz clic en 'INICIAR BARAJADO'.",
+          "2": "Observa los cubiletes de cerca mientras se mueven e intercambian posiciones.",
+          "3": "Haz clic en la ranura donde está escondida la bola y haz clic en CONFIRMAR."
+        }
+      },
+      "demo": {
+        "p1": {
+          "targetAcquired": "OBJETIVO ADQUIRIDO",
+          "simulationRun": "EJECUCIÓN DE SIMULACIÓN"
+        },
+        "p2": {
+          "selectHint": "👇 Selecciona [{{answer}}]",
+          "streakDetected": "RACHA DETECTADA: ÉXITO",
+          "preview": "VISTA PREVIA DEL PATRÓN"
+        },
+        "p3": {
+          "inspecting": "INSPECCIONANDO: DRA. EVELYN",
+          "dialogueResponse": "RESPUESTA DE DIÁLOGO: [A] Empática",
+          "preview": "VISTA PREVIA DEL LOCALIZADOR ESPACIAL",
+          "npcs": {
+            "scientist": "Dra. Evelyn",
+            "engineer": "Marcus",
+            "child": "Leo"
+          }
+        },
+        "p4": {
+          "matchAccrued": "EMPAREJAMIENTO CUÁNTICO OBTENIDO: +10 PTS",
+          "preview": "VISTA PREVIA DE CUADRÍCULA DE MEMORIA"
+        },
+        "p5": {
+          "cupHint": "👇 Cubilete {{cup}}",
+          "preview": "VISTA PREVIA DEL RASTREADOR DE ATENCIÓN"
+        },
+        "pointingHand": "👇"
+      }
+    },
+    "checklist": {
+      "p1": [
+        {
+          "label": "Añade al menos 1 herramienta de trazado"
+        },
+        {
+          "label": "Trayectoria de la bola objetivo simulada"
+        },
+        {
+          "label": "Guía la bola hasta el portal objetivo"
+        }
+      ],
+      "p2": {
+        "start": "Comenzar la secuencia de formas",
+        "trial": "Completar la prueba de patrón {{current}}/5",
+        "final": "Enviar los patrones de formas finales"
+      },
+      "p3": {
+        "scientist": "Inspeccionar a la Dra. Evelyn (Científica)",
+        "engineer": "Inspeccionar a Marcus (Ingeniero)",
+        "child": "Inspeccionar a Leo (Niño)",
+        "prioritize": "Priorizar al miembro de la tripulación a salvar"
+      },
+      "p4": {
+        "memorize": "Esperar al intervalo de memorización",
+        "match": "Girar y emparejar pares de formas",
+        "clear": "Despejar la cuadrícula de cartas emparejando pares"
+      },
+      "p5": {
+        "trigger": "Activar el proceso de barajar las copas",
+        "follow": "Seguir de cerca las copas en movimiento",
+        "guess": "Adivinar la copa que oculta la bola"
+      }
+    },
+    "controls": {
+      "phase1": {
+        "startButton": "COMENZAR EL JUEGO",
+        "pathConstructors": "CONSTRUCTORES DE TRAYECTORIA",
+        "addRamp": "+ Rampa",
+        "addSpring": "+ Resorte",
+        "addLever": "+ Palanca",
+        "addPortal": "+ Portales",
+        "toolInformation": "INFORMACIÓN DE LA HERRAMIENTA",
+        "hoverHint": "💡 Pasa el ratón sobre cualquier botón de constructor para ver sus propiedades físicas, dimensiones y función en el juego.",
+        "selectedLabel": "{{type}} SELECCIONADO",
+        "adjustHint": "Ajusta la rotación y las coordenadas de las herramientas a continuación",
+        "deleteButton": "Eliminar",
+        "clickToolHint": "💡 Haz clic en cualquier herramienta colocada en la escena para moverla o rotarla.",
+        "launchButton": "LANZAR BOLA",
+        "resetButton": "REINICIAR",
+        "newLayoutButton": "🎲 NUEVO DISEÑO",
+        "tools": {
+          "ramp": {
+            "title": "📐 Rampa de gravedad",
+            "desc": "Una pista de viga inclinada. Desliza la bola hacia abajo, convirtiendo el impulso vertical en una velocidad horizontal guiada.",
+            "impact": "Impacto físico: Guía el ángulo y la dirección de deslizamiento"
+          },
+          "spring": {
+            "title": "🌀 Resorte de rebote",
+            "desc": "Una plataforma de lanzamiento enrollada. Lanza la bola con una alta velocidad ascendente tras la colisión.",
+            "impact": "Impacto físico: Alta aceleración vertical ascendente"
+          },
+          "lever": {
+            "title": "⚖️ Palanca de equilibrio",
+            "desc": "Una plataforma tipo balancín pivotada en el centro. Se inclina automáticamente bajo la gravedad o el impacto de la bola para redirigir su trayectoria.",
+            "impact": "Impacto físico: Puente rotacional basado en la gravedad"
+          },
+          "portal": {
+            "title": "🌌 Portales cuánticos vinculados",
+            "desc": "Un par de portales vinculados. Entrar por el Portal A (Azul) teletransporta instantáneamente la bola fuera del Portal B (Naranja), preservando el impulso.",
+            "impact": "Impacto físico: Transferencia de impulso espacialmente vinculada"
+          }
+        }
+      },
+      "phase2": {
+        "startButton": "COMENZAR PATRONES DE FORMAS",
+        "completeButton": "COMPLETAR ETAPA",
+        "patternProgress": "PATRÓN {{current}} DE {{total}}",
+        "streakLabel": "RACHA: {{streak}}",
+        "toast": {
+          "correctTitle": "¡Respuesta correcta!",
+          "wrongTitle": "¡Respuesta incorrecta!",
+          "correctMessage": "Opción {{option}}: {{desc}}",
+          "wrongMessage": "La respuesta correcta era la Opción {{option}}: {{desc}}"
+        }
+      },
+      "phase3": {
+        "startButton": "EMPEZAR A ESCANEAR A LA TRIPULACIÓN",
+        "chooseLabel": "ELIGE A QUIÉN RESCATAR PRIMERO:",
+        "saveScientist": "🧪 Salvar a la Dra. Evelyn",
+        "saveEngineer": "⚡ Salvar a Marcus",
+        "saveChild": "🧸 Salvar a Leo",
+        "alertNeedAll": "⚠️ Por favor, habla con las tres personas antes de elegir a quién salvar.",
+        "alertNeedAllShort": "⚠️ Por favor, habla primero con las 3 personas.",
+        "startRescueButton": "INICIAR MISIÓN DE RESCATE",
+        "allContacted": "¡Contactado con las 3 personas! Listo para elegir a quién salvar.",
+        "talkedWith": "Hablado con {{count}}/3 personas."
+      },
+      "phase4": {
+        "startButton": "INICIAR JUEGO DE MEMORIA",
+        "completeButton": "COMPLETAR ETAPA",
+        "timeoutTitle": "⚠️ BLOQUEO DE MEMORIA DEL NÚCLEO DEC: TIEMPO AGOTADO",
+        "retryButton": "REINTENTAR CUADRÍCULA DE EMPAREJAMIENTO",
+        "pairsLabel": "PARES:",
+        "movesLabel": "MOVIMIENTOS:",
+        "errorsLabel": "ERRORES:",
+        "memorizeTimeLabel": "TIEMPO DE MEMORIZACIÓN:",
+        "timeRemainingLabel": "TIEMPO RESTANTE:",
+        "pairsValue": "{{count}}/{{total}}",
+        "movesValue": "{{count}}",
+        "errorsValue": "{{count}}",
+        "memorizeTimeValue": "{{time}}s",
+        "timeRemainingValue": "{{time}}s"
+      },
+      "phase5": {
+        "startButton": "INICIAR BARAJADO",
+        "shufflingText": "🔄 BARAJANDO CILINDROS...",
+        "revealingText": "⏳ REVELANDO NÚCLEO OBJETIVO...",
+        "finishButton": "COMPLETAR MISIÓN",
+        "nextTrialButton": "SIGUIENTE INTENTO ({{current}}/{{total}})",
+        "incorrectTitle": "⚠️ SELECCIÓN INCORRECTA: OBJETIVO PERDIDO",
+        "selectedLabel": "Seleccionado: {{id}}",
+        "chooseCup": "Elige la copa que esconde la bola.",
+        "confirmButton": "CONFIRMAR ADIVINANZA",
+        "selectExactlyOne": "⚠️ ERROR DE SELECCIÓN: Por favor, selecciona exactamente 1 copa."
+      }
+    },
+    "patterns": [
+      {
+        "title": "Ciclo de Formas y Colores",
+        "description": "Sigue el orden de las formas y el orden de los colores al mismo tiempo.",
+        "explanation": "Las formas avanzan esfera → cono → cilindro → caja → toro mientras los colores avanzan cian → verde → rojo → amarillo → púrpura. La siguiente figura es un toro púrpura.",
+        "sequence": [
+          "Esfera Cian",
+          "Cono Verde",
+          "Cilindro Rojo",
+          "Caja Amarilla",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Toro Púrpura",
+            "desc": "Toro Púrpura"
+          },
+          {
+            "label": "Toro Azul",
+            "desc": "Toro Azul"
+          },
+          {
+            "label": "Caja Púrpura",
+            "desc": "Caja Púrpura"
+          },
+          {
+            "label": "Toro Amarillo",
+            "desc": "Toro Amarillo"
+          }
+        ]
+      },
+      {
+        "title": "Pasos de Velocidad de Giro",
+        "description": "Observa qué tan rápido gira cada anillo.",
+        "explanation": "La velocidad de giro aumenta 20 en cada paso (20 → 40 → 60 → 80 → 100) mientras los colores siguen su ciclo. La siguiente figura es un toro naranja girando a 100.",
+        "sequence": [
+          "Toro Verde 20",
+          "Toro Cian 40",
+          "Toro Rojo 60",
+          "Toro Amarillo 80",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Toro Amarillo",
+            "desc": "Toro Amarillo"
+          },
+          {
+            "label": "Toro Naranja 100",
+            "desc": "Toro Naranja 100"
+          },
+          {
+            "label": "Toro Verde",
+            "desc": "Toro Verde"
+          },
+          {
+            "label": "Esfera Naranja",
+            "desc": "Esfera Naranja"
+          }
+        ]
+      },
+      {
+        "title": "Relevo de Ejes de Rotación",
+        "description": "Sigue las formas y los colores mientras se turnan.",
+        "explanation": "Las formas ciclan caja → cilindro → toro mientras los colores avanzan rojo → azul → verde → naranja → púrpura. La siguiente figura es un cilindro púrpura.",
+        "sequence": [
+          "Caja Roja",
+          "Cilindro Azul",
+          "Toro Verde",
+          "Caja Naranja",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Cilindro Púrpura",
+            "desc": "Cilindro Púrpura"
+          },
+          {
+            "label": "Caja Púrpura",
+            "desc": "Caja Púrpura"
+          },
+          {
+            "label": "Cilindro Azul",
+            "desc": "Cilindro Azul"
+          },
+          {
+            "label": "Toro Naranja",
+            "desc": "Toro Naranja"
+          }
+        ]
+      },
+      {
+        "title": "Alturas Ascendentes",
+        "description": "Observa cómo la altura sube paso a paso.",
+        "explanation": "Cada figura sube el mismo paso mientras las formas ciclan cono → toro → esfera → cilindro y el primer color regresa. La siguiente figura es un cono amarillo.",
+        "sequence": [
+          "Cono Amarillo",
+          "Toro Rosa",
+          "Esfera Cian",
+          "Cilindro Verde",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Cono Amarillo",
+            "desc": "Cono Amarillo"
+          },
+          {
+            "label": "Cono Verde",
+            "desc": "Cono Verde"
+          },
+          {
+            "label": "Esfera Rosa",
+            "desc": "Esfera Rosa"
+          },
+          {
+            "label": "Toro Amarillo",
+            "desc": "Toro Amarillo"
+          }
+        ]
+      },
+      {
+        "title": "Escala Creciente",
+        "description": "Las formas se alternan mientras el tamaño crece cada vez más rápido.",
+        "explanation": "Esfera y caja se alternan en azul y púrpura, y la escala crece con pasos crecientes (+0.10, +0.15, +0.20, +0.25). La siguiente figura es una esfera azul.",
+        "sequence": [
+          "Esfera Azul",
+          "Caja Púrpura",
+          "Esfera Azul",
+          "Caja Púrpura",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Esfera Azul",
+            "desc": "Esfera Azul"
+          },
+          {
+            "label": "Caja Azul",
+            "desc": "Caja Azul"
+          },
+          {
+            "label": "Esfera Púrpura",
+            "desc": "Esfera Púrpura"
+          },
+          {
+            "label": "Esfera Roja",
+            "desc": "Esfera Roja"
+          }
+        ]
+      },
+      {
+        "title": "Acumulación de Rotación",
+        "description": "El anillo gira más en cada paso.",
+        "explanation": "El toro rota 45° más en cada paso (0 → 45 → 90 → 135 → 180) con un color verde constante. La siguiente figura es un toro verde en 180°.",
+        "sequence": [
+          "Toro Verde 0°",
+          "Toro Verde 45°",
+          "Toro Verde 90°",
+          "Toro Verde 135°",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Toro Verde 180°",
+            "desc": "Toro Verde 180°"
+          },
+          {
+            "label": "Toro Verde 135°",
+            "desc": "Toro Verde 135°"
+          },
+          {
+            "label": "Toro Amarillo 180°",
+            "desc": "Toro Amarillo 180°"
+          },
+          {
+            "label": "Esfera Verde 180°",
+            "desc": "Esfera Verde 180°"
+          }
+        ]
+      },
+      {
+        "title": "Orden Arcoíris",
+        "description": "Una sola forma recorre los colores del espectro.",
+        "explanation": "La esfera se mantiene constante mientras el color avanza por el espectro: rojo → naranja → amarillo → verde → azul. La siguiente figura es una esfera azul.",
+        "sequence": [
+          "Esfera Roja",
+          "Esfera Naranja",
+          "Esfera Amarilla",
+          "Esfera Verde",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Esfera Azul",
+            "desc": "Esfera Azul"
+          },
+          {
+            "label": "Esfera Púrpura",
+            "desc": "Esfera Púrpura"
+          },
+          {
+            "label": "Caja Azul",
+            "desc": "Caja Azul"
+          },
+          {
+            "label": "Esfera Verde",
+            "desc": "Esfera Verde"
+          }
+        ]
+      },
+      {
+        "title": "Alternancia Constante",
+        "description": "Dos figuras se turnan.",
+        "explanation": "Cono y toro se alternan, cada uno conservando su color (cono rojo, toro azul). La siguiente figura es el cono rojo.",
+        "sequence": [
+          "Cono Rojo",
+          "Toro Azul",
+          "Cono Rojo",
+          "Toro Azul",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Cono Rojo",
+            "desc": "Cono Rojo"
+          },
+          {
+            "label": "Toro Azul",
+            "desc": "Toro Azul"
+          },
+          {
+            "label": "Cono Azul",
+            "desc": "Cono Azul"
+          },
+          {
+            "label": "Esfera Roja",
+            "desc": "Esfera Roja"
+          }
+        ]
+      },
+      {
+        "title": "Crecimiento Constante",
+        "description": "La misma figura crece un paso fijo.",
+        "explanation": "El cilindro púrpura crece 0.10 en cada paso (0.15 → 0.25 → 0.35 → 0.45 → 0.55). La siguiente figura es un cilindro púrpura en 0.55.",
+        "sequence": [
+          "Cilindro Púrpura 0.15",
+          "Cilindro Púrpura 0.25",
+          "Cilindro Púrpura 0.35",
+          "Cilindro Púrpura 0.45",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Cilindro Púrpura 0.55",
+            "desc": "Cilindro Púrpura 0.55"
+          },
+          {
+            "label": "Cilindro Púrpura 0.45",
+            "desc": "Cilindro Púrpura 0.45"
+          },
+          {
+            "label": "Cilindro Naranja 0.55",
+            "desc": "Cilindro Naranja 0.55"
+          },
+          {
+            "label": "Esfera Púrpura 0.55",
+            "desc": "Esfera Púrpura 0.55"
+          }
+        ]
+      },
+      {
+        "title": "Alturas Descendentes",
+        "description": "La altura baja un paso fijo.",
+        "explanation": "La esfera cian desciende 0.3 en cada paso (0.6 → 0.3 → 0.0 → −0.3 → −0.6). La siguiente figura es una esfera cian en −0.6.",
+        "sequence": [
+          "Esfera Cian 0.6",
+          "Esfera Cian 0.3",
+          "Esfera Cian 0.0",
+          "Esfera Cian -0.3",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Esfera Cian -0.6",
+            "desc": "Esfera Cian -0.6"
+          },
+          {
+            "label": "Esfera Cian 0.0",
+            "desc": "Esfera Cian 0.0"
+          },
+          {
+            "label": "Esfera Rosa -0.6",
+            "desc": "Esfera Rosa -0.6"
+          },
+          {
+            "label": "Cono Cian -0.6",
+            "desc": "Cono Cian -0.6"
+          }
+        ]
+      },
+      {
+        "title": "Giro Doble",
+        "description": "El giro se duplica en cada paso.",
+        "explanation": "La velocidad de giro se duplica en cada paso (10 → 20 → 40 → 80 → 160) sobre un toro rojo constante. La siguiente figura es un toro rojo girando a 160.",
+        "sequence": [
+          "Toro Rojo 10",
+          "Toro Rojo 20",
+          "Toro Rojo 40",
+          "Toro Rojo 80",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Toro Rojo 160",
+            "desc": "Toro Rojo 160"
+          },
+          {
+            "label": "Toro Rojo 80",
+            "desc": "Toro Rojo 80"
+          },
+          {
+            "label": "Toro Cian 160",
+            "desc": "Toro Cian 160"
+          },
+          {
+            "label": "Esfera Roja 160",
+            "desc": "Esfera Roja 160"
+          }
+        ]
+      },
+      {
+        "title": "Doble Ciclo",
+        "description": "La forma y el color ciclan por separado.",
+        "explanation": "Las formas ciclan esfera → cono → caja mientras los colores ciclan rojo → azul → verde, y ambos reinician juntos. La siguiente figura es un cono azul.",
+        "sequence": [
+          "Esfera Roja",
+          "Cono Azul",
+          "Caja Verde",
+          "Esfera Roja",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Cono Azul",
+            "desc": "Cono Azul"
+          },
+          {
+            "label": "Cono Rojo",
+            "desc": "Cono Rojo"
+          },
+          {
+            "label": "Esfera Azul",
+            "desc": "Esfera Azul"
+          },
+          {
+            "label": "Caja Verde",
+            "desc": "Caja Verde"
+          }
+        ]
+      },
+      {
+        "title": "Combinaciones de Ejes",
+        "description": "Las inclinaciones combinan dos ejes a la vez.",
+        "explanation": "El eje de rotación cicla x → y → z, y luego los pares se combinan (x+y, después y+z), mientras las formas ciclan cilindro → caja → toro. La siguiente figura es una caja naranja inclinada en y y z.",
+        "sequence": [
+          "Cilindro Naranja x",
+          "Caja Naranja y",
+          "Toro Naranja z",
+          "Cilindro Naranja x+y",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Caja Naranja y+z",
+            "desc": "Caja Naranja y+z"
+          },
+          {
+            "label": "Caja Naranja x+z",
+            "desc": "Caja Naranja x+z"
+          },
+          {
+            "label": "Cilindro Naranja y+z",
+            "desc": "Cilindro Naranja y+z"
+          },
+          {
+            "label": "Caja Naranja x+y",
+            "desc": "Caja Naranja x+y"
+          }
+        ]
+      },
+      {
+        "title": "Cristal Cambia Color",
+        "description": "El cristal alterna entre dos colores.",
+        "explanation": "El octaedro alterna cian y verde. La siguiente figura es un octaedro cian.",
+        "sequence": [
+          "Octaedro Cian",
+          "Octaedro Verde",
+          "Octaedro Cian",
+          "Octaedro Verde",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Octaedro Cian",
+            "desc": "Octaedro Cian"
+          },
+          {
+            "label": "Octaedro Verde",
+            "desc": "Octaedro Verde"
+          },
+          {
+            "label": "Esfera Cian",
+            "desc": "Esfera Cian"
+          },
+          {
+            "label": "Octaedro Amarillo",
+            "desc": "Octaedro Amarillo"
+          }
+        ]
+      },
+      {
+        "title": "Tamaño Pulsante",
+        "description": "El anillo crece y se encoge por turnos.",
+        "explanation": "El toro púrpura alterna entre escala 0.5 y 0.3. La siguiente figura es el toro púrpura grande (0.5).",
+        "sequence": [
+          "Toro Púrpura 0.5",
+          "Toro Púrpura 0.3",
+          "Toro Púrpura 0.5",
+          "Toro Púrpura 0.3",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Toro Púrpura 0.5",
+            "desc": "Toro Púrpura 0.5"
+          },
+          {
+            "label": "Toro Púrpura 0.3",
+            "desc": "Toro Púrpura 0.3"
+          },
+          {
+            "label": "Toro Naranja 0.5",
+            "desc": "Toro Naranja 0.5"
+          },
+          {
+            "label": "Esfera Púrpura 0.5",
+            "desc": "Esfera Púrpura 0.5"
+          }
+        ]
+      }
+    ],
+    "radar": {
+      "p1": "Núcleo objetivo de zona de pruebas",
+      "p2": "Núcleo de patrón lógico",
+      "p3Scientist": "Dra. Evelyn (Científica)",
+      "p3Engineer": "Marcus (Ingeniero)",
+      "p3Child": "Leo (Niño)",
+      "p4": "Módulo de descifrado",
+      "p5": "Núcleo del centinela A.R.I.A."
+    }
+  },
+  "game": {
+    "p1": {
+      "spawnLabel": "APARICIÓN",
+      "targetLabel": "OBJETIVO",
+      "portALabel": "PUERTO A",
+      "portBLabel": "PUERTO B",
+      "controls": {
+        "click": "🖱️ Haz clic para seleccionar",
+        "drag": "🖐️ Arrastra para mover",
+        "rotate": "⌨️ [R] para rotar",
+        "delete": "⌨️ [Retroceso] para eliminar"
+      }
+    },
+    "p2": {
+      "stepLabel": "PASO {{step}}"
+    },
+    "p3": {
+      "commsStatusLabel": "ESTADO DEL ENLACE DE COMUNICACIONES:",
+      "commsStatusCount": "{{count}} / 3 sobrevivientes contactados",
+      "readStories": "📖 LEER HISTORIAS DE LOS SOBREVIVIENTES",
+      "closeStories": "📖 CERRAR HISTORIAS",
+      "allContacted": "✅ ¡3 personas contactadas! Elige a quién rescatar primero a continuación.",
+      "clickToTalk": "👈 Haz clic en cualquier tarjeta de abajo para hablar con ellos",
+      "briefingTitle": "📖 INFORME DE MISIÓN DE EMERGENCIA",
+      "urgentRescue": "⚠️ RESCATE URGENTE",
+      "briefingText": "Una explosión rompió las puertas en el Sector 7. Tres personas están atrapadas en habitaciones separadas. El edificio se está desmoronando rápidamente. Solo tienes ",
+      "briefingTeam": "1 equipo de rescate listo",
+      "briefingTextEnd": ". Haz clic en cada persona para hablar con ellos, luego decide a quién salvar primero.",
+      "roleLabel": "Rol: {{role}}",
+      "status": {
+        "active": "⚡ ENLACE ACTIVO",
+        "connected": "✅ CONECTADO",
+        "disconnected": "🔌 DESCONECTADO"
+      },
+      "button": {
+        "talking": "⚡ HABLANDO POR COMUNICACIONES",
+        "contacted": "✅ CONTACTO ESTABLECIDO",
+        "talk": "💬 HABLAR CON EL SOBREVIVIENTE"
+      },
+      "chooseWhatToSay": "💬 ELIGE QUÉ DECIR:",
+      "npcs": {
+        "scientist": {
+          "name": "Dra. Evelyn (Científica)",
+          "title": "Dra. Evelyn (Científica)",
+          "role": "Médica y Científica",
+          "desc": "Médica de la estación atrapada en la Habitación 1.",
+          "plea": "“¡La máquina de aire se rompió! Gas peligroso está llenando mi habitación rápidamente. ¡Sálvame primero para que podamos arreglar el oxígeno juntos!”",
+          "choices": {
+            "analytical": "“¿Podemos arreglar la máquina de aire de forma remota desde mi computadora?”",
+            "empathic": "“¿Estás herida? Mantén la calma, estoy trabajando para salvarte.”",
+            "strategic": "“¿Puedes cerrar la válvula de gas principal ahora mismo?”",
+            "direct": "“¡Presiona el botón rojo de emergencia en tu pared para detener el gas!”"
+          }
+        },
+        "engineer": {
+          "name": "Marcus (Ingeniero)",
+          "title": "Marcus (Ingeniero)",
+          "role": "Ingeniero Jefe",
+          "desc": "Ingeniero jefe atrapado cerca del generador en la Habitación 2.",
+          "plea": "“¡El generador de energía se está calentando demasiado! ¡Podría explotar en 3 minutos! Necesito presionar el botón de parada. ¡Si salvas a alguien más primero, todo el edificio podría explotar!”",
+          "choices": {
+            "analytical": "“¿Cuánto tiempo tenemos antes de que el generador se sobrecaliente?”",
+            "empathic": "“Tu seguridad es importante para nosotros. No entres en pánico, te salvaremos.”",
+            "strategic": "“¿Puedes cerrar las puertas de seguridad para bloquear el fuego?”",
+            "direct": "“¡Tira de la palanca de emergencia grande para apagar la energía ahora!”"
+          }
+        },
+        "child": {
+          "name": "Leo (Niño)",
+          "title": "Leo (Niño)",
+          "role": "Niño atrapado",
+          "desc": "Niño de 8 años atrapado bajo muebles pesados en la Habitación 3.",
+          "plea": "“*llorando* ¡Tengo miedo! ¡Un gabinete pesado se cayó y no puedo mover mi pierna! Alarmas fuertes están sonando por todos lados. ¡Por favor, ayúdame a salir!”",
+          "choices": {
+            "analytical": "“Leo, mira a tu alrededor en tu habitación. ¿Puedes ver una manija de puerta verde?”",
+            "empathic": "“¡Todo va a estar bien, Leo! Estoy justo aquí. No te preocupes, no te dejaré.”",
+            "strategic": "“Intenta arrastrarte dentro del pequeño refugio de metal debajo del escritorio.”",
+            "direct": "“¡Escúchame, Leo! Respira hondo y desliza tus piernas hacia afuera lentamente.”"
+          }
+        }
+      }
+    },
+    "p4": {
+      "memorizeLabel": "🧠 MEMORIZA LAS UBICACIONES DE LAS TARJETAS Y LOS NÚMEROS (#01 - #12)",
+      "matchedPairsLabel": "PARES EMPAREJADOS:",
+      "movesLabel": "MOVIMIENTOS: ",
+      "errorsLabel": "ERRORES: ",
+      "timerLabel": "⏳ {{time}}s",
+      "pairTitle": "Par {{num}}",
+      "matchBadge": "✓ COINCIDENCIA",
+      "mismatchBadge": "✕ NO COINCIDE"
+    },
+    "p5": {
+      "cupLabel": "TAZA {{num}}"
+    }
+  },
+  "results": {
+    "header": {
+      "badge": "DOSIER DE EVALUACIÓN",
+      "title": "Informe de Evaluación Cognitiva",
+      "profileLabel": "Perfil del candidato:",
+      "playAgain": "Jugar de nuevo"
+    },
+    "phases": {
+      "prefix": "Sistema ",
+      "phase1": "Sistema 1",
+      "phase2": "Sistema 2",
+      "phase3": "Sistema 3",
+      "phase4": "Sistema 4",
+      "phase5": "Sistema 5"
+    },
+    "status": {
+      "completeTitle": "Evaluación Completada",
+      "incompleteTitle": "EVALUACIÓN INCOMPLETA",
+      "incompleteDesc": "Este informe no muestra puntuaciones hasta que se completen los tres sistemas evaluados.",
+      "missingModules": "Sistemas evaluados faltantes: {{modules}}"
+    },
+    "modules": {
+      "engagementTitle": "MÓDULOS DE PARTICIPACIÓN",
+      "engagementNotScored": "Participación — no evaluado",
+      "patternReasoning": {
+        "label": "Razonamiento de Patrones",
+        "desc": "Precisión en 15 pruebas de continuación de patrones."
+      },
+      "memoryEfficiency": {
+        "label": "Eficiencia de Memoria",
+        "desc": "Eficiencia en el juego de cartas respecto al mínimo de movimientos posibles."
+      },
+      "attention": {
+        "label": "Atención",
+        "desc": "Precisión siguiendo el objetivo a lo largo de 10 pruebas de barajado."
+      }
+    },
+    "sync": {
+      "saving": "Guardando resultados de la evaluación...",
+      "cloud": "Tus resultados se han guardado correctamente.",
+      "local": "Tus resultados se han guardado localmente."
+    },
+    "referenceIdPrefix": "ID de Referencia: #"
+  }
+}

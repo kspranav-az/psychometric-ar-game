@@ -112,14 +112,26 @@ body {
   left: 0;
   width: 100%;
   height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 10;
+}
+
+/* The moving band is a clipped pseudo-element so its transform
+   never extends the page's scrollable area. */
+.scanline-overlay::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -100%;
+  height: 100%;
   background: linear-gradient(
     to bottom,
     rgba(255, 255, 255, 0),
     rgba(6, 182, 212, 0.03) 50%,
     rgba(255, 255, 255, 0)
   );
-  pointer-events: none;
-  z-index: 10;
   animation: scanline 6s linear infinite;
 }
 
@@ -411,9 +423,96 @@ h1, h2, h3, .heading-font {
   width: 100%;
 }
 
+/* Zetheta branding */
+@keyframes zethetaPulse {
+  0% {
+    filter: drop-shadow(0 0 2px rgba(242, 111, 39, 0.35));
+  }
+  100% {
+    filter: drop-shadow(0 0 8px rgba(242, 111, 39, 0.8));
+  }
+}
+
+.zetheta-mark {
+  animation: zethetaPulse 2.4s ease-in-out infinite alternate;
+}
+
+.zetheta-mark-subtle {
+  animation: zethetaPulse 3.2s ease-in-out infinite alternate;
+}
+
+.zetheta-powered {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.zetheta-powered-caption {
+  font-size: 0.62rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: var(--text-muted);
+  font-family: var(--font-title);
+  display: block;
+  line-height: 1.2;
+}
+
+.zetheta-powered-word {
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 1.05rem;
+  letter-spacing: 2px;
+  color: #fafafa;
+  text-shadow: 0 0 10px rgba(242, 111, 39, 0.55);
+  line-height: 1.2;
+}
+
+@keyframes zethetaShimmer {
+  0% { background-position: -200% center; }
+  100% { background-position: 200% center; }
+}
+
+.zetheta-shimmer {
+  background: linear-gradient(
+    90deg,
+    #fafafa 0%,
+    #fafafa 40%,
+    #fcb318 50%,
+    #fafafa 60%,
+    #fafafa 100%
+  );
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+  animation: zethetaShimmer 3.5s linear infinite;
+}
+
+/* Print-only branding (official logo on light paper) */
+.zetheta-print-only {
+  display: none;
+}
+
+/* Report page: counteract the responsive root font-size inflation
+   and keep action buttons on one line. */
+.results-scale {
+  zoom: 0.85;
+}
+
+.results-scale .cyber-button {
+  white-space: nowrap;
+}
+
+@media print {
+  .results-scale {
+    zoom: 1;
+  }
+}
+
 /* Toast notifications */
-.toast-container {
-  position: fixed;
+.toast-container {  position: fixed;
   bottom: 24px;
   right: 24px;
   display: flex;
@@ -499,13 +598,37 @@ h1, h2, h3, .heading-font {
 .welcome-container {
   min-height: 100vh;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  flex-direction: column;
   position: relative;
   width: 100%;
-  padding: 40px 20px;
+  padding: 24px 20px 16px;
   box-sizing: border-box;
   z-index: 2;
+}
+
+.welcome-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  flex-shrink: 0;
+}
+
+.welcome-main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 24px 0;
+}
+
+.welcome-footer {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  padding-top: 12px;
+  flex-shrink: 0;
 }
 
 /* Onboarding Page Layout Balance */

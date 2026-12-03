@@ -1,0 +1,203 @@
+# Project Context
+
+## What This Is
+
+A browser-based **gamified psychometric assessment platform**, branded **Escape Theta — A Zetheta Rescue Mission**. Users board a drifting ship, restore five interactive systems while the game records behavioral telemetry, then receive a cognitive/personality report with benchmark comparisons.
+
+> **Naming history:** the project was originally the "Psychometric Assessment Game" (files, DB, containers still carry `psychometric-ar-game` names — internal identifiers were deliberately left unchanged). In Sept 2026 the UI copy was rebranded to "Escape Theta"; see `REBRAND.md` for the full checklist and follow-ups.
+>
+> **Clarification on "AR":** older files/documents refer to an "AR" escape room, but the actual implementation is a **2D HTML5 Canvas + React web app** with no AR/VR, camera, or sensor usage.
+
+---
+
+## Quick Facts
+
+| Item | Value |
+|------|-------|
+| Stack | React 18, Vite, HTML5 Canvas, Node.js, Express, PostgreSQL |
+| Auth | Signed HTTP-only session cookie (`auth.sid`), Redis-backed; login via Zetheta platform handoff (`/auth/login?token=…`, production) or username/password + guest (local dev mode `AUTH_MODE=local`); SHA-256 password hashing (local mode only) |
+| Persistence | PostgreSQL → Firebase Firestore fallback → LocalStorage (all three written from the client save pipeline) |
+| i18n | i18next + http-backend; 4 locales: `en`, `hi`, `es`, `gu` (524 leaf keys each, key parity enforced) |
+| Tests | Playwright (`scratch/verify_puzzles.js`); no test command in `package.json` |
+| Live URL | https://escaperoom.zetheta.me (Cloudflare flexible → GCP VM `escaperoom`, asia-south1-c, project `promptwars-497703`); auth build live since 2026-11-22 |
+| Deployment | VM runs `docker compose up --build -d` (postgres + redis + backend + nginx sidecar on :80); edge is Cloudflare → VM :80; local mirror via `docker-compose.local.yml` |
+
+---
+
+## The Five Systems (UI order)
+
+Internal puzzle keys are unchanged from the original build; only display copy was rebranded. Display order is still `2 → 4 → 3 → 1 → 5` (defined by `PUZZLE_SEQUENCE` in `src/App.jsx:219`):
+
+| System (UI) | Internal Puzzle | Gameplay | Measures (claimed) |
+|-------------|-----------------|----------|--------------------|
+| 1 — Pattern Core | `puzzle2` | Shape pattern prediction, 5 fixed trials (answers hardcoded `PATTERNS` in `PuzzleHUD.jsx:7-93`) | Logic (analytical), conscientiousness |
+| 2 — Memory Vault | `puzzle4` | 12-card memory match, 10s memorize + 60s countdown (only timed puzzle; timeout → free retry, no penalty) | Conscientiousness, "digit span" |
+| 3 — Crew Comms | `puzzle3` | Dialogue with 3 NPCs (scientist/engineer/child) + rescue prioritization | EQ, empathy |
+| 4 — Trajectory Lab | `puzzle1` | Physics sandbox — build a path to roll a ball into a target; layout randomized per entry | Creativity, spatial planning |
+| 5 — Signal Tracker | `puzzle5` | Follow the ball under 6 cups — **exactly 1 trial** (`p5TotalTrials = 1`, `PuzzleHUD.jsx:1096`) | Attention, composure |
+
+---
+
+## How Scoring Works
+
+- Telemetry: `src/utils/telemetry.js` — per-puzzle counters (clicks, hints, errors, attempts, resets), start/end times, completion payloads, plus a chronological `actionsLog` of micro-events.
+- Scoring: `src/utils/scoring.js` — point sums per trait (analytical, conscientiousness, stressManagement, eq, creativity) + 5 sub-metrics (logicalMapping, attentionConsistency, composureUnderPressure, empathyRigor, spatialInnovation). A puzzle contributes only if `completed && !skipped`. Final values clamped to 15–99 (0 if nothing completed).
+- Triggered on last puzzle completion in `src/App.jsx:315-333`, then saved via `saveAssessmentResult` (`src/firebase.js`).
+- Grade S/A/B/C from trait average (≥85/≥75/≥60) in `ResultsDashboard.jsx:42-59`.
+
+### Known scoring/reporting caveats (do not "fix" without user request)
+
+- **Percentile ("Top 35.4%") and cohort benchmark bars (72/70/65/68/64, "Enterprise cores") are hardcoded** in `ResultsDashboard.jsx:323,331,568-572` — no cohort data exists.
+- **Careers engine not implemented** — `top_career: "N/A"`, `careers: []` hardcoded in `firebase.js:43-44`; DB columns exist but always receive N/A.
+- The richest data — full `actionsLog` (per-trial response times, card flips, sandbox actions) — is **discarded at save time**; only `actionsCount` is sent (`firebase.js:38-41`).
+- P4 "maxDigitSpan" is actually pairs-matched capped at 6 (`GameScene2D.jsx:402,410`); `pairsMatched`/`totalMoves`/time-remaining are never sent.
+- P3 `discoveredNPCs` is never included in the completion payload, so the EQ bonus at `scoring.js:112` is unreachable.
+- `?autosolve=true` / `?bypass=true` / `?puzzle=N` URL hooks generate synthetic perfect assessments indistinguishable from real ones in the DB (`App.jsx:224-242,341-389`).
+- `/api/assessments` has no auth — any client can post arbitrary telemetry (`server/index.js:99`); server mock mode auto-accepts unknown logins (`server/index.js:191-199`).
+- Report Reference ID is cosmetic, derived from operator name + timestamp (`ResultsDashboard.jsx:219`).
+
+A full psychometric audit (mechanisms, data flow, scoring validity concerns, research questions) lives in **`GAME_MECHANISM_AND_DATA.md`** and **`PSYCHOMETRIC_RESEARCH_QUESTIONS.md`** (written 2026-09-22).
+
+---
+
+## Key Files
+
+| File | Responsibility |
+|------|----------------|
+| `src/App.jsx` | App orchestrator, state initialization, puzzle completion lifecycle, autosolve/bypass hooks |
+| `src/components/GameScene2D.jsx` | Canvas rendering and per-puzzle input handling (P1/P3/P4 logic; very large) |
+| `src/components/PuzzleHUD.jsx` | Controls, timers, walkthrough, HUD, P2/P5 logic, phase transitions (very large) |
+| `src/components/WelcomeScreen.jsx` | Landing / login / register / guest screen |
+| `src/components/ResultsDashboard.jsx` | Final report with radar chart, grade, hardcoded percentile/benchmark |
+| `src/utils/telemetry.js` | Behavioral event logging |
+| `src/utils/scoring.js` | Telemetry → psychometric trait scores |
+| `src/firebase.js` | Save pipeline: localStorage + POST `/api/assessments` + Firestore fallback |
+| `src/i18n.js` | i18next config (fallback `en`, cache-bust `v=2`) |
+| `server/index.js` | Express API, auth, assessment writes, DB schema init |
+| `sidecar.conf` | nginx config for static + `/api` proxy (single exposed port in compose) |
+| `REBRAND.md` | Escape Theta rebrand checklist + follow-up notes |
+| `GAME_MECHANISM_AND_DATA.md` | Mechanism/data/scoring audit (for cross-game comparison) |
+| `PSYCHOMETRIC_RESEARCH_QUESTIONS.md` | Validity/reliability/fairness research questions |
+
+UI copy lives in `public/locales/{en,hi,es,gu}/translation.json` — always edit all four together (key + placeholder parity).
+
+---
+
+## Local Development
+
+Full stack via Docker (recommended):
+```bash
+docker compose -f docker-compose.local.yml up --build
+# frontend → http://localhost:5173, backend API proxied, postgres on host :5433
+# (host 5432 is taken by another local stack — do not change the mapping)
+```
+
+Manual dev:
+```bash
+npm install && docker compose -f docker-compose.local.yml up -d   # API on :5001 (compose; macOS ControlCenter squats :5000)
+npm install && npm run dev                                        # Vite dev server, proxies /api + /auth → :5001
+```
+
+Frontend dev server proxies `/api` and `/auth` to `localhost:5001` (`vite.config.js`); set `VITE_AUTH_MODE=local` as a shell env to get the username/password form in dev (`.env*` files are git-ignored and can't be committed).
+
+---
+
+## Deployment to the VM
+
+Target: GCP VM `escaperoom` (asia-south1-c, project `promptwars-497703`), app dir `~/psychometric-ar-game` (rsync mirror, **no `.git`**). Edge: Cloudflare terminates TLS → origin VM `:80` (the compose sidecar). The VM's `.env` (survives rsync; `--exclude '.env*'`) holds `NGINX_PORT`, `POSTGRES_USER/PASSWORD/DB`, and since 2026-11-22 `SESSION_SECRET`.
+
+**Deploy log:**
+- **2026-12-03 (later)** — Zeckathon keys received and event mode switched live on the VM: `JWT_HANDOFF_*` (iss `https://www.zeckathon.com`, aud `escape-theta`, JWKS at `zeckathon.com/api/games/launch/jwks.json`), sha256 hashes of the two provisioning keys (`zkp_…` primary + spare), `zkg_…` reporting key, `PUBLIC_BASE_URL` — all appended to the VM `.env`; backend recreated, boot log clean (no event-mode warning). Live smoke green: provisioning 201 + idempotent 200 (both keys valid, bad key 401), launch `missing_token`/`invalid_token` 302s, leaderboard 200, JWKS reachable from the VM (200). **Contract loop closed same day:** Zeckathon's real round `zk-h38-r1` auto-provisioned (`evt_56141c080ecd2b0d86`), real launches landed sessions, run COMPLETED and reported `SENT 201` with repeat deliveries deduped `DUPLICATE 200`; their token/provisioned `ends_at` mismatch exercised the warn-and-trust-ours path; result with facets confirmed on the Zeckathon dashboard. Event mode is production-live.
+- **2026-12-03** — Zeckathon event mode deployed (branch `phase1-scoring-rebuild`, commit `12ab5ed`): provisioning API, JWT launch handoff (`/auth/zeckathon`), event-path scoring + `event_runs`/`pending_reports` tables (self-applied, additive), Zeckathon reporting outbox/drain, public in-game leaderboard, welcome-screen event banner + standings. **Event endpoints 503 by design until Zeckathon issues the real keys** (boot-warn policy; the compose passthroughs for `JWT_HANDOFF_*` / `ZECKATHON_*` / `EVENT_PROVISIONING_API_KEYS` / `PUBLIC_BASE_URL` are live — flip on by appending the vars to the VM `.env`). Live verified: site 200, `/api/status` JSON (`auth_mode=oauth` unchanged), OAuth login → IdP 302 with PKCE intact, bundle hash matches local build, event endpoints 503-gated.
+- **2026-12-02** — OAuth mode deployed and switched live: `AUTH_MODE=oauth` with the Zetheta IdP (`34.100.229.153.sslip.io`), 8 `OAUTH_*` vars in the VM `.env`, compose passthrough for those vars added (commit `1df2de0` — first boot fail-fasted as designed until the passthrough landed), welcome-screen "Login with Zetheta" button (renders when `/api/status` reports `auth_mode=oauth`). Live verified: `/auth/login` → 302 to IdP with PKCE S256, callback route up, zetheta `?token=` handoff now 404, guest flow still works. **Note:** the platform-token entry is off in oauth mode; flip `AUTH_MODE` in the VM `.env` back to `zetheta` to restore it.
+- **2026-11-22** — auth integration deployed (working tree of branch `phase1-scoring-rebuild`, last commit `95a617f`). Prior live build was the 2026-09-18 rebrand. `SESSION_SECRET` generated on the VM, redis container added, DB migration self-applied (postgres volume preserved, no data loss). All five verification steps below passed live. **Pending on the Zetheta platform side:** point the school-platform post-login redirect at `https://escaperoom.zetheta.me/auth/login?token=…` — until then real platform logins end at `?error=invalid_token` (verified correct fail path) and only guest play is reachable.
+
+**Prerequisite since the auth integration (2026-11):** `docker-compose.yml` requires `SESSION_SECRET` (min 32 chars) — compose refuses to start without it. (Done on the VM 2026-11-22; command kept for any fresh box:)
+
+```bash
+ssh pranav@escaperoom.asia-south1-c.promptwars-497703 \
+  'echo "SESSION_SECRET=$(openssl rand -hex 32)" >> ~/psychometric-ar-game/.env'
+```
+
+The same compose change added the **Redis** container (sessions) and runs the backend with `NODE_ENV=production` (fail-fast on missing `SESSION_SECRET`/`REDIS_URL`/`ZETHETA_API_URL`; `Secure` cookies — fine, browsers see HTTPS at the Cloudflare edge). The DB migration (auth columns on `users`) self-applies at backend boot; it is additive and idempotent, so rollback to the pre-auth image is safe even after it runs.
+
+```bash
+# from project root — mirror source (excludes node_modules/dist/.git/.env*)
+rsync -az --delete --exclude node_modules --exclude dist --exclude .git \
+  --exclude '.env*' --exclude 'scratch/*.png' -e ssh ./ \
+  pranav@escaperoom.asia-south1-c.promptwars-497703:~/psychometric-ar-game/
+
+# rebuild + restart on the VM (rebuilds backend + sidecar, creates redis container)
+ssh pranav@escaperoom.asia-south1-c.promptwars-497703 \
+  'cd ~/psychometric-ar-game && docker compose up --build -d --remove-orphans'
+```
+
+The SSH alias works because of `gcloud compute config-ssh --project promptwars-497703`. Git remote is SSH: `git@github.com:kspranav-az/psychometric-ar-game.git` (HTTPS credential was removed from the macOS keychain; branch `staging`).
+
+**Verification after deploy:**
+1. `docker compose ps` — all four containers up; backend + postgres + redis `healthy`
+2. `docker compose logs psychometric-ar-game-backend` — `✅ Connected to Redis session store`, `✅ Database schema initialized`
+3. `https://escaperoom.zetheta.me/` → 200 (served locale JSONs, JS bundle hash matches local build; locales are runtime-loaded so locale-only edits don't change the bundle hash — expected)
+4. `https://escaperoom.zetheta.me/auth/status` → JSON (on pre-auth deploys this returns `200 text/html` — the old sidecar's SPA fallback — so JSON confirms the new sidecar conf is live)
+5. `/auth/login?token=fake` → 302 to `/login?error=invalid_token` (proves sidecar `/auth/` proxy + backend → Zetheta API reachability); real login completes only once the platform redirect targets `https://escaperoom.zetheta.me/auth/login?token=…`
+
+**Rollback:** old images stay on the VM; restore the previous `docker-compose.yml` from git and `docker compose up -d` (migration is additive, old code ignores the new columns).
+
+---
+
+## Environment Variables
+
+Frontend (Vite):
+- `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`
+- `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID`
+- `VITE_AUTH_MODE` — build-time; set to `local` to show the username/password form (dev only, e.g. via shell env; `.env*` is git-ignored and un-committable). Absent = zetheta mode.
+
+Backend (`server/index.js`):
+- `DATABASE_URL` (preferred), or `POSTGRES_HOST` / `POSTGRES_PORT` / `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB`
+- `PORT` (default 5000)
+- **Auth (required in production; backend fails fast if missing):**
+  - `SESSION_SECRET` — min 32 chars; signs session cookies. **Must be present in the VM `.env` before deploy.**
+  - `REDIS_URL` — session store (compose wires `redis://redis:6379`; in-memory dev fallback only when not production)
+  - `ZETHETA_API_URL` — token validation endpoint (default `https://www.zetheta.com/wp-json/promptwar/v1/user`)
+  - `AUTH_MODE` — `zetheta` (default; platform login only, register/login endpoints 404) | `local` (adds username/password + guest) | `oauth` (OIDC Authorization Code + PKCE against any standards IdP; §3.6 of AUTH_INTEGRATION_REQUIREMENTS.md, implemented 2026-11-29 — pending-state in Redis `auth:oauth:<state>` per the doc, diverging from the promptwars reference's cookie storage)
+  - OAuth mode only (all required when `AUTH_MODE=oauth`; boot fails fast otherwise): `OAUTH_CLIENT_ID`, `OAUTH_CLIENT_SECRET`, `OAUTH_AUTHORIZATION_URL`, `OAUTH_TOKEN_URL`, `OAUTH_JWKS_URL`, `OAUTH_REDIRECT_URI`, `OAUTH_ISSUER`, `OAUTH_AUDIENCE`
+  - `SESSION_NAME` (default `auth.sid`), `SESSION_MAX_AGE_MS` (default 30 days), `SESSION_DOMAIN` (unset = host-only cookie)
+  - `AUTH_LOGIN_REDIRECT` (default `/`), `AUTH_LOGOUT_REDIRECT` (default `/login`)
+  - `MOCK_MODE=true` — dev-only synthetic-run flag; never set in production
+- **Event mode (Zeckathon; all optional — missing vars boot-WARN and event endpoints 503, deliberate staged-rollout policy, `EVENT_MODE_REQUIREMENTS.md` §4.5; implemented 2026-12-03, see `EVENT_VERIFICATION.md`):**
+  - `JWT_HANDOFF_JWKS_URL`, `JWT_HANDOFF_ISSUER`, `JWT_HANDOFF_AUDIENCE` — RS256 launch-token verification (third auth strategy, `server/auth/jwtHandoff.js`)
+  - `EVENT_PROVISIONING_API_KEYS` — comma-separated **sha256 hashes** of provisioning keys
+  - `ZECKATHON_RESULTS_URL` (default `https://www.zeckathon.com/api/games/round-results`), `ZECKATHON_API_KEY` — completion-time score report (server-side only, never logged)
+  - `PUBLIC_BASE_URL` (default `https://escaperoom.zetheta.me`) — used to build the `launchUrl` returned by provisioning
+
+---
+
+## Testing & Debugging
+
+- Playwright E2E: `scratch/verify_puzzles.js`
+- Autosolve shortcut: append `?autosolve=true` to URL (synthetic perfect run — flagged rows are indistinguishable in the DB)
+- Bypass welcome screen: append `?bypass=true`
+- Direct puzzle: append `?puzzle=N` (1–5)
+
+---
+
+## UI Feature Status (deliberate disables, easy to restore)
+
+- **LinkedIn share + Print buttons** — removed from report header (commit `7f2ed8f`)
+- **Email report section** — commented out on report page (commit `98d8cf4`, `ResultsDashboard.jsx:627-674`)
+- **Skip level button** — commented out in puzzle HUD (commit `2bf310c`, `PuzzleHUD.jsx:2098-2106`); `handleSkipPuzzle` remains as dead code
+
+---
+
+## Known Gaps
+
+- No `README.md` exists.
+- `render.yaml` references `Dockerfile.prod` which does not exist (deployment is the GCP VM, not Render).
+- No test command is wired into `package.json`.
+- Internal identifiers (DB name `psychometric`, container names, repo name) still use the old branding — changing `POSTGRES_DB` would orphan the existing volume data.
+- Locale tags (`LOGIC`/`MEMORY`/…) are Latin in en/hi/gu but Spanish in es; some untouched keys in hi/es/gu still use old module/phase vocabulary (see `REBRAND.md` follow-ups).
+- Components `GameScene2D.jsx` and `PuzzleHUD.jsx` are very large and mix rendering, physics, and game logic; P3/P5 handlers are duplicated across both.
+- Pattern data (`PATTERNS`) is duplicated across components.
+- Password hashing uses SHA-256, not bcrypt/Argon2.
+- `totalTrials` mismatch between skip/autosolve payloads (20) and real play (5); skip payload field names for P5 don't match what `scoring.js` reads.
+- Radar chart defaults missing trait scores to 50 even when the grade shows "unassessed" (`ResultsDashboard.jsx:130,447`).

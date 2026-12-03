@@ -1,24 +1,94 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Play, Cpu, HelpCircle, Activity, Lock, Eye, EyeOff, Terminal, Shield, Network, Zap, CheckCircle2, ChevronRight } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { Globe, Cpu, HelpCircle, Activity, Eye, EyeOff, Shield, Zap, ChevronRight, Check, Trophy } from 'lucide-react';
+import i18n from '../i18n';
 
 export default function WelcomeScreen({ onStart }) {
+  const { t } = useTranslation();
+  // Password login/register are local-dev only. In zetheta mode (default,
+  // production) login happens via the Zetheta platform redirecting to
+  // /auth/login?token=..., which sets a session cookie; this app only
+  // restores the session and offers guest play.
+  const LOCAL_AUTH = (import.meta.env.VITE_AUTH_MODE || 'zetheta') === 'local';
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [isLogin, setIsLogin] = useState(true);
+  const [mode, setMode] = useState(LOCAL_AUTH ? 'login' : 'guest'); // 'login' | 'register' | 'guest'
   const [showPassword, setShowPassword] = useState(false);
   const [playMode] = useState('sandbox'); // Fixed to standard 2D simulator mode
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [loading, setLoading] = useState(false);
+  const [langDropdownOpen, setLangDropdownOpen] = useState(false);
+  const [sessionUser, setSessionUser] = useState(null); // restored via GET /auth/me
+  const [serverAuthMode, setServerAuthMode] = useState(null); // from GET /api_status (auth_mode)
+  const [eventBoard, setEventBoard] = useState(null); // Zeckathon event leaderboard (/api/events/:id/leaderboard)
 
   const canvasRef = useRef(null);
+  const langDropdownRef = useRef(null);
+
+  // Session restore: show the logged-in name when a valid session cookie exists.
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/auth/me', { credentials: 'include' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && data?.user) {
+          setSessionUser(data.user);
+        }
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+
+  // Backend auth mode (zetheta | local | oauth) — drives the OAuth login button.
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/status')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && data?.auth_mode) {
+          setServerAuthMode(data.auth_mode);
+        }
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+
+  // Event mode (Zeckathon): sessions launched via /auth/zeckathon carry eventId.
+  // Feed the in-game standings from the public leaderboard endpoint (30 s poll).
+  const eventId = sessionUser?.eventId;
+  useEffect(() => {
+    if (!eventId) { setEventBoard(null); return undefined; }
+    let cancelled = false;
+    const load = () => fetch(`/api/events/${encodeURIComponent(eventId)}/leaderboard`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => { if (!cancelled && data?.event) setEventBoard(data); })
+      .catch(() => {});
+    load();
+    const timer = setInterval(load, 30_000);
+    return () => { cancelled = true; clearInterval(timer); };
+  }, [eventId]);
+
+  // Event-mode (Zeckathon) launch failures arrive as ?error=<code> on /login —
+  // show a "rejoin from the Zeckathon page" style message, never a dead end.
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get('error');
+    if (!code) return;
+    const key = `welcome.errors.zeckathon_${code}`;
+    setError(t(key) === key ? t('welcome.errors.zeckathon_generic') : t(key));
+    window.history.replaceState({}, '', window.location.pathname);
+  }, [t]);
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('autosolve') === 'true') {
-      onStart({ username: 'Autosolve Agent', playMode: 'sandbox' });
-    }
-  }, [onStart]);
+    // Close language dropdown when clicking outside
+    const handleClickOutside = (e) => {
+      if (langDropdownRef.current && !langDropdownRef.current.contains(e.target)) {
+        setLangDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   // Immersive canvas background drawing
   useEffect(() => {
@@ -126,24 +196,52 @@ export default function WelcomeScreen({ onStart }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!username.trim()) {
-      setError('Please enter a username.');
+      setError(mode === 'guest' ? t('welcome.errors.emptyFullName') : t('welcome.errors.emptyUsername'));
       return;
     }
-    if (!password.trim()) {
-      setError('Please enter a password.');
+    if (mode !== 'guest' && !password.trim()) {
+      setError(t('welcome.errors.emptyPassword'));
       return;
     }
     setError('');
     setSuccessMessage('');
+
+    if (mode === 'guest') {
+      setLoading(true);
+      try {
+        const response = await fetch('/api/auth/guest', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ username: username.trim() })
+        });
+        let data = {};
+        const contentType = response.headers.get('content-type');
+        if (contentType && contentType.includes('application/json')) {
+          data = await response.json();
+        }
+        if (!response.ok) {
+          throw new Error(data.error || t('welcome.errors.serverError', { status: response.status }));
+        }
+        setLoading(false);
+        onStart({ username: username.trim(), playMode });
+      } catch (err) {
+        setError(err.message);
+        setLoading(false);
+      }
+      return;
+    }
+
     setLoading(true);
 
     try {
-      const endpoint = isLogin ? 'login' : 'register';
+      const endpoint = mode === 'login' ? 'login' : 'register';
       const response = await fetch(`/api/auth/${endpoint}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
+        credentials: 'include',
         body: JSON.stringify({
           username: username.trim(),
           password: password
@@ -157,15 +255,16 @@ export default function WelcomeScreen({ onStart }) {
       }
 
       if (!response.ok) {
-        throw new Error(data.error || `Server error (Status: ${response.status}). Make sure the backend server is running.`);
+        throw new Error(data.error || t('welcome.errors.serverError', { status: response.status }));
       }
 
-      if (isLogin) {
+      if (mode === 'login') {
+        // Session cookie is set by the server; nothing to store client-side.
         setLoading(false);
         onStart({ username: username.trim(), playMode });
       } else {
-        setSuccessMessage('Account created successfully! Please log in now.');
-        setIsLogin(true);
+        setSuccessMessage(t('welcome.form.successMessage'));
+        setMode('login');
         setPassword('');
         setLoading(false);
       }
@@ -173,6 +272,21 @@ export default function WelcomeScreen({ onStart }) {
       setError(err.message);
       setLoading(false);
     }
+  };
+
+  const handleContinueSession = () => {
+    if (sessionUser) {
+      onStart({ username: sessionUser.username, playMode });
+    }
+  };
+
+  const handleSignOut = async () => {
+    try {
+      await fetch('/auth/logout', { method: 'POST', credentials: 'include' });
+    } catch (e) {
+      // Session may already be gone; clear local state regardless.
+    }
+    setSessionUser(null);
   };
 
   return (
@@ -192,6 +306,98 @@ export default function WelcomeScreen({ onStart }) {
       />
       <div className="scanline-overlay"></div>
 
+      {/* Top bar: Zetheta branding left, language switcher right */}
+      <div className="welcome-header">
+        <div className="zetheta-powered">
+          <img
+            src="/zetheta-mark.svg"
+            alt="Zetheta"
+            className="zetheta-mark"
+            style={{ height: '34px', width: 'auto', display: 'block' }}
+          />
+          <span className="zetheta-powered-word">ZETHETA</span>
+        </div>
+
+        <div
+          ref={langDropdownRef}
+          style={{ position: 'relative', zIndex: 10 }}
+        >
+        <button
+          type="button"
+          onClick={() => setLangDropdownOpen(prev => !prev)}
+          className="cyber-button outline-hover-cyan"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '8px',
+            padding: '8px 14px',
+            fontSize: '0.82rem',
+            textTransform: 'uppercase',
+            letterSpacing: '0.5px',
+            background: 'rgba(6, 182, 212, 0.05)',
+            borderColor: 'rgba(6, 182, 212, 0.2)'
+          }}
+          aria-label={t('welcome.language.label')}
+        >
+          <Globe size={16} style={{ color: 'var(--accent-cyan)' }} />
+          <span>{i18n.language?.toUpperCase()}</span>
+        </button>
+
+        {langDropdownOpen && (
+          <div
+            className="matte-card"
+            style={{
+              position: 'absolute',
+              top: 'calc(100% + 8px)',
+              right: 0,
+              minWidth: '150px',
+              padding: '6px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '4px',
+              background: 'rgba(11, 13, 16, 0.95)',
+              borderColor: 'rgba(6, 182, 212, 0.25)',
+              boxShadow: '0 8px 24px rgba(0,0,0,0.4)',
+              animation: 'fadeIn 0.15s ease-out'
+            }}
+          >
+            {[
+              { code: 'en', name: t('welcome.language.en') },
+              { code: 'hi', name: t('welcome.language.hi') },
+              { code: 'es', name: t('welcome.language.es') },
+              { code: 'gu', name: t('welcome.language.gu') }
+            ].map((lang) => {
+              const isActive = i18n.language === lang.code;
+              return (
+                <button
+                  key={lang.code}
+                  type="button"
+                  onClick={() => {
+                    i18n.changeLanguage(lang.code);
+                    setLangDropdownOpen(false);
+                  }}
+                  className="cyber-button outline-hover-cyan"
+                  style={{
+                    justifyContent: 'space-between',
+                    padding: '8px 12px',
+                    fontSize: '0.8rem',
+                    textAlign: 'left',
+                    background: isActive ? 'rgba(6, 182, 212, 0.12)' : 'transparent',
+                    borderColor: isActive ? 'rgba(6, 182, 212, 0.4)' : 'transparent',
+                    color: isActive ? '#fff' : 'var(--text-muted)'
+                  }}
+                >
+                  <span>{lang.name}</span>
+                  {isActive && <Check size={14} style={{ color: 'var(--accent-cyan)' }} />}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+      </div>
+
+      <div className="welcome-main">
       <div className="welcome-grid">
         
         {/* LEFT COLUMN: BRANDING & BRIEFING DETAILS */}
@@ -210,13 +416,13 @@ export default function WelcomeScreen({ onStart }) {
                 borderRadius: '4px',
                 fontFamily: 'var(--font-title)'
               }}>
-                COGNITIVE CORE ASSESSMENT
+                {t('welcome.badge')}
               </span>
               <h1 className="welcome-hero heading-font">
-                Psychometric Assessment Game
+                {t('welcome.title')}
               </h1>
               <p className="welcome-description">
-                Welcome to the Cognitive Evaluation Suite. This evaluation runs five cognitive modules designed to analyze decision speed, pattern recognition, working memory spans, and crisis management parameters.
+                {t('welcome.description')}
               </p>
             </div>
 
@@ -248,10 +454,10 @@ export default function WelcomeScreen({ onStart }) {
                 </div>
                 <div style={{ flex: 1, textAlign: 'left' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <strong style={{ fontSize: '0.9rem', color: '#fafafa', fontFamily: 'var(--font-title)' }}>PHASE 1: Shape Patterns</strong>
-                    <span style={{ fontSize: '0.62rem', color: 'var(--accent-cyan)', background: 'rgba(6, 182, 212, 0.1)', padding: '2px 6px', borderRadius: '3px', fontWeight: 600 }}>LOGIC</span>
+                    <strong style={{ fontSize: '0.9rem', color: '#fafafa', fontFamily: 'var(--font-title)' }}>{t('welcome.phases.0.title')}</strong>
+                    <span style={{ fontSize: '0.62rem', color: 'var(--accent-cyan)', background: 'rgba(6, 182, 212, 0.1)', padding: '2px 6px', borderRadius: '3px', fontWeight: 600 }}>{t('welcome.phases.0.tag')}</span>
                   </div>
-                  <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '2px 0 0 0', lineHeight: 1.3 }}>Analyze progressions and guess the missing shape.</p>
+                  <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '2px 0 0 0', lineHeight: 1.3 }}>{t('welcome.phases.0.description')}</p>
                 </div>
               </div>
 
@@ -281,10 +487,10 @@ export default function WelcomeScreen({ onStart }) {
                 </div>
                 <div style={{ flex: 1, textAlign: 'left' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <strong style={{ fontSize: '0.9rem', color: '#fafafa', fontFamily: 'var(--font-title)' }}>PHASE 2: Card Memory Match</strong>
-                    <span style={{ fontSize: '0.62rem', color: 'var(--accent-purple)', background: 'rgba(168, 85, 247, 0.1)', padding: '2px 6px', borderRadius: '3px', fontWeight: 600 }}>MEMORY</span>
+                    <strong style={{ fontSize: '0.9rem', color: '#fafafa', fontFamily: 'var(--font-title)' }}>{t('welcome.phases.1.title')}</strong>
+                    <span style={{ fontSize: '0.62rem', color: 'var(--accent-purple)', background: 'rgba(168, 85, 247, 0.1)', padding: '2px 6px', borderRadius: '3px', fontWeight: 600 }}>{t('welcome.phases.1.tag')}</span>
                   </div>
-                  <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '2px 0 0 0', lineHeight: 1.3 }}>Flip cards in a grid to find shape pairs.</p>
+                  <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '2px 0 0 0', lineHeight: 1.3 }}>{t('welcome.phases.1.description')}</p>
                 </div>
               </div>
 
@@ -314,10 +520,10 @@ export default function WelcomeScreen({ onStart }) {
                 </div>
                 <div style={{ flex: 1, textAlign: 'left' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <strong style={{ fontSize: '0.9rem', color: '#fafafa', fontFamily: 'var(--font-title)' }}>PHASE 3: Crew Rescue</strong>
-                    <span style={{ fontSize: '0.62rem', color: 'var(--accent-green)', background: 'rgba(16, 185, 129, 0.1)', padding: '2px 6px', borderRadius: '3px', fontWeight: 600 }}>EMPATHY</span>
+                    <strong style={{ fontSize: '0.9rem', color: '#fafafa', fontFamily: 'var(--font-title)' }}>{t('welcome.phases.2.title')}</strong>
+                    <span style={{ fontSize: '0.62rem', color: 'var(--accent-green)', background: 'rgba(16, 185, 129, 0.1)', padding: '2px 6px', borderRadius: '3px', fontWeight: 600 }}>{t('welcome.phases.2.tag')}</span>
                   </div>
-                  <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '2px 0 0 0', lineHeight: 1.3 }}>Talk to trapped crew and prioritize rescue pod orders.</p>
+                  <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '2px 0 0 0', lineHeight: 1.3 }}>{t('welcome.phases.2.description')}</p>
                 </div>
               </div>
 
@@ -347,10 +553,10 @@ export default function WelcomeScreen({ onStart }) {
                 </div>
                 <div style={{ flex: 1, textAlign: 'left' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <strong style={{ fontSize: '0.9rem', color: '#fafafa', fontFamily: 'var(--font-title)' }}>PHASE 4: Trajectory Sandbox</strong>
-                    <span style={{ fontSize: '0.62rem', color: 'var(--accent-yellow)', background: 'rgba(245, 158, 11, 0.1)', padding: '2px 6px', borderRadius: '3px', fontWeight: 600 }}>CREATIVITY</span>
+                    <strong style={{ fontSize: '0.9rem', color: '#fafafa', fontFamily: 'var(--font-title)' }}>{t('welcome.phases.3.title')}</strong>
+                    <span style={{ fontSize: '0.62rem', color: 'var(--accent-yellow)', background: 'rgba(245, 158, 11, 0.1)', padding: '2px 6px', borderRadius: '3px', fontWeight: 600 }}>{t('welcome.phases.3.tag')}</span>
                   </div>
-                  <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '2px 0 0 0', lineHeight: 1.3 }}>Build paths to drop a ball into the target.</p>
+                  <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '2px 0 0 0', lineHeight: 1.3 }}>{t('welcome.phases.3.description')}</p>
                 </div>
               </div>
 
@@ -380,10 +586,10 @@ export default function WelcomeScreen({ onStart }) {
                 </div>
                 <div style={{ flex: 1, textAlign: 'left' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <strong style={{ fontSize: '0.9rem', color: '#fafafa', fontFamily: 'var(--font-title)' }}>PHASE 5: Cup Visual Tracker</strong>
-                    <span style={{ fontSize: '0.62rem', color: 'var(--accent-red)', background: 'rgba(239, 68, 68, 0.1)', padding: '2px 6px', borderRadius: '3px', fontWeight: 600 }}>ATTENTION</span>
+                    <strong style={{ fontSize: '0.9rem', color: '#fafafa', fontFamily: 'var(--font-title)' }}>{t('welcome.phases.4.title')}</strong>
+                    <span style={{ fontSize: '0.62rem', color: 'var(--accent-red)', background: 'rgba(239, 68, 68, 0.1)', padding: '2px 6px', borderRadius: '3px', fontWeight: 600 }}>{t('welcome.phases.4.tag')}</span>
                   </div>
-                  <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '2px 0 0 0', lineHeight: 1.3 }}>Follow target containment pods under shuffling cups.</p>
+                  <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '2px 0 0 0', lineHeight: 1.3 }}>{t('welcome.phases.4.description')}</p>
                 </div>
               </div>
             </div>
@@ -394,10 +600,14 @@ export default function WelcomeScreen({ onStart }) {
         <div className="welcome-card matte-card outline-hover-cyan" style={{ maxWidth: '550px', width: '100%' }}>
           {/* Form Header */}
           <h2>
-            {isLogin ? 'Establish Link' : 'Register Account'}
+            {mode === 'login' && t('welcome.form.loginTitle')}
+            {mode === 'register' && t('welcome.form.registerTitle')}
+            {mode === 'guest' && t('welcome.form.guestTitle')}
           </h2>
           <p>
-            {isLogin ? 'Enter credentials to authorize neural sync.' : 'Create credentials to start cognitive profile logs.'}
+            {mode === 'login' && t('welcome.form.loginSubtitle')}
+            {mode === 'register' && t('welcome.form.registerSubtitle')}
+            {mode === 'guest' && t('welcome.form.guestSubtitle')}
           </p>
 
           {/* Assessment Duration & Modules Meta Info */}
@@ -416,8 +626,101 @@ export default function WelcomeScreen({ onStart }) {
             justifyContent: 'center'
           }}>
             <Activity size={14} style={{ color: 'var(--accent-cyan)' }} />
-            <span>5 modules &bull; approx. 15 minutes &bull; no right or wrong answers</span>
+            <span>{t('welcome.form.meta')}</span>
           </div>
+
+          {/* Event banner + live standings — Zeckathon event sessions only */}
+          {eventBoard && (
+            <div style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '8px',
+              padding: '12px 14px',
+              marginBottom: '15px',
+              background: 'rgba(6, 182, 212, 0.06)',
+              border: '1px solid rgba(6, 182, 212, 0.3)',
+              borderRadius: '6px',
+              textAlign: 'left'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Trophy size={16} style={{ color: 'var(--accent-cyan)', flexShrink: 0 }} />
+                <strong style={{ color: '#fafafa', fontSize: '0.92rem', fontFamily: 'var(--font-title)' }}>
+                  {t('welcome.event.banner', { event: eventBoard.event.name })}
+                </strong>
+              </div>
+              <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                {t('welcome.event.endsAt', { date: new Date(eventBoard.event.endsAt).toLocaleString() })}
+              </span>
+              <div style={{
+                marginTop: '6px',
+                borderTop: '1px solid rgba(6, 182, 212, 0.15)',
+                paddingTop: '8px'
+              }}>
+                <span style={{
+                  fontSize: '0.72rem',
+                  fontWeight: 600,
+                  textTransform: 'uppercase',
+                  letterSpacing: '1px',
+                  color: 'var(--accent-cyan)',
+                  fontFamily: 'var(--font-title)'
+                }}>
+                  {t('welcome.event.standingsTitle')}
+                </span>
+                {eventBoard.standings.length === 0 ? (
+                  <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '6px 0 0 0' }}>
+                    {t('welcome.event.empty')}
+                  </p>
+                ) : (
+                  <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: '6px', fontSize: '0.82rem' }}>
+                    <thead>
+                      <tr style={{ color: 'var(--text-muted)', textAlign: 'left' }}>
+                        <th style={{ padding: '2px 4px', fontWeight: 600 }}>{t('welcome.event.colRank')}</th>
+                        <th style={{ padding: '2px 4px', fontWeight: 600 }}>{t('welcome.event.colPlayer')}</th>
+                        <th style={{ padding: '2px 4px', fontWeight: 600, textAlign: 'right' }}>{t('welcome.event.colScore')}</th>
+                        <th style={{ padding: '2px 4px', fontWeight: 600, textAlign: 'right' }}>{t('welcome.event.colTime')}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {eventBoard.standings.slice(0, 10).map((s) => (
+                        <tr key={s.username} style={{ color: s.username === sessionUser?.username ? '#fff' : 'var(--text-muted)' }}>
+                          <td style={{ padding: '3px 4px' }}>{s.rank}</td>
+                          <td style={{ padding: '3px 4px' }}>{s.username}</td>
+                          <td style={{ padding: '3px 4px', textAlign: 'right' }}>{s.primary.score}/{s.primary.maxScore}</td>
+                          <td style={{ padding: '3px 4px', textAlign: 'right' }}>
+                            {typeof s.durationSeconds === 'number' ? `${Math.floor(s.durationSeconds / 60)}:${String(s.durationSeconds % 60).padStart(2, '0')}` : '—'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* OAuth entry point: backend in oauth mode and no active session →
+              send the browser through the IdP login (GET /auth/login redirects). */}
+          {serverAuthMode === 'oauth' && !sessionUser && (
+            <button
+              type="button"
+              onClick={() => window.location.assign('/auth/login')}
+              className="cyber-button outline-hover-cyan"
+              style={{
+                width: '100%',
+                height: '44px',
+                marginBottom: '15px',
+                fontWeight: 600,
+                fontSize: '0.95rem',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '8px'
+              }}
+            >
+              <Shield size={16} />
+              {t('welcome.form.loginWithZetheta')}
+            </button>
+          )}
 
           {/* Notifications */}
           {successMessage && (
@@ -450,38 +753,59 @@ export default function WelcomeScreen({ onStart }) {
           )}
 
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-            {/* Tab selection */}
+            {/* Tab selection — login/register only exist in local dev mode */}
             <div style={{
               display: 'flex',
               borderBottom: '1px solid var(--border-color)',
               marginBottom: '8px',
               gap: '12px'
             }}>
+              {LOCAL_AUTH && (
+                <button
+                  type="button"
+                  onClick={() => { setMode('login'); setError(''); setSuccessMessage(''); }}
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    borderBottom: mode === 'login' ? '2px solid var(--accent-cyan)' : '2px solid transparent',
+                    color: mode === 'login' ? '#fafafa' : 'var(--text-muted)',
+                    fontSize: '0.92rem',
+                    fontWeight: '600',
+                    padding: '8px 12px 8px 4px',
+                    cursor: 'pointer',
+                    fontFamily: 'var(--font-title)'
+                  }}
+                >
+                  {t('welcome.form.loginTab')}
+                </button>
+              )}
+              {LOCAL_AUTH && (
+                <button
+                  type="button"
+                  onClick={() => { setMode('register'); setError(''); setSuccessMessage(''); }}
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    borderBottom: mode === 'register' ? '2px solid var(--accent-cyan)' : '2px solid transparent',
+                    color: mode === 'register' ? '#fafafa' : 'var(--text-muted)',
+                    fontSize: '0.92rem',
+                    fontWeight: '600',
+                    padding: '8px 12px',
+                    cursor: 'pointer',
+                    fontFamily: 'var(--font-title)'
+                  }}
+                >
+                  {t('welcome.form.signupTab')}
+                </button>
+              )}
               <button
                 type="button"
-                onClick={() => { setIsLogin(true); setError(''); setSuccessMessage(''); }}
+                onClick={() => { setMode('guest'); setError(''); setSuccessMessage(''); }}
                 style={{
                   background: 'transparent',
                   border: 'none',
-                  borderBottom: isLogin ? '2px solid var(--accent-cyan)' : '2px solid transparent',
-                  color: isLogin ? '#fafafa' : 'var(--text-muted)',
-                  fontSize: '0.92rem',
-                  fontWeight: '600',
-                  padding: '8px 12px 8px 4px',
-                  cursor: 'pointer',
-                  fontFamily: 'var(--font-title)'
-                }}
-              >
-                Log In
-              </button>
-              <button
-                type="button"
-                onClick={() => { setIsLogin(false); setError(''); setSuccessMessage(''); }}
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  borderBottom: !isLogin ? '2px solid var(--accent-cyan)' : '2px solid transparent',
-                  color: !isLogin ? '#fafafa' : 'var(--text-muted)',
+                  borderBottom: mode === 'guest' ? '2px solid var(--accent-cyan)' : '2px solid transparent',
+                  color: mode === 'guest' ? '#fafafa' : 'var(--text-muted)',
                   fontSize: '0.92rem',
                   fontWeight: '600',
                   padding: '8px 12px',
@@ -489,76 +813,115 @@ export default function WelcomeScreen({ onStart }) {
                   fontFamily: 'var(--font-title)'
                 }}
               >
-                Sign Up
+                {t('welcome.form.guestTab')}
               </button>
             </div>
 
-            {/* Username */}
+            {/* Restored session banner (cookie set by /auth/login or local login) */}
+            {sessionUser && (
+              <div style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '10px',
+                padding: '12px 14px',
+                background: 'rgba(16, 185, 129, 0.05)',
+                border: '1px solid rgba(16, 185, 129, 0.2)',
+                borderRadius: '6px',
+              }}>
+                <span style={{ color: '#fafafa', fontSize: '0.9rem' }}>
+                  {t('welcome.form.signedInAs', { name: sessionUser.username })}
+                </span>
+                <div style={{ display: 'flex', gap: '10px' }}>
+                  <button
+                    type="button"
+                    onClick={handleContinueSession}
+                    className="cyber-button btn-green"
+                    style={{ flex: 1, height: '38px', fontWeight: 600 }}
+                  >
+                    {t('welcome.form.continueButton', { name: sessionUser.username })}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSignOut}
+                    className="cyber-button"
+                    style={{ height: '38px', padding: '0 14px' }}
+                  >
+                    {t('welcome.form.signOut')}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Username / Full name */}
             <div className="cyber-input-group">
-              <label htmlFor="username">Username</label>
+              <label htmlFor="username">
+                {mode === 'guest' ? t('welcome.form.fullNameLabel') : t('welcome.form.usernameLabel')}
+              </label>
               <input
                 id="username"
                 type="text"
                 className="cyber-input"
-                placeholder="Enter username..."
+                placeholder={mode === 'guest' ? t('welcome.form.fullNamePlaceholder') : t('welcome.form.usernamePlaceholder')}
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
               />
             </div>
 
             {/* Password */}
-            <div className="cyber-input-group">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <label htmlFor="password">Password</label>
-                {isLogin && (
-                  <button 
-                    type="button" 
-                    onClick={() => alert("Password recovery: For security, local development resets require database manual alignment, or you can register a new operator name.")}
-                    style={{ 
-                      fontSize: '0.76rem', 
-                      background: 'none', 
-                      border: 'none', 
-                      color: 'var(--accent-cyan)', 
+            {mode !== 'guest' && (
+              <div className="cyber-input-group">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <label htmlFor="password">{t('welcome.form.passwordLabel')}</label>
+                  {mode === 'login' && (
+                    <button
+                      type="button"
+                      onClick={() => alert(t('welcome.errors.passwordRecovery'))}
+                      style={{
+                        fontSize: '0.76rem',
+                        background: 'none',
+                        border: 'none',
+                        color: 'var(--accent-cyan)',
+                        cursor: 'pointer',
+                        padding: 0,
+                        textDecoration: 'underline',
+                        fontFamily: 'var(--font-title)'
+                      }}
+                    >
+                      {t('welcome.form.forgotPassword')}
+                    </button>
+                  )}
+                </div>
+                <div style={{ position: 'relative' }}>
+                  <input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    className="cyber-input"
+                    placeholder={t('welcome.form.passwordPlaceholder')}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    style={{ paddingRight: '42px' }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    style={{
+                      position: 'absolute',
+                      right: '12px',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      background: 'transparent',
+                      border: 'none',
+                      color: 'var(--text-muted)',
                       cursor: 'pointer',
-                      padding: 0,
-                      textDecoration: 'underline',
-                      fontFamily: 'var(--font-title)'
+                      display: 'flex',
+                      alignItems: 'center'
                     }}
                   >
-                    Forgot password?
+                    {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                   </button>
-                )}
+                </div>
               </div>
-              <div style={{ position: 'relative' }}>
-                <input
-                  id="password"
-                  type={showPassword ? "text" : "password"}
-                  className="cyber-input"
-                  placeholder="Enter password..."
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  style={{ paddingRight: '42px' }}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  style={{
-                    position: 'absolute',
-                    right: '12px',
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    background: 'transparent',
-                    border: 'none',
-                    color: 'var(--text-muted)',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center'
-                  }}
-                >
-                  {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
-                </button>
-              </div>
-            </div>
+            )}
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '10px' }}>
               <button
@@ -567,11 +930,35 @@ export default function WelcomeScreen({ onStart }) {
                 style={{ width: '100%' }}
                 disabled={loading}
               >
-                {loading ? 'Authenticating...' : isLogin ? 'Access Assessment Suite' : 'Register Operator'}
+                {loading
+                  ? t('welcome.form.submitLoading')
+                  : mode === 'login'
+                    ? t('welcome.form.submitLogin')
+                    : mode === 'register'
+                      ? t('welcome.form.submitRegister')
+                      : t('welcome.form.submitGuest')}
                 <ChevronRight size={16} />
               </button>
             </div>
           </form>
+        </div>
+      </div>
+      </div>
+
+      {/* Powered-by footer — shimmer sweep treatment */}
+      <div className="welcome-footer">
+        <div className="zetheta-powered">
+          <img
+            src="/zetheta-mark.svg"
+            alt=""
+            aria-hidden="true"
+            className="zetheta-mark"
+            style={{ height: '26px', width: 'auto' }}
+          />
+          <div>
+            <span className="zetheta-powered-caption">Powered by</span>
+            <span className="zetheta-powered-word zetheta-shimmer">ZETHETA</span>
+          </div>
         </div>
       </div>
     </div>

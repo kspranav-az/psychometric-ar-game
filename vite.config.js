@@ -11,7 +11,14 @@ export default defineConfig({
     allowedHosts: ['.trycloudflare.com'],
     proxy: {
       '/api': {
-        target: 'http://localhost:5000',
+        // Default to the docker-compose.local.yml backend (host port 5001).
+        // Port 5000 on macOS is the system ControlCenter — a silent 403 trap.
+        target: process.env.VITE_API_PROXY_TARGET || 'http://localhost:5001',
+        changeOrigin: true,
+        secure: false
+      },
+      '/auth': {
+        target: process.env.VITE_API_PROXY_TARGET || 'http://localhost:5001',
         changeOrigin: true,
         secure: false
       }

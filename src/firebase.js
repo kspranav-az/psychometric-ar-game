@@ -35,13 +35,14 @@ export const saveAssessmentResult = async (telemetry, psychometrics) => {
     username: telemetry.username,
     timestamp: new Date().toISOString(),
     totalTime: telemetry.totalTime,
+    device: telemetry.device || null,
+    synthetic: telemetry.synthetic === true,
     telemetry: {
       puzzles: telemetry.puzzles,
-      actionsCount: telemetry.actionsLog.length
+      actionsCount: telemetry.actionsLog.length,
+      actionsLog: telemetry.actionsLog
     },
-    psychometrics,
-    topCareer: "N/A",
-    careers: []
+    psychometrics
   };
 
   // Local storage backup
@@ -53,13 +54,14 @@ export const saveAssessmentResult = async (telemetry, psychometrics) => {
     console.warn("Could not save to localStorage:", e);
   }
 
-  // PostgreSQL API save with Firebase Firestore fallback
+  // PostgreSQL API save with Firebase Firestore fallback (session cookie auth)
   try {
     const response = await fetch('/api/assessments', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
+      credentials: 'include',
       body: JSON.stringify(payload),
     });
     

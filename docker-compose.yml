@@ -1,38 +1,84 @@
 services:
-  psychometric-ar-game-sidecar:
-    container_name: psychometric-ar-game-sidecar
-    build:
-      context: .
-      dockerfile: Dockerfile
-    # ports:
-    #   - "18080:80" # Uncomment for local testing only; remove/comment out before deployment.
+  # PostgreSQL database
+  postgres:
+    image: postgres:16-alpine
+    container_name: psychometric-ar-game-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-psyuser}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-psypass}
+      POSTGRES_DB: ${POSTGRES_DB:-psychometric}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
     networks:
-      - games_proxy
       - psychometric-ar-game_net
-    deploy:
-      resources:
-        limits:
-          memory: 50M
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-psyuser} -d ${POSTGRES_DB:-psychometric}"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
     restart: unless-stopped
 
+  # Redis session store (required by the backend in production)
+  redis:
+    image: redis:7-alpine
+    container_name: psychometric-ar-game-redis
+    networks:
+      - psychometric-ar-game_net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  # Express backend API (no host port exposed)
   psychometric-ar-game-backend:
-    container_name: psychometric-ar-game-backend
     build:
       context: ./server
       dockerfile: Dockerfile
+    container_name: psychometric-ar-game-backend
     environment:
-      - POSTGRES_HOST=${POSTGRES_HOST}
-      - POSTGRES_PORT=${POSTGRES_PORT}
-      - POSTGRES_USER=${POSTGRES_USER}
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
-      - POSTGRES_DB=${POSTGRES_DB}
-      - PORT=5000
+      NODE_ENV: production
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER:-psyuser}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-psypass}
+      POSTGRES_DB: ${POSTGRES_DB:-psychometric}
+      REDIS_URL: redis://redis:6379
+      # Required in production (backend fails fast if missing/short, min 32 chars):
+      #   openssl rand -hex 32
+      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in the shell or a compose .env file (min 32 chars)}
+      SESSION_NAME: ${SESSION_NAME:-auth.sid}
+      # Defaults to the real Zetheta platform API; override only for testing.
+      ZETHETA_API_URL: ${ZETHETA_API_URL:-https://www.zetheta.com/wp-json/promptwar/v1/user}
+      # 'zetheta' (default) = platform login only; 'local' adds username/password + guest;
+      # 'oauth' = OIDC Authorization Code + PKCE (requires the OAUTH_* vars below).
+      AUTH_MODE: ${AUTH_MODE:-zetheta}
+      # OAuth mode only — pass through from the deploy .env; ignored otherwise.
+      OAUTH_CLIENT_ID: ${OAUTH_CLIENT_ID:-}
+      OAUTH_CLIENT_SECRET: ${OAUTH_CLIENT_SECRET:-}
+      OAUTH_AUTHORIZATION_URL: ${OAUTH_AUTHORIZATION_URL:-}
+      OAUTH_TOKEN_URL: ${OAUTH_TOKEN_URL:-}
+      OAUTH_JWKS_URL: ${OAUTH_JWKS_URL:-}
+      OAUTH_REDIRECT_URI: ${OAUTH_REDIRECT_URI:-}
+      OAUTH_ISSUER: ${OAUTH_ISSUER:-}
+      OAUTH_AUDIENCE: ${OAUTH_AUDIENCE:-}
+      # Event mode (Zeckathon) — inert unless set; event endpoints 503 while unconfigured.
+      JWT_HANDOFF_JWKS_URL: ${JWT_HANDOFF_JWKS_URL:-}
+      JWT_HANDOFF_ISSUER: ${JWT_HANDOFF_ISSUER:-}
+      JWT_HANDOFF_AUDIENCE: ${JWT_HANDOFF_AUDIENCE:-}
+      ZECKATHON_RESULTS_URL: ${ZECKATHON_RESULTS_URL:-}
+      ZECKATHON_API_KEY: ${ZECKATHON_API_KEY:-}
+      EVENT_PROVISIONING_API_KEYS: ${EVENT_PROVISIONING_API_KEYS:-}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
+      PORT: 5000
     networks:
       - psychometric-ar-game_net
-    deploy:
-      resources:
-        limits:
-          memory: 256M
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:5000/health"]
       interval: 10s
@@ -41,8 +87,24 @@ services:
       start_period: 5s
     restart: unless-stopped
 
+  # Nginx frontend + /api proxy (single exposed port)
+  psychometric-ar-game-sidecar:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: psychometric-ar-game-sidecar
+    ports:
+      - "${NGINX_PORT:-80}:80"
+    networks:
+      - psychometric-ar-game_net
+    depends_on:
+      psychometric-ar-game-backend:
+        condition: service_healthy
+    restart: unless-stopped
+
 networks:
-  games_proxy:
-    external: true
   psychometric-ar-game_net:
     driver: bridge
+
+volumes:
+  postgres_data:

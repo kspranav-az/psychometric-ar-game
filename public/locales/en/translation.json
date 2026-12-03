@@ -1,0 +1,1040 @@
+{
+  "welcome": {
+    "badge": "A ZETHETA RESCUE MISSION",
+    "title": "Escape Theta",
+    "description": "A ship called the Theta went dark near the outer belt. Its beacon patched through to you. Five systems need a human hand. No pass mark — but it is scored, and you leave with a report on how you think.",
+    "phases": [
+      {
+        "title": "SYSTEM 1: Pattern Core",
+        "tag": "LOGIC",
+        "description": "The lighting grid only answers to sequences. Study what's glowing, guess what comes next, and the relay holds."
+      },
+      {
+        "title": "SYSTEM 2: Memory Vault",
+        "tag": "MEMORY",
+        "description": "Half the ship's archive got scrambled in the jump. Flip through what's left and match the pairs before the drive gives out."
+      },
+      {
+        "title": "SYSTEM 3: Crew Comms",
+        "tag": "EMPATHY",
+        "description": "Three survivors are waiting on the line — a scientist, an engineer, and a child nobody logged. Hear all of them, then decide who leaves first."
+      },
+      {
+        "title": "SYSTEM 4: Trajectory Lab",
+        "tag": "CREATIVITY",
+        "description": "Zero gravity, one shot. Sketch the path that carries the drop exactly where it needs to land."
+      },
+      {
+        "title": "SYSTEM 5: Signal Tracker",
+        "tag": "ATTENTION",
+        "description": "Six containers on the scope and one live beacon. Keep your eye on it while the belt drifts."
+      }
+    ],
+    "form": {
+      "loginTitle": "Boarding Terminal",
+      "registerTitle": "Register Account",
+      "loginSubtitle": "Enter your credentials to authorize the sync.",
+      "registerSubtitle": "Create credentials to start cognitive profile logs.",
+      "meta": "5 systems • approx. 15 minutes • no right or wrong answers",
+      "successMessage": "Account created successfully! Please log in now.",
+      "loginTab": "Log In",
+      "signupTab": "Sign Up",
+      "guestTab": "Guest",
+      "usernameLabel": "Username",
+      "usernamePlaceholder": "Enter username...",
+      "fullNameLabel": "Full Name",
+      "fullNamePlaceholder": "Enter your full name...",
+      "passwordLabel": "Password",
+      "passwordPlaceholder": "Enter password...",
+      "forgotPassword": "Forgot password?",
+      "submitLoading": "Authenticating...",
+      "submitLogin": "Launch Escape Theta",
+      "submitRegister": "Register Operator",
+      "guestTitle": "Quick Access",
+      "guestSubtitle": "Enter your name to board immediately. Guest reports are shown once and not saved.",
+      "submitGuest": "Launch Escape Theta",
+      "signedInAs": "Signed in as {{name}}",
+      "loginWithZetheta": "Login with Zetheta",
+      "continueButton": "Continue as {{name}}",
+      "signOut": "Sign out"
+    },
+    "errors": {
+      "emptyUsername": "Please enter a username.",
+      "emptyPassword": "Please enter a password.",
+      "emptyFullName": "Please enter your full name.",
+      "serverError": "Server error (Status: {{status}}). Make sure the backend server is running.",
+      "passwordRecovery": "Password recovery: For security, local development resets require database manual alignment, or you can register a new operator name.",
+      "zeckathon_missing_token": "No launch token found. Please rejoin from the Zeckathon page.",
+      "zeckathon_invalid_token": "Your launch link has expired or is invalid. Please rejoin from the Zeckathon page.",
+      "zeckathon_replay": "This launch link was already used. Please rejoin from the Zeckathon page for a fresh link.",
+      "zeckathon_unknown_event": "This event is not active on this game. Please rejoin from the Zeckathon page.",
+      "zeckathon_event_closed": "This event is closed. Please rejoin from the Zeckathon page.",
+      "zeckathon_run_in_progress": "You already have a run in progress for this event. Finish it or rejoin from the Zeckathon page.",
+      "zeckathon_auth_failed": "Login failed. Please rejoin from the Zeckathon page.",
+      "zeckathon_generic": "Login failed. Please rejoin from the Zeckathon page."
+    },
+    "language": {
+      "label": "Change language",
+      "en": "English",
+      "hi": "हिन्दी",
+      "es": "Español",
+      "gu": "ગુજરાતી"
+    },
+    "event": {
+      "banner": "You're playing in {{event}}",
+      "endsAt": "Event ends {{date}}",
+      "standingsTitle": "Live standings",
+      "colRank": "#",
+      "colPlayer": "Player",
+      "colScore": "Score",
+      "colTime": "Time",
+      "empty": "No completed runs yet — be the first!"
+    }
+  },
+  "hud": {
+    "header": {
+      "title": "ESCAPE THETA",
+      "systemOnline": "SYSTEM: ONLINE",
+      "phaseLabel": "System {{num}}",
+      "timeLabel": "TIME: {{time}}",
+      "multiplierLabel": "MULTIPLIER: x{{multiplier}}",
+      "multiplierTooltip": "Earned by answering consecutive Pattern Core sequences correctly. Increases your score on subsequent systems.",
+      "operationalBriefing": "OPERATIONAL BRIEFING",
+      "missionStatus": "MISSION STATUS",
+      "overallProgress": "Overall Progress",
+      "currentObjective": "Current Objective",
+      "puzzleProgress": "Puzzle Progress",
+      "attempts": "Attempts",
+      "correctAnswers": "Correct Answers"
+    },
+    "levelMeta": {
+      "difficultyLabel": "DIFFICULTY",
+      "estTimeLabel": "EST. TIME",
+      "logicLabel": "LOGIC",
+      "diff": {
+        "hard": "HARD",
+        "medium": "MEDIUM",
+        "easy": "EASY",
+        "default": "MEDIUM"
+      },
+      "time": {
+        "p1": "3-5 MIN",
+        "p2": "2-3 MIN",
+        "p3": "3-4 MIN",
+        "p4": "1-2 MIN",
+        "p5": "2-3 MIN",
+        "default": "2 MIN"
+      },
+      "code": {
+        "p1": "PHYS-01",
+        "p2": "LOGC-02",
+        "p3": "EQ-03",
+        "p4": "MEM-04",
+        "p5": "ATTN-05",
+        "default": "CORE"
+      }
+    },
+    "phase": {
+      "title": {
+        "p1": "System {{num}}: Trajectory Lab",
+        "p2": "System {{num}}: Pattern Core",
+        "p3": "System {{num}}: Crew Comms",
+        "p4": "System {{num}}: Memory Vault",
+        "p5": "System {{num}}: Signal Tracker",
+        "default": "System {{num}}"
+      },
+      "description": {
+        "p1": "Construct a trajectory path. Add Ramps, Springs, or Levers, and rotate them to drop the ball safely into the green target portal.",
+        "p2": "Analyze the progression rules of the geometric shapes. Click on the option below that fits the logical sequence pattern.",
+        "p3": "Establish neural sync links to rescue crew survivors. Inspect and talk to Dr. Evelyn, Marcus, and Leo to prioritize your rescue order.",
+        "p4": "Match 6 pairs of geometric shape cards. Memorize shape locations during the initial 10-second look, then select matching card numbers (#01-#12) to clear the grid.",
+        "p5": "Watch the ball hide under the cup. Track the cups closely as they move and shuffle, then guess which cup slot hides the target ball."
+      }
+    },
+    "objective": {
+      "p1": "Construct path to green portal",
+      "p2": "Find the missing pattern",
+      "p3": "Prioritize rescue sync sequence",
+      "p4": "Match all holographic cards",
+      "p5": "Track the ball container"
+    },
+    "progress": {
+      "p1": "Sandbox elements: {{count}} / 4",
+      "p2": "Pattern {{current}} / {{total}}",
+      "p3": "NPCs inspected: {{count}} / 3",
+      "p4": "Pairs matched: {{count}} / 6",
+      "p5": "Successes: {{count}} / {{total}}",
+      "p5Complete": "All Systems Restored"
+    },
+    "logs": {
+      "initial": [
+        "Calibrating cognitive logic engine...",
+        "Ready for candidate response pattern capture...",
+        "Telemetry logging active."
+      ],
+      "telemetryLabel": "SYSTEM TELEMETRY LOG",
+      "p1": {
+        "simulationActive": "Physics simulation engine active. Evaluating trial trajectory...",
+        "success": "Objective aligned. Analyzing planning efficiency and logic path.",
+        "failed": "Trajectory deviation detected. Measuring adjustment latency...",
+        "itemPlaced": "Spatial planning active: candidate placed sandbox component ({{count}} items total)."
+      },
+      "p2": {
+        "playing": "Shape pattern trial initialized. Measuring recognition speed (Trial {{current}}/{{total}}).",
+        "success": "Shape patterns finalized. Calculating reasoning accuracy index."
+      },
+      "p3": {
+        "inspecting": "Inspecting crew profile. Logging social evaluation choices...",
+        "deciding": "Prioritization protocol active: analyzing candidate value ranking..."
+      },
+      "p4": {
+        "memorizing": "Memory matrix active. Measuring digit span retention time...",
+        "playing": "Holographic pair matched. Tracking recall rate and click efficiency ({{matched}}/{{total}} cleared).",
+        "success": "Grid decrypted. Memory retention calibration complete."
+      },
+      "p5": {
+        "shuffling": "Cylinder tracking: containment pods swapping. Capturing attention tracking accuracy...",
+        "guess": "Selection prompt active. Evaluating tracking focus retention...",
+        "success": "Sentinel core synced. High attention accuracy logged."
+      }
+    },
+    "hints": {
+      "button": "HINT",
+      "title": "Instruction Advisor",
+      "closeButton": "CLOSE ADVISOR",
+      "p1": "LEVEL 1: Click Ramps, Springs, or Levers to add tools. Move/rotate them. Press LAUNCH BALL to see if the ball drops into the green target portal.",
+      "p2": "LEVEL 2: Check shape order, count logic, or spin rates. Click matching answer keys to proceed.",
+      "p3": "LEVEL 3: Click Inspect next to all three survivors. Talk to Marcus, Evelyn, and Leo. Once scanned, pick who you prioritize to extract.",
+      "p4": "LEVEL 4: Memorize cards. Click to flip. Select twins to clear pairs. Deducts 5 points per mismatch.",
+      "p5": "LEVEL 5: Track hidden target nodes. Follow shuffling cylinders. Guess the correct cup slot.",
+      "default": "Complete the visual interactions to bypass lockdown."
+    },
+    "walkthrough": {
+      "guideAdvisor": "GUIDE ADVISOR ({{title}})",
+      "prev": "PREV",
+      "next": "NEXT",
+      "title": {
+        "p1": {
+          "1": "How to Play",
+          "2": "Add a Tool",
+          "3": "Adjust the Tool",
+          "4": "Drop the Ball"
+        },
+        "p2": {
+          "1": "Start",
+          "2": "Find the Pattern",
+          "3": "Choose Shape"
+        },
+        "p3": {
+          "1": "Instructions",
+          "2": "Inspect scientist",
+          "3": "Send message",
+          "4": "Return to list",
+          "5": "Rescue",
+          "6": "Choose who to save first"
+        },
+        "p4": {
+          "1": "Start",
+          "2": "Remember positions",
+          "3": "Flip card",
+          "4": "Find pair"
+        },
+        "p5": {
+          "1": "Watch ball",
+          "2": "Track cups",
+          "3": "Guess cup"
+        }
+      },
+      "description": {
+        "p1": {
+          "1": "Watch the level instructions demo and click START THE GAME.",
+          "2": "Click +Ramp, +Spring, or +Lever below to add it to the board.",
+          "3": "Click the placed tool to show its controls.",
+          "4": "Move or rotate the tool, then click LAUNCH TEST to drop the ball into the green portal."
+        },
+        "p2": {
+          "1": "Watch the shape pattern demo and click START THE GAME.",
+          "2": "Look at the rotating shapes on the screen and choose the option below that fits the pattern.",
+          "3": "Answer all 5 shape patterns, then click SUBMIT ANSWERS."
+        },
+        "p3": {
+          "1": "Watch the scanner animation, then click START THE GAME.",
+          "2": "Click 'Inspect' next to Dr. Evelyn to talk to her.",
+          "3": "Choose a reply option to send to her.",
+          "4": "Click 'BACK TO LIST' to return.",
+          "5": "Talk to all survivors, then click 'START RESCUE SYSTEM'.",
+          "6": "Select who you want to save first."
+        },
+        "p4": {
+          "1": "Watch the card match preview and click START THE GAME.",
+          "2": "Remember card positions during the 10-second preview.",
+          "3": "Click on a card to flip it over.",
+          "4": "Click another card with the same shape to find the pair."
+        },
+        "p5": {
+          "1": "Find the ball under the cup, then click 'START SHUFFLE'.",
+          "2": "Watch the cups closely as they move and swap positions.",
+          "3": "Click the cup slot where the ball is hidden and click CONFIRM."
+        }
+      },
+      "demo": {
+        "p1": {
+          "targetAcquired": "TARGET ACQUIRED",
+          "simulationRun": "SIMULATION RUN"
+        },
+        "p2": {
+          "selectHint": "👇 Select [{{answer}}]",
+          "streakDetected": "STREAK DETECTED: SUCCESS",
+          "preview": "PATTERN PREVIEW"
+        },
+        "p3": {
+          "inspecting": "INSPECTING: DR. EVELYN",
+          "dialogueResponse": "DIALOGUE RESPONSE: [A] Empathic",
+          "preview": "SPATIAL LOCATOR PREVIEW",
+          "npcs": {
+            "scientist": "Dr. Evelyn",
+            "engineer": "Marcus",
+            "child": "Leo"
+          }
+        },
+        "p4": {
+          "matchAccrued": "QUANTUM MATCH ACCURED: +10 PTS",
+          "preview": "MEMORY GRID PREVIEW"
+        },
+        "p5": {
+          "cupHint": "👇 Cup {{cup}}",
+          "preview": "ATTENTION TRACKER SHUFFLE"
+        },
+        "pointingHand": "👇"
+      }
+    },
+    "checklist": {
+      "p1": [
+        {
+          "label": "Add at least 1 path tool"
+        },
+        {
+          "label": "Target ball path simulated"
+        },
+        {
+          "label": "Guide ball to the target portal"
+        }
+      ],
+      "p2": {
+        "start": "Start the shape sequence",
+        "trial": "Complete pattern trial {{current}}/5",
+        "final": "Submit final shape patterns"
+      },
+      "p3": {
+        "scientist": "Inspect Dr. Evelyn (Scientist)",
+        "engineer": "Inspect Marcus (Engineer)",
+        "child": "Inspect Leo (Child)",
+        "prioritize": "Prioritize crew member to save"
+      },
+      "p4": {
+        "memorize": "Wait for memorization look",
+        "match": "Flip and match shape pairs",
+        "clear": "Clear card grid matching pairs"
+      },
+      "p5": {
+        "trigger": "Trigger cup shuffle process",
+        "follow": "Follow moving cups closely",
+        "guess": "Guess correct hidden ball cup"
+      }
+    },
+    "controls": {
+      "phase1": {
+        "startButton": "START THE GAME",
+        "pathConstructors": "PATH CONSTRUCTORS",
+        "addRamp": "+ Ramp",
+        "addSpring": "+ Spring",
+        "addLever": "+ Lever",
+        "addPortal": "+ Portals",
+        "toolInformation": "TOOL INFORMATION",
+        "hoverHint": "💡 Hover over any constructor button to see its physical properties, dimensions, and game function.",
+        "selectedLabel": "{{type}} SELECTED",
+        "adjustHint": "Adjust tools rotation and coordinates below",
+        "deleteButton": "Delete",
+        "clickToolHint": "💡 Click on any placed tool in the scene to move or rotate it.",
+        "launchButton": "LAUNCH BALL",
+        "resetButton": "RESET",
+        "newLayoutButton": "🎲 NEW LAYOUT",
+        "tools": {
+          "ramp": {
+            "title": "📐 Gravity Ramp",
+            "desc": "A sloped girder track. Slides the ball down, converting vertical momentum to guided horizontal velocity.",
+            "impact": "Physics impact: Guides sliding angle & direction"
+          },
+          "spring": {
+            "title": "🌀 Bounce Spring",
+            "desc": "A coiled launcher pad. Launches the ball with a high upward velocity upon collision.",
+            "impact": "Physics impact: High upward vertical acceleration"
+          },
+          "lever": {
+            "title": "⚖️ Balance Lever",
+            "desc": "A seesaw platform pivoted at the center. Automatically tilts under gravity/ball impact to redirect its path.",
+            "impact": "Physics impact: Rotational gravity-based bridge"
+          },
+          "portal": {
+            "title": "🌌 Linked Quantum Portals",
+            "desc": "A pair of linked portals. Entering Port A (Blue) instantly teleports the ball out of Port B (Orange), preserving momentum.",
+            "impact": "Physics impact: Spatially linked momentum transfer"
+          }
+        }
+      },
+      "phase2": {
+        "startButton": "START SHAPE PATTERNS",
+        "completeButton": "COMPLETE STAGE",
+        "patternProgress": "PATTERN {{current}} OF {{total}}",
+        "streakLabel": "STREAK: {{streak}}",
+        "toast": {
+          "correctTitle": "Correct Answer!",
+          "wrongTitle": "Wrong Answer!",
+          "correctMessage": "Option {{option}}: {{desc}}",
+          "wrongMessage": "Correct was Option {{option}}: {{desc}}"
+        }
+      },
+      "phase3": {
+        "startButton": "START SCANNING CREW",
+        "chooseLabel": "CHOOSE WHO TO RESCUE FIRST:",
+        "saveScientist": "🧪 Save Dr. Evelyn",
+        "saveEngineer": "⚡ Save Marcus",
+        "saveChild": "🧸 Save Leo",
+        "alertNeedAll": "⚠️ Please talk to all three people before choosing who to save.",
+        "alertNeedAllShort": "⚠️ Please talk with all 3 people first.",
+        "startRescueButton": "START RESCUE MISSION",
+        "allContacted": "All 3 people contacted! Ready to choose who to save.",
+        "talkedWith": "Talked with {{count}}/3 people."
+      },
+      "phase4": {
+        "startButton": "START MEMORY MATCH",
+        "completeButton": "COMPLETE STAGE",
+        "timeoutTitle": "⚠️ DEC-CORE MEMORY LOCKDOWN: TIME OUT",
+        "retryButton": "RETRY MATCH GRID",
+        "pairsLabel": "PAIRS:",
+        "movesLabel": "MOVES:",
+        "errorsLabel": "ERRORS:",
+        "memorizeTimeLabel": "MEMORIZE TIME:",
+        "timeRemainingLabel": "TIME REMAINING:",
+        "pairsValue": "{{count}}/{{total}}",
+        "movesValue": "{{count}}",
+        "errorsValue": "{{count}}",
+        "memorizeTimeValue": "{{time}}s",
+        "timeRemainingValue": "{{time}}s"
+      },
+      "phase5": {
+        "startButton": "START SHUFFLE",
+        "shufflingText": "🔄 SHUFFLING CYLINDERS...",
+        "revealingText": "⏳ REVEALING TARGET CORE...",
+        "finishButton": "COMPLETE MISSION",
+        "nextTrialButton": "NEXT TRIAL ({{current}}/{{total}})",
+        "incorrectTitle": "⚠️ INCORRECT SELECTION: TARGET LOST",
+        "selectedLabel": "Selected: {{id}}",
+        "chooseCup": "Choose the cup hiding the ball.",
+        "confirmButton": "CONFIRM GUESS",
+        "selectExactlyOne": "⚠️ SELECTION ERROR: Please select exactly 1 cup."
+      }
+    },
+    "patterns": [
+      {
+        "title": "Shape & Color Cycle",
+        "description": "Track the shape order and the color order at the same time.",
+        "explanation": "Shapes advance sphere → cone → cylinder → box → torus while colors advance cyan → green → red → yellow → purple. The next figure is a purple torus.",
+        "sequence": [
+          "Cyan Sphere",
+          "Green Cone",
+          "Red Cylinder",
+          "Yellow Box",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Purple Torus",
+            "desc": "Purple Torus"
+          },
+          {
+            "label": "Blue Torus",
+            "desc": "Blue Torus"
+          },
+          {
+            "label": "Purple Box",
+            "desc": "Purple Box"
+          },
+          {
+            "label": "Yellow Torus",
+            "desc": "Yellow Torus"
+          }
+        ]
+      },
+      {
+        "title": "Spin Speed Steps",
+        "description": "Watch how fast each ring spins.",
+        "explanation": "Spin speed increases by 20 each step (20 → 40 → 60 → 80 → 100) while colors keep cycling. The next figure is an orange torus spinning at 100.",
+        "sequence": [
+          "Green Torus 20",
+          "Cyan Torus 40",
+          "Red Torus 60",
+          "Yellow Torus 80",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Yellow Torus",
+            "desc": "Yellow Torus"
+          },
+          {
+            "label": "Orange Torus 100",
+            "desc": "Orange Torus 100"
+          },
+          {
+            "label": "Green Torus",
+            "desc": "Green Torus"
+          },
+          {
+            "label": "Orange Sphere",
+            "desc": "Orange Sphere"
+          }
+        ]
+      },
+      {
+        "title": "Rotation Axis Relay",
+        "description": "Follow the shapes and colors as they take turns.",
+        "explanation": "Shapes cycle box → cylinder → torus while colors advance red → blue → green → orange → purple. The next figure is a purple cylinder.",
+        "sequence": [
+          "Red Box",
+          "Blue Cylinder",
+          "Green Torus",
+          "Orange Box",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Purple Cylinder",
+            "desc": "Purple Cylinder"
+          },
+          {
+            "label": "Purple Box",
+            "desc": "Purple Box"
+          },
+          {
+            "label": "Blue Cylinder",
+            "desc": "Blue Cylinder"
+          },
+          {
+            "label": "Orange Torus",
+            "desc": "Orange Torus"
+          }
+        ]
+      },
+      {
+        "title": "Rising Heights",
+        "description": "Watch the height climb step by step.",
+        "explanation": "Each figure rises by the same step while shapes cycle cone → torus → sphere → cylinder and the first color returns. The next figure is a yellow cone.",
+        "sequence": [
+          "Yellow Cone",
+          "Pink Torus",
+          "Cyan Sphere",
+          "Green Cylinder",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Yellow Cone",
+            "desc": "Yellow Cone"
+          },
+          {
+            "label": "Green Cone",
+            "desc": "Green Cone"
+          },
+          {
+            "label": "Pink Sphere",
+            "desc": "Pink Sphere"
+          },
+          {
+            "label": "Yellow Torus",
+            "desc": "Yellow Torus"
+          }
+        ]
+      },
+      {
+        "title": "Growing Scale",
+        "description": "Shapes alternate while the size grows faster and faster.",
+        "explanation": "Sphere and box alternate in blue and purple, and the scale grows by an increasing step (+0.10, +0.15, +0.20, +0.25). The next figure is a blue sphere.",
+        "sequence": [
+          "Blue Sphere",
+          "Purple Box",
+          "Blue Sphere",
+          "Purple Box",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Blue Sphere",
+            "desc": "Blue Sphere"
+          },
+          {
+            "label": "Blue Box",
+            "desc": "Blue Box"
+          },
+          {
+            "label": "Purple Sphere",
+            "desc": "Purple Sphere"
+          },
+          {
+            "label": "Red Sphere",
+            "desc": "Red Sphere"
+          }
+        ]
+      },
+      {
+        "title": "Rotation Accumulation",
+        "description": "The ring twists further at every step.",
+        "explanation": "The torus rotates 45° more each step (0 → 45 → 90 → 135 → 180) with a constant green color. The next figure is a green torus at 180°.",
+        "sequence": [
+          "Green Torus 0°",
+          "Green Torus 45°",
+          "Green Torus 90°",
+          "Green Torus 135°",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Green Torus 180°",
+            "desc": "Green Torus 180°"
+          },
+          {
+            "label": "Green Torus 135°",
+            "desc": "Green Torus 135°"
+          },
+          {
+            "label": "Yellow Torus 180°",
+            "desc": "Yellow Torus 180°"
+          },
+          {
+            "label": "Green Sphere 180°",
+            "desc": "Green Sphere 180°"
+          }
+        ]
+      },
+      {
+        "title": "Rainbow Order",
+        "description": "One shape walks through the colors of the spectrum.",
+        "explanation": "The sphere stays constant while the color walks through the spectrum: red → orange → yellow → green → blue. The next figure is a blue sphere.",
+        "sequence": [
+          "Red Sphere",
+          "Orange Sphere",
+          "Yellow Sphere",
+          "Green Sphere",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Blue Sphere",
+            "desc": "Blue Sphere"
+          },
+          {
+            "label": "Purple Sphere",
+            "desc": "Purple Sphere"
+          },
+          {
+            "label": "Blue Box",
+            "desc": "Blue Box"
+          },
+          {
+            "label": "Green Sphere",
+            "desc": "Green Sphere"
+          }
+        ]
+      },
+      {
+        "title": "Steady Alternation",
+        "description": "Two figures take turns.",
+        "explanation": "Cone and torus alternate, each keeping its own color (red cone, blue torus). The next figure is the red cone.",
+        "sequence": [
+          "Red Cone",
+          "Blue Torus",
+          "Red Cone",
+          "Blue Torus",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Red Cone",
+            "desc": "Red Cone"
+          },
+          {
+            "label": "Blue Torus",
+            "desc": "Blue Torus"
+          },
+          {
+            "label": "Blue Cone",
+            "desc": "Blue Cone"
+          },
+          {
+            "label": "Red Sphere",
+            "desc": "Red Sphere"
+          }
+        ]
+      },
+      {
+        "title": "Steady Growth",
+        "description": "The same figure grows by a fixed step.",
+        "explanation": "The purple cylinder grows by 0.10 each step (0.15 → 0.25 → 0.35 → 0.45 → 0.55). The next figure is a purple cylinder at 0.55.",
+        "sequence": [
+          "Purple Cylinder 0.15",
+          "Purple Cylinder 0.25",
+          "Purple Cylinder 0.35",
+          "Purple Cylinder 0.45",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Purple Cylinder 0.55",
+            "desc": "Purple Cylinder 0.55"
+          },
+          {
+            "label": "Purple Cylinder 0.45",
+            "desc": "Purple Cylinder 0.45"
+          },
+          {
+            "label": "Orange Cylinder 0.55",
+            "desc": "Orange Cylinder 0.55"
+          },
+          {
+            "label": "Purple Sphere 0.55",
+            "desc": "Purple Sphere 0.55"
+          }
+        ]
+      },
+      {
+        "title": "Falling Heights",
+        "description": "The height drops by a fixed step.",
+        "explanation": "The cyan sphere sinks by 0.3 each step (0.6 → 0.3 → 0.0 → −0.3 → −0.6). The next figure is a cyan sphere at −0.6.",
+        "sequence": [
+          "Cyan Sphere 0.6",
+          "Cyan Sphere 0.3",
+          "Cyan Sphere 0.0",
+          "Cyan Sphere -0.3",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Cyan Sphere -0.6",
+            "desc": "Cyan Sphere -0.6"
+          },
+          {
+            "label": "Cyan Sphere 0.0",
+            "desc": "Cyan Sphere 0.0"
+          },
+          {
+            "label": "Pink Sphere -0.6",
+            "desc": "Pink Sphere -0.6"
+          },
+          {
+            "label": "Cyan Cone -0.6",
+            "desc": "Cyan Cone -0.6"
+          }
+        ]
+      },
+      {
+        "title": "Doubling Spin",
+        "description": "The spin doubles every step.",
+        "explanation": "Spin speed doubles each step (10 → 20 → 40 → 80 → 160) on a constant red torus. The next figure is a red torus spinning at 160.",
+        "sequence": [
+          "Red Torus 10",
+          "Red Torus 20",
+          "Red Torus 40",
+          "Red Torus 80",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Red Torus 160",
+            "desc": "Red Torus 160"
+          },
+          {
+            "label": "Red Torus 80",
+            "desc": "Red Torus 80"
+          },
+          {
+            "label": "Cyan Torus 160",
+            "desc": "Cyan Torus 160"
+          },
+          {
+            "label": "Red Sphere 160",
+            "desc": "Red Sphere 160"
+          }
+        ]
+      },
+      {
+        "title": "Double Cycle",
+        "description": "Shape and color each cycle on their own.",
+        "explanation": "Shapes cycle sphere → cone → box while colors cycle red → blue → green, both restarting together. The next figure is a blue cone.",
+        "sequence": [
+          "Red Sphere",
+          "Blue Cone",
+          "Green Box",
+          "Red Sphere",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Blue Cone",
+            "desc": "Blue Cone"
+          },
+          {
+            "label": "Red Cone",
+            "desc": "Red Cone"
+          },
+          {
+            "label": "Blue Sphere",
+            "desc": "Blue Sphere"
+          },
+          {
+            "label": "Green Box",
+            "desc": "Green Box"
+          }
+        ]
+      },
+      {
+        "title": "Axis Combinations",
+        "description": "Tilts combine two axes at a time.",
+        "explanation": "The rotation axis cycles x → y → z, then pairs combine (x+y, then y+z), while shapes cycle cylinder → box → torus. The next figure is an orange box tilted on y and z.",
+        "sequence": [
+          "Orange Cylinder x",
+          "Orange Box y",
+          "Orange Torus z",
+          "Orange Cylinder x+y",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Orange Box y+z",
+            "desc": "Orange Box y+z"
+          },
+          {
+            "label": "Orange Box x+z",
+            "desc": "Orange Box x+z"
+          },
+          {
+            "label": "Orange Cylinder y+z",
+            "desc": "Orange Cylinder y+z"
+          },
+          {
+            "label": "Orange Box x+y",
+            "desc": "Orange Box x+y"
+          }
+        ]
+      },
+      {
+        "title": "Crystal Color Swap",
+        "description": "The crystal flips between two colors.",
+        "explanation": "The octahedron alternates cyan and green. The next figure is a cyan octahedron.",
+        "sequence": [
+          "Cyan Octahedron",
+          "Green Octahedron",
+          "Cyan Octahedron",
+          "Green Octahedron",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Cyan Octahedron",
+            "desc": "Cyan Octahedron"
+          },
+          {
+            "label": "Green Octahedron",
+            "desc": "Green Octahedron"
+          },
+          {
+            "label": "Cyan Sphere",
+            "desc": "Cyan Sphere"
+          },
+          {
+            "label": "Yellow Octahedron",
+            "desc": "Yellow Octahedron"
+          }
+        ]
+      },
+      {
+        "title": "Pulsing Size",
+        "description": "The ring grows and shrinks in turn.",
+        "explanation": "The purple torus alternates between scale 0.5 and 0.3. The next figure is the larger purple torus (0.5).",
+        "sequence": [
+          "Purple Torus 0.5",
+          "Purple Torus 0.3",
+          "Purple Torus 0.5",
+          "Purple Torus 0.3",
+          "?"
+        ],
+        "options": [
+          {
+            "label": "Purple Torus 0.5",
+            "desc": "Purple Torus 0.5"
+          },
+          {
+            "label": "Purple Torus 0.3",
+            "desc": "Purple Torus 0.3"
+          },
+          {
+            "label": "Orange Torus 0.5",
+            "desc": "Orange Torus 0.5"
+          },
+          {
+            "label": "Purple Sphere 0.5",
+            "desc": "Purple Sphere 0.5"
+          }
+        ]
+      }
+    ],
+    "radar": {
+      "p1": "Sandbox Target Core",
+      "p2": "Logical Pattern Core",
+      "p3Scientist": "Dr. Evelyn (Scientist)",
+      "p3Engineer": "Marcus (Engineer)",
+      "p3Child": "Leo (Child)",
+      "p4": "Decryption Module",
+      "p5": "A.R.I.A. Sentinel Core"
+    }
+  },
+  "game": {
+    "p1": {
+      "spawnLabel": "SPAWN",
+      "targetLabel": "TARGET",
+      "portALabel": "PORT A",
+      "portBLabel": "PORT B",
+      "controls": {
+        "click": "🖱️ Click to select",
+        "drag": "🖐️ Drag to move",
+        "rotate": "⌨️ [R] to rotate",
+        "delete": "⌨️ [Backspace] to delete"
+      }
+    },
+    "p2": {
+      "stepLabel": "STEP {{step}}"
+    },
+    "p3": {
+      "commsStatusLabel": "COMMS LINK STATUS:",
+      "commsStatusCount": "{{count}} / 3 Survivors Contacted",
+      "readStories": "📖 READ SURVIVOR STORIES",
+      "closeStories": "📖 CLOSE STORIES",
+      "allContacted": "✅ All 3 people contacted! Choose who to rescue first below.",
+      "clickToTalk": "👈 Click on any card below to talk with them",
+      "briefingTitle": "📖 EMERGENCY MISSION BRIEFING",
+      "urgentRescue": "⚠️ URGENT RESCUE",
+      "briefingText": "An explosion broke the doors in Sector 7. Three people are trapped inside separate rooms. The building is falling apart fast. You only have ",
+      "briefingTeam": "1 rescue team ready",
+      "briefingTextEnd": ". Click on each person to talk to them, then decide who to save first.",
+      "roleLabel": "Role: {{role}}",
+      "status": {
+        "active": "⚡ ACTIVE LINK",
+        "connected": "✅ CONNECTED",
+        "disconnected": "🔌 DISCONNECTED"
+      },
+      "button": {
+        "talking": "⚡ TALKING ON COMMS",
+        "contacted": "✅ CONTACT ESTABLISHED",
+        "talk": "💬 TALK TO SURVIVOR"
+      },
+      "chooseWhatToSay": "💬 CHOOSE WHAT TO SAY:",
+      "npcs": {
+        "scientist": {
+          "name": "Dr. Evelyn (Scientist)",
+          "title": "Dr. Evelyn (Scientist)",
+          "role": "Doctor & Scientist",
+          "desc": "Station doctor trapped in Room 1.",
+          "plea": "“The air machine broke! Dangerous gas is filling my room fast. Save me first so we can fix the oxygen together!”",
+          "choices": {
+            "analytical": "“Can we fix the air machine remotely from my computer?”",
+            "empathic": "“Are you hurt? Stay calm, I am working on saving you.”",
+            "strategic": "“Can you turn off the main gas valve right now?”",
+            "direct": "“Push the red emergency button on your wall to stop the gas!”"
+          }
+        },
+        "engineer": {
+          "name": "Marcus (Engineer)",
+          "title": "Marcus (Engineer)",
+          "role": "Head Engineer",
+          "desc": "Chief engineer trapped near the generator in Room 2.",
+          "plea": "“The power generator is getting too hot! It could explode in 3 minutes! I need to press the stop button. If you save someone else first, the whole building might explode!”",
+          "choices": {
+            "analytical": "“How much time do we have before the generator overheats?”",
+            "empathic": "“Your safety is important to us. Don't panic, we will save you.”",
+            "strategic": "“Can you lock the safety doors to block the fire?”",
+            "direct": "“Pull the big emergency handle to turn off the power now!”"
+          }
+        },
+        "child": {
+          "name": "Leo (Child)",
+          "title": "Leo (Child)",
+          "role": "Trapped Child",
+          "desc": "8-year-old boy trapped under heavy furniture in Room 3.",
+          "plea": "“*crying* I'm scared! A heavy cabinet fell down and I can't move my leg! Loud alarms are ringing everywhere. Please help me get out!”",
+          "choices": {
+            "analytical": "“Leo, look around your room. Can you see a green door handle?”",
+            "empathic": "“It's going to be okay, Leo! I'm right here. Don't worry, I won't leave you.”",
+            "strategic": "“Try to crawl inside the small metal shelter under the desk.”",
+            "direct": "“Listen to me, Leo! Take a deep breath and slide your legs out slowly.”"
+          }
+        }
+      }
+    },
+    "p4": {
+      "memorizeLabel": "🧠 MEMORIZE CARD LOCATIONS & CARD NUMBERS (#01 - #12)",
+      "matchedPairsLabel": "MATCHED PAIRS:",
+      "movesLabel": "MOVES: ",
+      "errorsLabel": "ERRORS: ",
+      "timerLabel": "⏳ {{time}}s",
+      "pairTitle": "Pair {{num}}",
+      "matchBadge": "✓ MATCH",
+      "mismatchBadge": "✕ MISMATCH"
+    },
+    "p5": {
+      "cupLabel": "CUP {{num}}"
+    }
+  },
+  "results": {
+    "header": {
+      "badge": "EVALUATION DOSSIER",
+      "title": "Cognitive Assessment Report",
+      "profileLabel": "Candidate Profile:",
+      "playAgain": "Play Again"
+    },
+    "phases": {
+      "prefix": "System ",
+      "phase1": "System 1",
+      "phase2": "System 2",
+      "phase3": "System 3",
+      "phase4": "System 4",
+      "phase5": "System 5"
+    },
+    "status": {
+      "completeTitle": "Assessment Complete",
+      "incompleteTitle": "INCOMPLETE ASSESSMENT",
+      "incompleteDesc": "This report shows no scores until all three scored systems are completed.",
+      "missingModules": "Missing scored systems: {{modules}}"
+    },
+    "modules": {
+      "engagementTitle": "ENGAGEMENT MODULES",
+      "engagementNotScored": "Engagement — not scored",
+      "patternReasoning": {
+        "label": "Pattern Reasoning",
+        "desc": "Accuracy across 15 pattern-continuation trials."
+      },
+      "memoryEfficiency": {
+        "label": "Memory Efficiency",
+        "desc": "Card-matching efficiency vs. the fewest possible moves."
+      },
+      "attention": {
+        "label": "Attention",
+        "desc": "Accuracy tracking the target across 10 shuffle trials."
+      }
+    },
+    "sync": {
+      "saving": "Saving assessment results...",
+      "cloud": "Your assessment results have been successfully saved.",
+      "local": "Your assessment results have been safely saved locally."
+    },
+    "referenceIdPrefix": "Reference ID: #"
+  }
+}
