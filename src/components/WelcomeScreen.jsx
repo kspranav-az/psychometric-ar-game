@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Globe, Cpu, HelpCircle, Activity, Eye, EyeOff, Shield, Zap, ChevronRight, Check } from 'lucide-react';
+import { Globe, Cpu, HelpCircle, Activity, Eye, EyeOff, Shield, Zap, ChevronRight, Check, Trophy } from 'lucide-react';
 import i18n from '../i18n';
 
 export default function WelcomeScreen({ onStart }) {
@@ -21,6 +21,7 @@ export default function WelcomeScreen({ onStart }) {
   const [langDropdownOpen, setLangDropdownOpen] = useState(false);
   const [sessionUser, setSessionUser] = useState(null); // restored via GET /auth/me
   const [serverAuthMode, setServerAuthMode] = useState(null); // from GET /api_status (auth_mode)
+  const [eventBoard, setEventBoard] = useState(null); // Zeckathon event leaderboard (/api/events/:id/leaderboard)
 
   const canvasRef = useRef(null);
   const langDropdownRef = useRef(null);
@@ -52,6 +53,21 @@ export default function WelcomeScreen({ onStart }) {
       .catch(() => {});
     return () => { cancelled = true; };
   }, []);
+
+  // Event mode (Zeckathon): sessions launched via /auth/zeckathon carry eventId.
+  // Feed the in-game standings from the public leaderboard endpoint (30 s poll).
+  const eventId = sessionUser?.eventId;
+  useEffect(() => {
+    if (!eventId) { setEventBoard(null); return undefined; }
+    let cancelled = false;
+    const load = () => fetch(`/api/events/${encodeURIComponent(eventId)}/leaderboard`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => { if (!cancelled && data?.event) setEventBoard(data); })
+      .catch(() => {});
+    load();
+    const timer = setInterval(load, 30_000);
+    return () => { cancelled = true; clearInterval(timer); };
+  }, [eventId]);
 
   // Event-mode (Zeckathon) launch failures arrive as ?error=<code> on /login —
   // show a "rejoin from the Zeckathon page" style message, never a dead end.
@@ -612,6 +628,75 @@ export default function WelcomeScreen({ onStart }) {
             <Activity size={14} style={{ color: 'var(--accent-cyan)' }} />
             <span>{t('welcome.form.meta')}</span>
           </div>
+
+          {/* Event banner + live standings — Zeckathon event sessions only */}
+          {eventBoard && (
+            <div style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '8px',
+              padding: '12px 14px',
+              marginBottom: '15px',
+              background: 'rgba(6, 182, 212, 0.06)',
+              border: '1px solid rgba(6, 182, 212, 0.3)',
+              borderRadius: '6px',
+              textAlign: 'left'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Trophy size={16} style={{ color: 'var(--accent-cyan)', flexShrink: 0 }} />
+                <strong style={{ color: '#fafafa', fontSize: '0.92rem', fontFamily: 'var(--font-title)' }}>
+                  {t('welcome.event.banner', { event: eventBoard.event.name })}
+                </strong>
+              </div>
+              <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                {t('welcome.event.endsAt', { date: new Date(eventBoard.event.endsAt).toLocaleString() })}
+              </span>
+              <div style={{
+                marginTop: '6px',
+                borderTop: '1px solid rgba(6, 182, 212, 0.15)',
+                paddingTop: '8px'
+              }}>
+                <span style={{
+                  fontSize: '0.72rem',
+                  fontWeight: 600,
+                  textTransform: 'uppercase',
+                  letterSpacing: '1px',
+                  color: 'var(--accent-cyan)',
+                  fontFamily: 'var(--font-title)'
+                }}>
+                  {t('welcome.event.standingsTitle')}
+                </span>
+                {eventBoard.standings.length === 0 ? (
+                  <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '6px 0 0 0' }}>
+                    {t('welcome.event.empty')}
+                  </p>
+                ) : (
+                  <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: '6px', fontSize: '0.82rem' }}>
+                    <thead>
+                      <tr style={{ color: 'var(--text-muted)', textAlign: 'left' }}>
+                        <th style={{ padding: '2px 4px', fontWeight: 600 }}>{t('welcome.event.colRank')}</th>
+                        <th style={{ padding: '2px 4px', fontWeight: 600 }}>{t('welcome.event.colPlayer')}</th>
+                        <th style={{ padding: '2px 4px', fontWeight: 600, textAlign: 'right' }}>{t('welcome.event.colScore')}</th>
+                        <th style={{ padding: '2px 4px', fontWeight: 600, textAlign: 'right' }}>{t('welcome.event.colTime')}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {eventBoard.standings.slice(0, 10).map((s) => (
+                        <tr key={s.username} style={{ color: s.username === sessionUser?.username ? '#fff' : 'var(--text-muted)' }}>
+                          <td style={{ padding: '3px 4px' }}>{s.rank}</td>
+                          <td style={{ padding: '3px 4px' }}>{s.username}</td>
+                          <td style={{ padding: '3px 4px', textAlign: 'right' }}>{s.primary.score}/{s.primary.maxScore}</td>
+                          <td style={{ padding: '3px 4px', textAlign: 'right' }}>
+                            {typeof s.durationSeconds === 'number' ? `${Math.floor(s.durationSeconds / 60)}:${String(s.durationSeconds % 60).padStart(2, '0')}` : '—'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* OAuth entry point: backend in oauth mode and no active session →
               send the browser through the IdP login (GET /auth/login redirects). */}

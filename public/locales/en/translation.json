@@ -79,6 +79,16 @@
       "hi": "हिन्दी",
       "es": "Español",
       "gu": "ગુજરાતી"
+    },
+    "event": {
+      "banner": "You're playing in {{event}}",
+      "endsAt": "Event ends {{date}}",
+      "standingsTitle": "Live standings",
+      "colRank": "#",
+      "colPlayer": "Player",
+      "colScore": "Score",
+      "colTime": "Time",
+      "empty": "No completed runs yet — be the first!"
     }
   },
   "hud": {

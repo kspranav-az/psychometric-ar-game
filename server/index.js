@@ -573,6 +573,49 @@ app.use('/api/events/external',
   })
 );
 
+// ── Public in-game leaderboard (decision #4): standings only, no facets ──────
+const leaderboardLimiter = createRateLimiter({ windowMs: 60_000, max: 240 });
+app.get('/api/events/:eventId/leaderboard',
+  rateLimitMiddleware(leaderboardLimiter, (req) => `lb:${req.ip}`),
+  async (req, res) => {
+    if (!pool) return res.status(503).json({ success: false, error: 'Storage unavailable.' });
+    try {
+      const ev = await pool.query(
+        `SELECT id, name, ends_at, status FROM events WHERE id = $1 AND status IN ('ACTIVE','CLOSED')`,
+        [req.params.eventId]
+      );
+      if (ev.rows.length === 0) {
+        return res.status(404).json({ success: false, error: 'Event not found.' });
+      }
+      const event = ev.rows[0];
+      const runs = await pool.query(
+        `SELECT username, score_profile, finished_at FROM event_runs
+          WHERE event_id = $1 AND completed = true AND score_profile IS NOT NULL`,
+        [event.id]
+      );
+      const standings = runs.rows
+        .map((row) => ({
+          username: row.username,
+          primary: row.score_profile?.primary ?? { score: 0, maxScore: 100 },
+          durationSeconds: row.score_profile?.durationSeconds ?? null,
+          completedAt: row.finished_at,
+        }))
+        .sort((a, b) =>
+          (b.primary.score - a.primary.score)
+          || ((a.durationSeconds ?? Number.MAX_SAFE_INTEGER) - (b.durationSeconds ?? Number.MAX_SAFE_INTEGER)))
+        .map((s, i) => ({ rank: i + 1, ...s }));
+      return res.json({
+        success: true,
+        event: { id: event.id, name: event.name, endsAt: event.ends_at, status: event.status },
+        standings,
+      });
+    } catch (err) {
+      console.error(`Leaderboard lookup failed for ${req.params.eventId}: ${err.message}`);
+      return res.status(500).json({ success: false, error: 'Leaderboard unavailable.' });
+    }
+  }
+);
+
 // ── Event mode: Zeckathon launch route (spec §4) ─────────────────────────────
 // Dedicated route — normal login and AUTH_MODE untouched. On success: real
 // account by (iss, sub), session bound server-side to {eventId, launchId,

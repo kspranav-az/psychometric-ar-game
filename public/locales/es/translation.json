@@ -79,6 +79,16 @@
       "hi": "हिन्दी",
       "es": "Español",
       "gu": "ગુજરાતી"
+    },
+    "event": {
+      "banner": "Estás jugando en {{event}}",
+      "endsAt": "El evento termina el {{date}}",
+      "standingsTitle": "Clasificación en vivo",
+      "colRank": "#",
+      "colPlayer": "Jugador",
+      "colScore": "Puntuación",
+      "colTime": "Tiempo",
+      "empty": "Aún no hay rondas completadas. ¡Sé el primero!"
     }
   },
   "hud": {
