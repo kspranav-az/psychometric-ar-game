@@ -163,3 +163,25 @@ Boot check (production): fail fast if `SESSION_SECRET`, `ZETHETA_API_URL`, or `R
 - [ ] Firestore fallback path untouched and still functional.
 - [x] `AUTH_MODE=oauth` passes end-to-end against a stubbed OIDC IdP; state/PKCE/nonce/JWKS checks all enforced; no IdP tokens in logs or responses. *(2026-11-29: 19/19 integration, `scratch/test_oauth_integration.mjs`)*
 - [ ] All tests above added and passing.
+
+
+---
+
+## Event Mode (Zeckathon) — Additional Auth Requirement *(added 2026-12-03; Escape Thea identity noted 2026-12-03)*
+
+> **This game IS Escape Thea** — branded "Escape Thea — A Zetheta Rescue Mission", live at `https://escaperoom.zetheta.me` (GCP VM `escaperoom`, asia-south1-c; auth build live since 2026-11-22). Internal identifiers keep the `psychometric-ar-game` name on purpose (see `CONTEXT.md` §Naming history). Escape Thea is the game named in Zeckathon's launch integration doc (`aud: escape-theta`, launch URL `…/auth/login`) — i.e. **Zeckathon's platform side already expects this game to accept launch tokens**, which makes this game the portfolio's reference implementation for event mode and raises the urgency of the gap below.
+>
+> **Verify the prod VM before implementing.** This local repo (branch `phase1-scoring-rebuild`) has **no** Zeckathon/jwt-handoff code — only the OIDC verifier (`server/auth/oauthVerify.js`, RS256 vs IdP JWKS, which is a different mechanism). The prod VM is an rsync mirror with no git (`~/psychometric-ar-game`, per `CONTEXT.md`), so any jwt-handoff work done directly on the VM would exist *only* there. **Step 0: SSH to the VM and check whether a jwt-handoff strategy is already present in `~/psychometric-ar-game/server/auth/` and in the VM's `.env` (`JWT_HANDOFF_*` vars).** If yes: commit it back to this repo first, then continue from there. If no: implement here per this section and deploy normally.
+
+Portfolio spec: `../EVENT_MODE_INTEGRATION_SPEC.md` (one dir up). This game's shared-auth foundation is complete (Redis `auth:session:` sessions, zetheta `?token=` login) — **the gap for event mode is the Zeckathon `jwt-handoff` strategy, which does not exist in this repo yet.**
+
+Required, on top of the completed shared auth:
+
+1. **jwt-handoff strategy** (`server/auth/`): RS256 verification of external launch tokens against `JWT_HANDOFF_JWKS_URL`, JWKS caching + re-fetch on unknown `kid`; exact `iss`/`aud` from env; `exp`/`nbf` enforcement. **Distinct from the existing zetheta handoff** (opaque bearer → session) and the Google OIDC path — a third, separate strategy.
+2. **`jti` single-use nonce store**: `auth:nonce:<jti>` with `SET NX EX` on the existing Redis client (in-memory store acceptable for local dev only, same fail-closed rule as sessions).
+3. **Launch route**: `GET /auth/zeckathon?token=<JWT>` — dedicated route; normal login and `AUTH_MODE` unchanged. On success: find-or-create **real** user by `(iss, sub)` — never email-keyed — then create the standard Redis session carrying `{eventId, launchId, attemptRule}` (eventId must match a provisioned event — spec §3).
+4. **Do NOT route event players through the guest assessment flow.** Event players are permanent real accounts; the existing guest path stays for its current purpose only.
+5. **Report key**: `ZECKATHON_API_KEY` (server-side only) + results URL for the completion-time score report.
+6. **Tests**: signature/tamper, wrong iss/aud, expired, replayed jti, unknown event.id, happy path → session bound.
+
+Acceptance: launch token → real account → session bound to event; guest flow and Firestore fallback untouched (existing integration tests green).
