@@ -122,7 +122,10 @@ npx vite build                                # clean
 (Suite filenames for the pre-existing auth suites follow the same
 `scratch/test_*` convention — if a name differs, `ls scratch/test_*.mjs`.)
 
-### 5.2 Live (production) smoke — unconfigured phase (current state)
+### 5.2 Live (production) smoke — unconfigured phase
+
+*Superseded 2026-12-03: event mode is now configured (see §5.3). Kept for
+fresh-environment reference.*
 
 ```bash
 curl -s -o /dev/null -w '%{http_code}\n' https://escaperoom.zetheta.me/                 # 200
@@ -132,15 +135,30 @@ curl -s -o /dev/null -w '%{http_code}\n' https://escaperoom.zetheta.me/api/event
 curl -s -o /dev/null -w '%{http_code}\n' https://escaperoom.zetheta.me/auth/login       # 302 to IdP (OAuth intact)
 ```
 
-### 5.3 Live configured phase (once Zeckathon keys are in the VM `.env`)
+### 5.3 Live configured phase (active since 2026-12-03)
 
-1. Backend boot log has **no** event-mode warning.
-2. Provision a test event:
-   `curl -X POST https://escaperoom.zetheta.me/api/events/external -H "authorization: Bearer <provisioning-key>" -d '{"externalRoundId":"smoke-1","name":"Smoke","endsAt":"2027-01-01T00:00:00Z","attemptRule":"best","config":{}}'` → 201 with `eventId` + `launchUrl`.
-3. Launch: open `launchUrl?token=<real Zeckathon launch JWT>` → lands on `/` with session; welcome screen shows the event banner + standings.
-4. Complete a run (or simulate the results payload with an event session cookie) → `event_runs` row COMPLETED, `report_status` transitions to `REPORTED_SENT`.
-5. Zeckathon dashboard shows the round result with facets.
-6. Leaderboard shows the finisher; second identical launch jti → `?error=replay`.
+Verified live after the VM `.env` update (backend boot log clean):
+
+```bash
+# 1. boot: no event-mode warning in docker logs …backend
+# 2. provisioning with the real primary key → 201; replay → 200 same eventId;
+#    spare key valid; bad key 401
+curl -X POST https://escaperoom.zetheta.me/api/events/external \
+  -H "authorization: Bearer <provisioning-key>" -H "content-type: application/json" \
+  -d '{"externalRoundId":"zk-contract-test-1","name":"Contract Test Round","endsAt":"2027-01-15T18:00:00Z","attemptRule":"best","config":{}}'
+# 3. launch error paths through the edge:
+curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' https://escaperoom.zetheta.me/auth/zeckathon
+#   → 302 …/login?error=missing_token ; ?token=garbage → error=invalid_token
+# 4. leaderboard → 200; JWKS URL reachable from the VM → 200
+```
+
+**Remaining for the full contract loop (needs Zeckathon):** a real launch
+token — they press Play on round `zk-contract-test-1` (event
+`evt_885a85b3cb816e3f76`, already provisioned) or issue a test JWT. Expected
+trail: 302 → session → banner + standings on the welcome screen → complete
+the run → `report_status REPORTED_SENT` in the event read-back → result
+visible on the Zeckathon dashboard with facets. Second launch of the same
+token → `?error=replay`.
 
 ## 6. Security invariants to re-check on any change
 

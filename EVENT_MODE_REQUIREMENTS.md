@@ -82,4 +82,4 @@ Event runs do not touch screening pipelines, global stats, or any norming datase
 - [x] primary `{0,100}` placeholder + full facets; scoring pipeline unmodified except the completion hook. *(`src/utils/scoring.js` untouched; hook lives server-side in the event path of `POST /api/assessments`)*
 - [x] §5 tests passing. *(unit + integration done locally; item 3 — the Zeckathon test-env contract loop — pending their issued keys, see below)*
 
-**Pending external step (not gateable locally):** the §5.3 contract test against Zeckathon's real test env needs their issued keys (`JWT_HANDOFF_*`, provisioning key hashes, `zkg_…` reporting key) added to the VM `.env`. Until then prod event endpoints intentionally 503 (boot-warn policy, §4.5).
+**Pending external step (not gateable locally):** the §5.3 contract test against Zeckathon's real test env — keys received and configured on the VM 2026-12-03 (provisioning + launch error paths + leaderboard verified live, see `EVENT_VERIFICATION.md` §5.3); the final leg needs a **real Zeckathon launch token** (Play press or test JWT) to walk the full loop through to a delivered report.
