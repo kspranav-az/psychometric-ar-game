@@ -17,6 +17,8 @@ import { createOAuthStrategy } from './auth/oauth.js';
 import { verifyIdToken } from './auth/oauthVerify.js';
 import { createJwtHandoffStrategy } from './auth/jwtHandoff.js';
 import { createAuthRouter } from './auth/routes.js';
+import { createEventProvisioning } from './events/provisioning.js';
+import { createRateLimiter, rateLimitMiddleware } from './events/rateLimit.js';
 
 dotenv.config();
 
@@ -351,11 +353,53 @@ async function initDb() {
     ALTER TABLE users ADD COLUMN IF NOT EXISTS oidc_sub TEXT;
     CREATE UNIQUE INDEX IF NOT EXISTS users_oidc_unique ON users (oidc_issuer, oidc_sub);
   `;
+  // Migration 2026-12 (event mode / Zeckathon): events, runs, report outbox —
+  // additive/idempotent. Event runs are isolated from `assessments` by design
+  // (spec §9): screening data and event data never mix.
+  const migrateEvents = `
+    CREATE TABLE IF NOT EXISTS events (
+      id TEXT PRIMARY KEY,
+      external_round_id TEXT UNIQUE NOT NULL,
+      name TEXT NOT NULL,
+      ends_at TIMESTAMPTZ NOT NULL,
+      attempt_rule TEXT NOT NULL,
+      config JSONB NOT NULL DEFAULT '{}',
+      status TEXT NOT NULL DEFAULT 'ACTIVE',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE TABLE IF NOT EXISTS event_runs (
+      id SERIAL PRIMARY KEY,
+      event_id TEXT NOT NULL REFERENCES events(id),
+      username TEXT NOT NULL,
+      launch_id TEXT NOT NULL,
+      score_profile JSONB,
+      status TEXT NOT NULL DEFAULT 'IN_PROGRESS',
+      completed BOOLEAN NOT NULL DEFAULT false,
+      started_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      finished_at TIMESTAMPTZ,
+      report_status TEXT NOT NULL DEFAULT 'PENDING',
+      report_attempts INT NOT NULL DEFAULT 0,
+      last_report_response TEXT,
+      reported_at TIMESTAMPTZ
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS event_runs_launch_unique ON event_runs (launch_id);
+    CREATE TABLE IF NOT EXISTS pending_reports (
+      id SERIAL PRIMARY KEY,
+      event_run_id INT NOT NULL REFERENCES event_runs(id),
+      body JSONB NOT NULL,
+      next_attempt_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      attempts INT NOT NULL DEFAULT 0,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE INDEX IF NOT EXISTS pending_reports_due_idx ON pending_reports (next_attempt_at);
+  `;
   try {
     await pool.query(createUsersTable);
     await pool.query(createAssessmentsTable);
     await pool.query(migrateUsers);
     await pool.query(migrateOidc);
+    await pool.query(migrateEvents);
     console.log('✅ Database schema initialized ("users" and "assessments" tables ready).');
   } catch (error) {
     console.error('❌ Failed to initialize database schema:', error.message);
@@ -499,6 +543,25 @@ if (AUTH_MODE === 'local') {
   app.post('/api/auth/register', disabled);
   app.post('/api/auth/login', disabled);
 }
+
+// ── Event mode (Zeckathon) provisioning API (spec §3) ────────────────────────
+// Bearer provisioning-key auth (hashed, rotatable), rate-limited, idempotent
+// creates. 503 while event mode is unconfigured (staged key rollout).
+const eventProvisionLimiter = createRateLimiter({ windowMs: 60_000, max: 30 });
+app.use('/api/events/external',
+  rateLimitMiddleware(eventProvisionLimiter, (req) => `prov:${req.ip}`),
+  (req, res, next) => {
+    if (!pool || EVENT_PROVISIONING_KEY_HASHES.length === 0) {
+      return res.status(503).json({ success: false, error: 'Event mode not configured.' });
+    }
+    next();
+  },
+  createEventProvisioning({
+    getPool: () => pool,
+    keyHashes: EVENT_PROVISIONING_KEY_HASHES,
+    publicBaseUrl: PUBLIC_BASE_URL,
+  })
+);
 
 // Guest sessions — available in both modes, UX unchanged, cookie-based now.
 app.post('/api/auth/guest', async (req, res) => {
