@@ -15,6 +15,7 @@ import { createAuthMiddleware } from './auth/middleware.js';
 import { createZethetaStrategy } from './auth/zetheta.js';
 import { createOAuthStrategy } from './auth/oauth.js';
 import { verifyIdToken } from './auth/oauthVerify.js';
+import { createJwtHandoffStrategy } from './auth/jwtHandoff.js';
 import { createAuthRouter } from './auth/routes.js';
 
 dotenv.config();
@@ -47,6 +48,28 @@ const OAUTH_CONFIG = AUTH_MODE === 'oauth' ? {
   issuer: process.env.OAUTH_ISSUER || '',
   audience: process.env.OAUTH_AUDIENCE || '',
 } : null;
+
+// Event mode (Zeckathon) configuration — required for event features to activate.
+// Boot POLICY (deliberate deviation from the auth fail-fast rule): warn, don't
+// fail — production must keep booting before Zeckathon issues keys; the event
+// endpoints return 503 when unconfigured.
+const ZECKATHON_RESULTS_URL = process.env.ZECKATHON_RESULTS_URL || 'https://www.zeckathon.com/api/games/round-results';
+const ZECKATHON_API_KEY = process.env.ZECKATHON_API_KEY || '';
+const EVENT_PROVISIONING_KEY_HASHES = (process.env.EVENT_PROVISIONING_API_KEYS || '')
+  .split(',').map((s) => s.trim()).filter(Boolean);
+const HANDOFF_CONFIG = {
+  jwksUrl: process.env.JWT_HANDOFF_JWKS_URL || '',
+  issuer: process.env.JWT_HANDOFF_ISSUER || '',
+  audience: process.env.JWT_HANDOFF_AUDIENCE || '',
+};
+const PUBLIC_BASE_URL = process.env.PUBLIC_BASE_URL || 'https://escaperoom.zetheta.me';
+const eventModeConfigured = () => (
+  HANDOFF_CONFIG.jwksUrl && HANDOFF_CONFIG.issuer && HANDOFF_CONFIG.audience
+  && ZECKATHON_API_KEY && EVENT_PROVISIONING_KEY_HASHES.length > 0
+);
+if (!eventModeConfigured()) {
+  console.warn('⚠️ Event mode (Zeckathon) not fully configured — event endpoints will 503 until JWT_HANDOFF_* / ZECKATHON_* / EVENT_PROVISIONING_API_KEYS are set.');
+}
 
 // Boot check (production): fail fast on missing critical configuration
 if (IS_PRODUCTION) {
@@ -115,6 +138,14 @@ if (REDIS_URL) {
 
 const sessionService = new SessionService(sessionStore, sessionConfig);
 const { requireAuth, optionalAuth } = createAuthMiddleware(sessionService, { production: IS_PRODUCTION });
+
+// Zeckathon jwt-handoff strategy (event mode launch tokens). Inert until the
+// launch route is called; the route 503s when event mode is unconfigured.
+const jwtHandoff = createJwtHandoffStrategy({
+  redis,
+  handoffConfig: HANDOFF_CONFIG,
+  verifyIdToken,
+});
 
 // ── PostgreSQL ───────────────────────────────────────────────────────────────
 const pgHost = process.env.POSTGRES_HOST;
