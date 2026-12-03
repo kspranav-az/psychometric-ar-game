@@ -563,6 +563,111 @@ app.use('/api/events/external',
   })
 );
 
+// ── Event mode: Zeckathon launch route (spec §4) ─────────────────────────────
+// Dedicated route — normal login and AUTH_MODE untouched. On success: real
+// account by (iss, sub), session bound server-side to {eventId, launchId,
+// attemptRule}, event_runs row opened, one-live-run guard set. Failures
+// redirect to AUTH_LOGOUT_REDIRECT?error=<code> (frontend shows a
+// "rejoin from the Zeckathon page" state, never a dead-end login wall).
+const eventLaunchLimiter = createRateLimiter({ windowMs: 60_000, max: 120 });
+app.get('/auth/zeckathon',
+  rateLimitMiddleware(eventLaunchLimiter, (req) => `launch:${req.ip}`),
+  async (req, res) => {
+    if (!pool || !eventModeConfigured()) {
+      return res.status(503).json({ success: false, error: 'Event mode not configured.' });
+    }
+    const rawToken = req.query['token'];
+    if (typeof rawToken !== 'string' || rawToken.length === 0) {
+      return res.redirect(`${AUTH_LOGOUT_REDIRECT}?error=missing_token`);
+    }
+
+    // 1. Verify the launch token (RS256/JWKS/iss/aud/exp/nbf + single-use jti)
+    let claims;
+    try {
+      claims = await jwtHandoff.verifyLaunchToken(rawToken);
+    } catch (err) {
+      const code = ['missing_token', 'replay'].includes(err.message)
+        ? err.message
+        : err.message === 'store_unavailable' ? 'auth_failed' : 'invalid_token';
+      return res.redirect(`${AUTH_LOGOUT_REDIRECT}?error=${code}`);
+    }
+
+    // 2. event.id must match a provisioned event (spec §5.1)
+    const eventClaim = claims['event'];
+    const eventId = eventClaim && typeof eventClaim === 'object' ? eventClaim.id : undefined;
+    if (typeof eventId !== 'string' || eventId.length === 0) {
+      return res.redirect(`${AUTH_LOGOUT_REDIRECT}?error=unknown_event`);
+    }
+    let event;
+    try {
+      const found = await pool.query('SELECT * FROM events WHERE id = $1', [eventId]);
+      if (found.rows.length === 0) {
+        console.warn(`Zeckathon launch: unknown event.id ${eventId} (provisioning skipped or mismatched).`);
+        return res.redirect(`${AUTH_LOGOUT_REDIRECT}?error=unknown_event`);
+      }
+      event = found.rows[0];
+    } catch (err) {
+      console.error(`Zeckathon launch: event lookup failed: ${err.message}`);
+      return res.redirect(`${AUTH_LOGOUT_REDIRECT}?error=auth_failed`);
+    }
+    if (event.status !== 'ACTIVE') {
+      return res.redirect(`${AUTH_LOGOUT_REDIRECT}?error=event_closed`);
+    }
+    if (eventClaim.ends_at) {
+      const theirs = new Date(eventClaim.ends_at).getTime();
+      if (!Number.isNaN(theirs) && theirs !== new Date(event.ends_at).getTime()) {
+        console.warn(`Zeckathon launch: event.ends_at mismatch for ${eventId} (token vs ours) — trusting ours.`);
+      }
+    }
+
+    // 3. Real account by (iss, sub) — never email-keyed (spec §5.1)
+    let user;
+    try {
+      user = await mapOidcClaimsToUser({
+        iss: claims.iss,
+        sub: claims.sub,
+        email: claims.email,
+        name: claims.name || claims.preferred_username,
+      });
+    } catch (err) {
+      console.error(`Zeckathon launch: user provisioning failed for sub ${claims.sub}: ${err.message}`);
+      return res.redirect(`${AUTH_LOGOUT_REDIRECT}?error=auth_failed`);
+    }
+
+    // 4. One live event run per user per event (spec §6)
+    const liveKey = `auth:event:live:${event.id}:${user.username}`;
+    const ttlSeconds = Math.min(Math.max(Math.floor((new Date(event.ends_at).getTime() - Date.now()) / 1000), 60), 86400);
+    const liveAcquired = await redis.set(liveKey, '1', 'NX', 'EX', ttlSeconds);
+    if (liveAcquired !== 'OK') {
+      return res.redirect(`${AUTH_LOGOUT_REDIRECT}?error=run_in_progress`);
+    }
+
+    // 5. Open the internal run record + bind the session (launchId server-side only)
+    try {
+      await pool.query(
+        `INSERT INTO event_runs (event_id, username, launch_id, status)
+         VALUES ($1, $2, $3, 'IN_PROGRESS') ON CONFLICT (launch_id) DO NOTHING`,
+        [event.id, user.username, claims.jti]
+      );
+      await sessionService.createSession(req, res, {
+        username: user.username,
+        role: user.role || 'student',
+        eventId: event.id,
+        launchId: claims.jti,
+        attemptRule: event.attempt_rule,
+        enteredAt: new Date().toISOString(),
+      });
+    } catch (err) {
+      await redis.del(liveKey).catch(() => {});
+      console.error(`Zeckathon launch: session/run binding failed: ${err.message}`);
+      return res.redirect(`${AUTH_LOGOUT_REDIRECT}?error=auth_failed`);
+    }
+
+    console.log(`Zeckathon launch: ${user.username} → event ${event.id} (launch ${claims.jti})`);
+    return res.redirect(AUTH_LOGIN_REDIRECT);
+  }
+);
+
 // Guest sessions — available in both modes, UX unchanged, cookie-based now.
 app.post('/api/auth/guest', async (req, res) => {
   const { username } = req.body;

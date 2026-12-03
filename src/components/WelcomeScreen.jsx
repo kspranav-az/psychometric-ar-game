@@ -53,6 +53,16 @@ export default function WelcomeScreen({ onStart }) {
     return () => { cancelled = true; };
   }, []);
 
+  // Event-mode (Zeckathon) launch failures arrive as ?error=<code> on /login —
+  // show a "rejoin from the Zeckathon page" style message, never a dead end.
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get('error');
+    if (!code) return;
+    const key = `welcome.errors.zeckathon_${code}`;
+    setError(t(key) === key ? t('welcome.errors.zeckathon_generic') : t(key));
+    window.history.replaceState({}, '', window.location.pathname);
+  }, [t]);
+
   useEffect(() => {
     // Close language dropdown when clicking outside
     const handleClickOutside = (e) => {

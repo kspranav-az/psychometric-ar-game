@@ -63,7 +63,15 @@
       "emptyPassword": "Please enter a password.",
       "emptyFullName": "Please enter your full name.",
       "serverError": "Server error (Status: {{status}}). Make sure the backend server is running.",
-      "passwordRecovery": "Password recovery: For security, local development resets require database manual alignment, or you can register a new operator name."
+      "passwordRecovery": "Password recovery: For security, local development resets require database manual alignment, or you can register a new operator name.",
+      "zeckathon_missing_token": "No launch token found. Please rejoin from the Zeckathon page.",
+      "zeckathon_invalid_token": "Your launch link has expired or is invalid. Please rejoin from the Zeckathon page.",
+      "zeckathon_replay": "This launch link was already used. Please rejoin from the Zeckathon page for a fresh link.",
+      "zeckathon_unknown_event": "This event is not active on this game. Please rejoin from the Zeckathon page.",
+      "zeckathon_event_closed": "This event is closed. Please rejoin from the Zeckathon page.",
+      "zeckathon_run_in_progress": "You already have a run in progress for this event. Finish it or rejoin from the Zeckathon page.",
+      "zeckathon_auth_failed": "Login failed. Please rejoin from the Zeckathon page.",
+      "zeckathon_generic": "Login failed. Please rejoin from the Zeckathon page."
     },
     "language": {
       "label": "Change language",

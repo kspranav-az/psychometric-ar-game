@@ -63,7 +63,15 @@
       "emptyPassword": "Por favor, ingrese una contraseña.",
       "emptyFullName": "Por favor, ingrese su nombre completo.",
       "serverError": "Error del servidor (Estado: {{status}}). Asegúrese de que el servidor backend esté en funcionamiento.",
-      "passwordRecovery": "Recuperación de contraseña: por seguridad, los restablecimientos en desarrollo local requieren una alineación manual de la base de datos, o puede registrar un nuevo nombre de operador."
+      "passwordRecovery": "Recuperación de contraseña: por seguridad, los restablecimientos en desarrollo local requieren una alineación manual de la base de datos, o puede registrar un nuevo nombre de operador.",
+      "zeckathon_missing_token": "No se encontró el token de acceso. Vuelve a entrar desde la página de Zeckathon.",
+      "zeckathon_invalid_token": "Tu enlace de acceso caducó o no es válido. Vuelve a entrar desde la página de Zeckathon.",
+      "zeckathon_replay": "Este enlace ya fue usado. Vuelve a entrar desde la página de Zeckathon para obtener uno nuevo.",
+      "zeckathon_unknown_event": "Este evento no está activo en este juego. Vuelve a entrar desde la página de Zeckathon.",
+      "zeckathon_event_closed": "Este evento está cerrado. Vuelve a entrar desde la página de Zeckathon.",
+      "zeckathon_run_in_progress": "Ya tienes una partida en curso en este evento. Termínala o vuelve a entrar desde la página de Zeckathon.",
+      "zeckathon_auth_failed": "Error de inicio de sesión. Vuelve a entrar desde la página de Zeckathon.",
+      "zeckathon_generic": "Error de inicio de sesión. Vuelve a entrar desde la página de Zeckathon."
     },
     "language": {
       "label": "Cambiar idioma",
