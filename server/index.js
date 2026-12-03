@@ -19,6 +19,7 @@ import { createJwtHandoffStrategy } from './auth/jwtHandoff.js';
 import { createAuthRouter } from './auth/routes.js';
 import { createEventProvisioning } from './events/provisioning.js';
 import { createRateLimiter, rateLimitMiddleware } from './events/rateLimit.js';
+import { buildScoreProfile, isRunCompleted } from './events/scoreProfile.js';
 
 dotenv.config();
 
@@ -700,6 +701,60 @@ app.post('/api/assessments', requireAuth, async (req, res) => {
     synthetic: req.body.synthetic === true,
     device: req.body.device || null
   };
+
+  // ── Event mode path (decision #5): a session carrying eventId is a Zeckathon
+  //    event run — the payload is persisted to event_runs and NEVER inserted
+  //    into `assessments` (screening data and event data stay isolated, spec §9).
+  if (req.authUser?.eventId) {
+    if (!pool) {
+      return res.status(503).json({ success: false, error: 'Storage unavailable.' });
+    }
+    const { eventId, launchId } = req.authUser;
+    try {
+      const ev = await pool.query('SELECT id, name, ends_at, status FROM events WHERE id = $1', [eventId]);
+      const event = ev.rows[0] || { id: eventId, name: 'Event' };
+      if (ev.rows[0] && ev.rows[0].status !== 'ACTIVE') {
+        console.warn(`Event run finishing on non-ACTIVE event ${eventId} (status ${ev.rows[0].status}) — accepting per spec §6.2.`);
+      }
+      if (ev.rows[0] && new Date(event.ends_at).getTime() < Date.now()) {
+        console.warn(`Event run finishing after ends_at for ${eventId} — accepting per spec §6.2 (no time enforcement on completion).`);
+      }
+
+      const profile = buildScoreProfile({ psychometrics: psychometrics || {}, telemetry: normalizedTelemetry, totalTime, event });
+      const completed = isRunCompleted(psychometrics || {}, normalizedTelemetry);
+
+      // Internal record first, always (spec §8.3), keyed by launch_id.
+      const upd = await pool.query(
+        `UPDATE event_runs
+            SET score_profile = $1, status = $2, completed = $3, finished_at = CURRENT_TIMESTAMP
+          WHERE launch_id = $4
+          RETURNING id`,
+        [JSON.stringify(profile), completed ? 'COMPLETED' : 'ABANDONED', completed, launchId]
+      );
+      let runId = upd.rows[0]?.id;
+      if (runId === undefined) {
+        const ins = await pool.query(
+          `INSERT INTO event_runs (event_id, username, launch_id, score_profile, status, completed, finished_at)
+           VALUES ($1, $2, $3, $4, $5, $6, CURRENT_TIMESTAMP)
+           ON CONFLICT (launch_id) DO UPDATE
+             SET score_profile = EXCLUDED.score_profile, status = EXCLUDED.status,
+                 completed = EXCLUDED.completed, finished_at = EXCLUDED.finished_at
+           RETURNING id`,
+          [eventId, username, launchId, JSON.stringify(profile), completed ? 'COMPLETED' : 'ABANDONED', completed]
+        );
+        runId = ins.rows[0].id;
+      }
+
+      // Release the one-live-run guard regardless of completion (launch consumed).
+      await redis.del(`auth:event:live:${eventId}:${username}`).catch(() => {});
+
+      console.log(`✅ Event run saved: ${runId} (event ${eventId}, completed=${completed})`);
+      return res.status(201).json({ success: true, mode: 'event', runId, completed });
+    } catch (error) {
+      console.error('❌ Error persisting event run:', error.message);
+      return res.status(500).json({ success: false, error: 'Failed to save event run.' });
+    }
+  }
 
   if (pool) {
     try {
