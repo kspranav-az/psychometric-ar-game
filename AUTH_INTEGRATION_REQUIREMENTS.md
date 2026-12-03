@@ -175,13 +175,13 @@ Boot check (production): fail fast if `SESSION_SECRET`, `ZETHETA_API_URL`, or `R
 
 Portfolio spec: `../EVENT_MODE_INTEGRATION_SPEC.md` (one dir up). This game's shared-auth foundation is complete (Redis `auth:session:` sessions, zetheta `?token=` login) — **the gap for event mode is the Zeckathon `jwt-handoff` strategy, which does not exist in this repo yet.**
 
-Required, on top of the completed shared auth:
+Required, on top of the completed shared auth (all six **implemented 2026-12-03** on `phase1-scoring-rebuild`, deployed same day — see `EVENT_VERIFICATION.md`):
 
-1. **jwt-handoff strategy** (`server/auth/`): RS256 verification of external launch tokens against `JWT_HANDOFF_JWKS_URL`, JWKS caching + re-fetch on unknown `kid`; exact `iss`/`aud` from env; `exp`/`nbf` enforcement. **Distinct from the existing zetheta handoff** (opaque bearer → session) and the Google OIDC path — a third, separate strategy.
-2. **`jti` single-use nonce store**: `auth:nonce:<jti>` with `SET NX EX` on the existing Redis client (in-memory store acceptable for local dev only, same fail-closed rule as sessions).
-3. **Launch route**: `GET /auth/zeckathon?token=<JWT>` — dedicated route; normal login and `AUTH_MODE` unchanged. On success: find-or-create **real** user by `(iss, sub)` — never email-keyed — then create the standard Redis session carrying `{eventId, launchId, attemptRule}` (eventId must match a provisioned event — spec §3).
-4. **Do NOT route event players through the guest assessment flow.** Event players are permanent real accounts; the existing guest path stays for its current purpose only.
-5. **Report key**: `ZECKATHON_API_KEY` (server-side only) + results URL for the completion-time score report.
-6. **Tests**: signature/tamper, wrong iss/aud, expired, replayed jti, unknown event.id, happy path → session bound.
+1. **[x] jwt-handoff strategy** (`server/auth/jwtHandoff.js`): RS256 verification of external launch tokens against `JWT_HANDOFF_JWKS_URL`, JWKS caching + re-fetch on unknown `kid` (via `oauthVerify.verifyIdToken`); exact `iss`/`aud` from env; `exp`/`nbf` enforcement. **Distinct from the existing zetheta handoff** (opaque bearer → session) and the Google OIDC path — a third, separate strategy.
+2. **[x] `jti` single-use nonce store**: `auth:nonce:<jti>` with `SET NX EX 600` on the existing Redis client (fail-closed on store errors).
+3. **[x] Launch route**: `GET /auth/zeckathon?token=<JWT>` — dedicated route; normal login and `AUTH_MODE` unchanged. On success: find-or-create **real** user by `(iss, sub)` — never email-keyed — then creates the standard Redis session carrying `{eventId, launchId, attemptRule, enteredAt}` (eventId must match a provisioned ACTIVE event; one-live-run guard `auth:event:live:<event>:<user>`; sanitized `?error=` redirects).
+4. **[x] Event players do NOT route through the guest assessment flow.** Event players are permanent real accounts (`mapOidcClaimsToUser`); the guest path is unchanged.
+5. **[x] Report key**: `ZECKATHON_API_KEY` (server-side only, never logged) + `ZECKATHON_RESULTS_URL` for the completion-time score report, with an outbox + drain (`pending_reports`) for at-least-once delivery.
+6. **[x] Tests**: signature/tamper, wrong iss/aud, expired, replayed jti, unknown event.id, happy path → session bound — `scratch/test_jwt_handoff_unit.mjs` (9/9), `scratch/test_event_integration.mjs` (15/15), `scratch/test_event_score_profile.mjs` (7/7), `scratch/test_event_reporting.mjs` (7/7), `scratch/test_event_leaderboard.mjs` (4/4).
 
-Acceptance: launch token → real account → session bound to event; guest flow and Firestore fallback untouched (existing integration tests green).
+Acceptance: ✅ launch token → real account → session bound to event; guest flow and Firestore fallback untouched (existing integration suites green — auth unit 19/19, auth integration 15/15, oauth unit 12/12, oauth integration 19/19).

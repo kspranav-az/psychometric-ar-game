@@ -44,6 +44,8 @@ Per spec §7.1:
 - `durationSeconds`, `activityLabel` ("<AR game name> — <event name>"), `telemetry` internal-only.
 - **The softened/derived trait values flow as facets verbatim** — no re-normalization, no rounding beyond what the pipeline already does. Deterministic per run.
 
+> **Facet audit finding (2026-12-03, Phase D):** the current pipeline emits scores for **P2 (Pattern Core → fluidReasoning), P4 (Memory Vault → visualSpatialMemory), P5 (Signal Tracker → sustainedAttention) only**. **P1 (Trajectory Lab) and P3 (Crew Comms) are unscored this phase** — their telemetry (clicks, hints, errors, latencies) is persisted inside the internal `telemetry` block for later metric definition, but no P1-derived dimension scores exist to flow. There is no `taskPerformanceComposite` in the pipeline either. Facets therefore carry **every score that exists** (15 frozen facets: 3 dimension scores, P2 accuracy/avg-response/p50/p90/maxStreak, P4 moves/pairs/time-remaining, P5 accuracy/successes/errors, completion ratio) — extend, never trim. `EVENT_MODE_REQUIREMENTS.md` facet names are **frozen as of this audit** (spec §7.1).
+
 ### 2.5 Dual-write on completion
 1. Internal event-run record first (user, eventId, launchId, full Score Profile, status, timestamps) — existing persistence.
 2. Report to Zeckathon per spec §8.1 (`data: { facets, game: "psychometric-ar-game", eventId }`), retry same body on network/5xx; response-code matrix per §8.2; failed reports never lose a run.
@@ -60,10 +62,11 @@ Event runs do not touch screening pipelines, global stats, or any norming datase
 | `ZECKATHON_API_KEY` | server-side only |
 
 ## 4. Decisions recorded / open
-1. **Primary score: NOT RATIFIED** — interim constant 0 (spec §7.3). Given this game's psychometric nature, ratification needs extra care (a competitive primary score on a screening instrument has fairness implications) — blocked for production until decided here.
-2. **Facet inventory:** §2.4 minimum — extend, never trim.
-3. **"Complete" definition:** *<define before implementation>*.
-4. Event players' access to normal modes: default = gated (screening instrument); confirm.
+1. **Primary score: NOT RATIFIED** — interim constant 0 (spec §7.3). Given this game's psychometric nature, ratification needs extra care (a competitive primary score on a screening instrument has fairness implications) — blocked for production until decided here. *(Leaderboard ranks by primary desc, tie-break durationSeconds asc — with the interim constant this effectively ranks by completion speed; recorded, acceptable for Zeckathon rounds.)*
+2. **Facet inventory:** §2.4 minimum — extend, never trim. ✅ **Frozen 2026-12-03** — 15 facets, see the Phase D audit finding under §2.4.
+3. **"Complete" definition: ✅ decided 2026-12-03** — a run counts complete **iff the player finishes all five puzzles AND reaches the results screen** (payload submitted from the results flow): `psychometrics.complete === true` AND all five puzzle keys `completed` in `telemetry.puzzles`. Server-side enforced (`isRunCompleted`); runs submitted otherwise are stored and reported as `ABANDONED` with `completed: false`.
+4. Event players' access to normal modes: default = gated (screening instrument) — **confirmed 2026-12-03**; event sessions carry `eventId` and are routed entirely through the event path (`event_runs`), never `assessments`.
+5. **Boot-warn deviation (deliberate, 2026-12-03):** missing event-mode env vars produce a boot **warning**, not fail-fast — event endpoints 503 while unconfigured. Staged rollout: code deployed 2026-12-03, real Zeckathon keys land later via the VM `.env` (compose passthroughs already live). Flip to fail-fast later if desired.
 
 ## 5. Test plan
 1. Unit: Score Profile builder, report assembly, response matrix.
@@ -73,8 +76,10 @@ Event runs do not touch screening pipelines, global stats, or any norming datase
 5. Regression: guest flow + Firestore fallback + zetheta mode suites green; scoring outputs bit-identical in event vs normal mode (same run → same facets).
 
 ## 6. Acceptance criteria
-- [ ] §1 auth prerequisites green.
-- [ ] §2 implemented, contract byte-identical to portfolio spec.
-- [ ] Client never sees `launchId`/`ZECKATHON_API_KEY`.
-- [ ] primary `{0,100}` placeholder + full facets; scoring pipeline unmodified except the completion hook.
-- [ ] §5 tests passing.
+- [x] §1 auth prerequisites green. *(all six ticked in `AUTH_INTEGRATION_REQUIREMENTS.md` §Event Mode; suites 9/9, 15/15, 7/7, 7/7, 4/4)*
+- [x] §2 implemented, contract byte-identical to portfolio spec. *(§8.1 report body asserted key-exact in tests; §8.2 matrix tested live against a stub)*
+- [x] Client never sees `launchId`/`ZECKATHON_API_KEY`. *(launchId stays server-side in the session store + DB; it appears only in the reporting body to Zeckathon. The leaderboard payload has no launchId, no facets beyond standings; the API key is server-side only, never logged — asserted in tests)*
+- [x] primary `{0,100}` placeholder + full facets; scoring pipeline unmodified except the completion hook. *(`src/utils/scoring.js` untouched; hook lives server-side in the event path of `POST /api/assessments`)*
+- [x] §5 tests passing. *(unit + integration done locally; item 3 — the Zeckathon test-env contract loop — pending their issued keys, see below)*
+
+**Pending external step (not gateable locally):** the §5.3 contract test against Zeckathon's real test env needs their issued keys (`JWT_HANDOFF_*`, provisioning key hashes, `zkg_…` reporting key) added to the VM `.env`. Until then prod event endpoints intentionally 503 (boot-warn policy, §4.5).

@@ -145,7 +145,11 @@ try {
     assert.equal(body.event.name, 'Board Round');
     assert.equal(body.event.status, 'ACTIVE');
     assert.equal(body.standings.length, 3, 'abandoned run excluded');
-    assert.deepEqual(body.standings.map((s) => s.username), ['Beta Board', 'Gamma Board', 'Alpha Board']);
+    // usernames may carry a "(sub)" dedup suffix from prior suite runs — compare display names
+    assert.deepEqual(
+      body.standings.map((s) => s.username.replace(/ \(player-[^)]*\)$/, '')),
+      ['Beta Board', 'Gamma Board', 'Alpha Board']
+    );
     assert.deepEqual(body.standings.map((s) => s.rank), [1, 2, 3]);
     assert.deepEqual(body.standings.map((s) => s.durationSeconds), [300, 450, 600]);
     for (const s of body.standings) {

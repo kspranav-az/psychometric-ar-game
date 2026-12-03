@@ -1,0 +1,155 @@
+# Event Mode (Zeckathon) — Mechanism & Verification Guide
+
+Agent-facing companion to `AUTH_VERIFICATION.md` (auth modes) — how event mode
+actually works end-to-end in this repo, and how to verify each piece. Written
+2026-12-03 on branch `phase1-scoring-rebuild` (deployed same day, see
+`CONTEXT.md` deploy log). Contracts: `EVENT_MODE_REQUIREMENTS.md`,
+`AUTH_INTEGRATION_REQUIREMENTS.md` §Event Mode, portfolio spec
+`../EVENT_MODE_INTEGRATION_SPEC.md`.
+
+---
+
+## 1. Architecture at a glance
+
+```
+Zeckathon platform                        this game (Escape Thea)
+─────────────────────                     ──────────────────────────────────────────
+POST /api/events/external  ───────────►   provision event (row in `events`,
+(Bearer provisioning key)                  external_round_id UNIQUE, status ACTIVE)
+       ◄───────────  { eventId, launchUrl }
+
+GET /auth/zeckathon?token=<RS256 JWT>     verify sig vs JWKS (JWT_HANDOFF_*),
+(player browser)                          jti single-use, event.id must match
+       ◼ 302 + auth.sid cookie            an ACTIVE provisioned event →
+                                           find/create real user by (iss,sub)
+                                           → one-live-run guard → event_runs
+                                           row (launch_id = jti) → Redis session
+                                           {username, role, eventId, launchId,
+                                           attemptRule, enteredAt} → redirect /
+
+player plays (all 5 puzzles)              session carries eventId → client posts
+       │                                  results to POST /api/assessments
+       ▼                                  (same endpoint as normal runs!)
+POST /api/assessments                     event path: build Score Profile →
+                                           UPDATE event_runs (COMPLETED iff all
+                                           5 puzzles + psychometrics.complete,
+                                           else ABANDONED) → NEVER insert into
+                                           `assessments` → release live guard →
+                                           enqueue pending_reports → immediate
+                                           report attempt → 30 s drain worker
+
+       ──────────────────────────────►   POST ZECKATHON_RESULTS_URL
+                                           Authorization: Bearer $ZECKATHON_API_KEY
+                                           exact §8.1 body (launchId, score,
+                                           maxScore, completed, durationSeconds,
+                                           occurredAt, activity, data{facets,
+                                           game, eventId})
+```
+
+Public in-game leaderboard:
+`GET /api/events/:eventId/leaderboard` (no auth, 240/min) → completed runs
+ranked by `score_profile.primary.score` desc, tie-break `durationSeconds` asc;
+standings-only — no facets, no launchId.
+
+## 2. The moving parts (file → responsibility)
+
+| File | What it does |
+|---|---|
+| `server/auth/jwtHandoff.js` | `createJwtHandoffStrategy` → `verifyLaunchToken`: RS256 vs `JWT_HANDOFF_JWKS_URL` (JWKS cache + unknown-kid refetch via `oauthVerify.verifyIdToken`), exact iss/aud, exp/nbf, `jti` single-use via `SET auth:nonce:<jti> 1 NX EX 600`. Sanitized errors: `missing_token` / `invalid_token` / `replay` / `store_unavailable`. Token never logged. |
+| `server/events/provisioning.js` | `POST /api/events/external` (idempotent on `externalRoundId` → 201 new / 200 same eventId), `PATCH` (rename/endsAt/CLOSED → 409 if already closed), `GET` read-back with participants/results/reported counts. Bearer key vs sha256 hashes (`crypto.timingSafeEqual`). Config whitelist: `timeLimitSeconds` / `roundCount` / `maxAttemptsPerPlayer`. |
+| `server/events/rateLimit.js` | In-memory sliding-window limiter + middleware. 30/min provisioning, 120/min launch, 240/min leaderboard. |
+| `server/index.js` (launch route) | `GET /auth/zeckathon` — the gate order is: 503 if unconfigured → missing_token → verify (replay/invalid) → event.id ∈ provisioned ACTIVE events (`unknown_event`, CLOSED → `event_closed`) → `mapOidcClaimsToUser` (real account keyed `(oidc_issuer, oidc_sub)`) → one-live-run guard `SET auth:event:live:<eventId>:<username> NX EX <ttl>` (fail → `run_in_progress`) → `INSERT event_runs … ON CONFLICT (launch_id) DO NOTHING` → session → 302 `AUTH_LOGIN_REDIRECT`. `ends_at` mismatch → warning only. |
+| `server/events/scoreProfile.js` | Pure `buildScoreProfile` → `primary {0,100}` (interim), 15 frozen facets, `durationSeconds` clamped 0–604800, `activityLabel` "Escape Thea — <event>", internal-only `telemetry`. `isRunCompleted` = `psychometrics.complete === true` AND all five puzzle keys completed. P1/P3 emit no scores (Phase D audit finding, `EVENT_MODE_REQUIREMENTS.md` §2.4). |
+| `server/index.js` (event path) | `POST /api/assessments` branches on `req.authUser.eventId` — event runs go to `event_runs` **never** `assessments` (spec §9 isolation); non-event sessions are byte-identical to prior behavior. Mid-run CLOSED/ended events still complete (spec §6.2, warn log). |
+| `server/events/report.js` | `assembleReport` (exact §8.1 body, `occurredAt` never future), `reportOnce` (201 SENT / 200 DUPLICATE / 400,401,404 FAILED_NO_RETRY / 5xx+network RETRY; 10 s timeout; key never logged), `createReportDrain` (30 s ticks, `FOR UPDATE SKIP LOCKED`, backoff 1m→5m→30m doubling capped 24h, ≤8 attempts then loud ops alert). |
+| `server/index.js` (drain) | `reportDrain.start()` at boot; immediate attempt after enqueue; post-states on `event_runs.report_status`: `PENDING` / `REPORTED_SENT` / `REPORTED_DUPLICATE` / `FAILED`. |
+| DB tables (`initDb`, additive/idempotent) | `events`, `event_runs` (UNIQUE `launch_id`, status IN_PROGRESS/COMPLETED/ABANDONED, `score_profile` JSONB, `completed` bool), `pending_reports` (outbox, indexed `next_attempt_at`). |
+| `src/components/WelcomeScreen.jsx` | Session restore (`/auth/me`) surfaces `eventId` → polls `GET /api/events/:eventId/leaderboard` every 30 s → event banner + standings table (top 10). `?error=<code>` param → i18n message (`welcome.errors.zeckathon_*`) then stripped. |
+
+## 3. Redis keys
+
+| Key | TTL | Purpose |
+|---|---|---|
+| `auth:nonce:<jti>` | 600 s | launch-token single-use (replay rejection) |
+| `auth:event:live:<eventId>:<username>` | min(remaining event time, 60 s..86400 s) | one live run per user per event; released on run submission (any completion state) or when the TTL lapses |
+
+Session itself: `auth:session:<id>` (standard session store, payload carries
+`eventId`/`launchId` — server-side only; the client's own `/auth/me` response
+includes them by design, acceptable per spec since it's the player's own
+launch; they never appear for other players or unauthenticated clients).
+
+## 4. Failure signatures (what you should see)
+
+| Symptom | Meaning |
+|---|---|
+| Boot log: `⚠️ Event mode (Zeckathon) not fully configured` | expected until Zeckathon keys land in the VM `.env`; event endpoints 503 |
+| `GET /auth/zeckathon` → 503 | event mode unconfigured (gate runs first — correct) |
+| Redirect `…/login?error=missing_token` | no `?token=` (when configured) |
+| `…/login?error=invalid_token` | bad signature/kid, wrong iss/aud, expired |
+| `…/login?error=replay` | jti already consumed (refresh = relaunch from Zeckathon) |
+| `…/login?error=unknown_event` | token's `event.id` not provisioned here, or no `event` claim |
+| `…/login?error=event_closed` | provisioned event is CLOSED |
+| `…/login?error=run_in_progress` | same user already has a live run in this event (guard key set) |
+| `…/login?error=auth_failed` | user provisioning / session / DB failure (check backend logs) |
+| Backend: `Zeckathon report FAILED_NO_RETRY … status=400` | Zeckathon rejected the body — do NOT retry blindly; fix the contract |
+| Backend: `exhausted 8 attempts` | report undelivered after bounded retries — ops alert; run is safe in `event_runs` + `pending_reports` history |
+| `report_status = REPORTED_DUPLICATE` | Zeckathon already had this launchId — success, dedup working |
+
+## 5. How to verify
+
+### 5.1 Local test suites (all must be green)
+
+Prereqs: test containers —
+`docker run -d --name psy-auth-test-redis -p 6390:6379 redis:7-alpine` and
+`docker run -d --name psy-auth-test-pg -p 5435:5432 -e POSTGRES_USER=psytest
+-e POSTGRES_PASSWORD=psytest -e POSTGRES_DB=psytest postgres:16-alpine`.
+
+```bash
+node scratch/test_jwt_handoff_unit.mjs        # 9/9   Phase A
+node scratch/test_event_integration.mjs       # 15/15 Phase B+C (provisioning + launch)
+node scratch/test_event_score_profile.mjs     # 7/7   Phase D (builder + completion routing)
+node scratch/test_event_reporting.mjs         # 7/7   Phase E (report matrix + drain)
+node scratch/test_event_leaderboard.mjs       # 4/4   Phase F (ranking + tie-break)
+# regressions:
+node scratch/test_auth_unit.mjs               # 19/19
+node scratch/test_auth_integration.mjs        # 15/15
+node scratch/test_oauth_unit.mjs              # 12/12
+node scratch/test_oauth_integration.mjs       # 19/19
+python3 scratch/check_locale_parity.py        # PARITY OK
+npx vite build                                # clean
+```
+
+(Suite filenames for the pre-existing auth suites follow the same
+`scratch/test_*` convention — if a name differs, `ls scratch/test_*.mjs`.)
+
+### 5.2 Live (production) smoke — unconfigured phase (current state)
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' https://escaperoom.zetheta.me/                 # 200
+curl -s https://escaperoom.zetheta.me/api/status | jq .auth_mode                        # oauth
+curl -s -o /dev/null -w '%{http_code}\n' -X POST https://escaperoom.zetheta.me/api/events/external   # 503 (until keys)
+curl -s -o /dev/null -w '%{http_code}\n' https://escaperoom.zetheta.me/api/events/evt_x/leaderboard  # 404
+curl -s -o /dev/null -w '%{http_code}\n' https://escaperoom.zetheta.me/auth/login       # 302 to IdP (OAuth intact)
+```
+
+### 5.3 Live configured phase (once Zeckathon keys are in the VM `.env`)
+
+1. Backend boot log has **no** event-mode warning.
+2. Provision a test event:
+   `curl -X POST https://escaperoom.zetheta.me/api/events/external -H "authorization: Bearer <provisioning-key>" -d '{"externalRoundId":"smoke-1","name":"Smoke","endsAt":"2027-01-01T00:00:00Z","attemptRule":"best","config":{}}'` → 201 with `eventId` + `launchUrl`.
+3. Launch: open `launchUrl?token=<real Zeckathon launch JWT>` → lands on `/` with session; welcome screen shows the event banner + standings.
+4. Complete a run (or simulate the results payload with an event session cookie) → `event_runs` row COMPLETED, `report_status` transitions to `REPORTED_SENT`.
+5. Zeckathon dashboard shows the round result with facets.
+6. Leaderboard shows the finisher; second identical launch jti → `?error=replay`.
+
+## 6. Security invariants to re-check on any change
+
+- `ZECKATHON_API_KEY` and provisioning keys appear only server-side; hashes
+  (not raw keys) in env; `timingSafeEqual` comparison; never logged.
+- `launchId` never in leaderboard, never in any client payload except the
+  player's own `/auth/me` session restore.
+- Event runs never write `assessments`; screening rows never write `event_runs`.
+- Replay nonce and live-run guard are Redis `SET NX` — fail closed on store
+  errors (`auth_failed`, not "let them in").
+- Leaderboard is public but standings-only and rate-limited; facets and
+  telemetry stay internal.
