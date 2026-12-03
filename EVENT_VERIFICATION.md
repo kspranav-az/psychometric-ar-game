@@ -152,13 +152,7 @@ curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' https://escaperoom.zeth
 # 4. leaderboard → 200; JWKS URL reachable from the VM → 200
 ```
 
-**Remaining for the full contract loop (needs Zeckathon):** a real launch
-token — they press Play on round `zk-contract-test-1` (event
-`evt_885a85b3cb816e3f76`, already provisioned) or issue a test JWT. Expected
-trail: 302 → session → banner + standings on the welcome screen → complete
-the run → `report_status REPORTED_SENT` in the event read-back → result
-visible on the Zeckathon dashboard with facets. Second launch of the same
-token → `?error=replay`.
+**Contract loop: ✅ CLOSED 2026-12-03 (IST evening).** Zeckathon pressed Play on their real round `zk-h38-r1` (auto-provisioned as `evt_56141c080ecd2b0d86`). Full trail confirmed server-side: launch → session → run **COMPLETED** → report **SENT (201)** → repeat deliveries correctly deduped as **DUPLICATE (200)**; their `ends_at`-in-token vs provisioned mismatch hit the warn-and-trust-ours path (by design). Zeckathon confirmed the result with facets on their dashboard. Contract test in `EVENT_MODE_REQUIREMENTS.md` §5.3 satisfied.
 
 ## 6. Security invariants to re-check on any change
 
