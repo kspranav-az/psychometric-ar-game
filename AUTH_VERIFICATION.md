@@ -206,11 +206,17 @@ Boot fail-fast (production): `SESSION_SECRET` (≥32), `ZETHETA_API_URL`, `REDIS
 (when `AUTH_MODE=oauth`) all 8 `OAUTH_*` vars. OAuth additionally requires `REDIS_URL` in
 every environment. `MOCK_MODE=true` is dev-only; never set in production.
 
-## 6. Current live state (2026-12-02)
+## 6. Current live state (2026-12-04)
 
-- `AUTH_MODE=oauth` on the VM, IdP `https://34.100.229.153.sslip.io`, RS256, PKCE S256,
+- `AUTH_MODE=oauth` on the VM, IdP `https://zetheta.online` (moved 2026-12-04 from the retired
+  `https://34.100.229.153.sslip.io`, whose cert lapsed; client id/secret/redirect unchanged), RS256, PKCE S256,
   `client_secret_post` — contract verified against the IdP discovery document.
 - Platform-token entry (`/auth/login?token=…`) is **off** in oauth mode; restore by setting
   `AUTH_MODE=zetheta` in the VM `.env` + `docker compose up -d`.
 - Live verified: §3.1 checks green; real login produced `Harsh_Company`
-  (`oidc_issuer=https://34.100.229.153.sslip.io`, `role=student`).
+  (`oidc_issuer=https://34.100.229.153.sslip.io`, `role=student`) on 2026-12-02. Rows created under
+  the old issuer do not auto-relink to the new one (`attachOidcToUser` refuses a different identity);
+  the one such row (`Harsh_Company`, sub `a90ed170-…`) was repointed to `https://zetheta.online` by
+  hand on 2026-12-04 (assumes the IdP kept the same `sub` across the domain move).
+- 2026-12-04: `/auth/login` → 302 `https://zetheta.online/oauth/authorize?…` (PKCE S256), IdP accepts
+  client + redirect (forwards to its `/login`).
