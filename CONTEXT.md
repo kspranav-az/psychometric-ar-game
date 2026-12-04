@@ -15,12 +15,13 @@ A browser-based **gamified psychometric assessment platform**, branded **Escape 
 | Item | Value |
 |------|-------|
 | Stack | React 18, Vite, HTML5 Canvas, Node.js, Express, PostgreSQL |
-| Auth | Signed HTTP-only session cookie (`auth.sid`), Redis-backed; login via Zetheta platform handoff (`/auth/login?token=…`, production) or username/password + guest (local dev mode `AUTH_MODE=local`); SHA-256 password hashing (local mode only) |
-| Persistence | PostgreSQL → Firebase Firestore fallback → LocalStorage (all three written from the client save pipeline) |
+| Auth | Signed HTTP-only session cookie (`auth.sid`), Redis-backed. Three strategies: **zetheta handoff** (`/auth/login?token=…`), **OAuth/OIDC** (Authorization Code + PKCE, production mode since 2026-12-02, `AUTH_MODE=oauth`), username/password + guest (`AUTH_MODE=local`, dev only); plus **Zeckathon event mode** (JWT launch handoff, `GET /auth/zeckathon?token=…`, production-live since 2026-12-03) |
+| Persistence | PostgreSQL → Firebase Firestore fallback → LocalStorage (all three written from the client save pipeline); event-mode runs persist to `event_runs`/`pending_reports` and **never** touch `assessments` |
 | i18n | i18next + http-backend; 4 locales: `en`, `hi`, `es`, `gu` (524 leaf keys each, key parity enforced) |
-| Tests | Playwright (`scratch/verify_puzzles.js`); no test command in `package.json` |
-| Live URL | https://escaperoom.zetheta.me (Cloudflare flexible → GCP VM `escaperoom`, asia-south1-c, project `promptwars-497703`); auth build live since 2026-11-22 |
+| Tests | 10 node suites in `scratch/test_*.mjs` (auth 19, auth-integration 15, oauth 12, oauth-integration 19, jwt-handoff 9, event 15, score-profile 7, reporting 7, leaderboard 4, scoring fixtures) + Playwright (`scratch/verify_puzzles.js`); no test command in `package.json` |
+| Live URL | https://escaperoom.zetheta.me (Cloudflare flexible → GCP VM `escaperoom`, asia-south1-c, project `promptwars-497703`); OAuth + event mode live; Zeckathon contract loop closed 2026-12-03 |
 | Deployment | VM runs `docker compose up --build -d` (postgres + redis + backend + nginx sidecar on :80); edge is Cloudflare → VM :80; local mirror via `docker-compose.local.yml` |
+| Branches | `main` = production line (merged `phase1-scoring-rebuild` 2026-12-04, `350cb13`, pushed to origin); `phase1-scoring-rebuild` = feature history (preserved); `staging` exists on origin (stale, pre-auth) |
 
 ---
 
@@ -73,11 +74,15 @@ A full psychometric audit (mechanisms, data flow, scoring validity concerns, res
 | `src/utils/scoring.js` | Telemetry → psychometric trait scores |
 | `src/firebase.js` | Save pipeline: localStorage + POST `/api/assessments` + Firestore fallback |
 | `src/i18n.js` | i18next config (fallback `en`, cache-bust `v=2`) |
-| `server/index.js` | Express API, auth, assessment writes, DB schema init |
-| `sidecar.conf` | nginx config for static + `/api` proxy (single exposed port in compose) |
+| `server/index.js` | Express API, all three auth strategies + event launch route, assessment/event-run writes, DB schema init |
+| `server/auth/` | `jwtHandoff.js` (Zeckathon launch tokens), `oauth.js` + `oauthVerify.js` (OIDC + PKCE), `zetheta.js` (platform handoff), `session.js` (Redis sessions), `middleware.js`, `routes.js` |
+| `server/events/` | `provisioning.js` (event CRUD), `scoreProfile.js` (frozen facets), `report.js` (§8.1 body + outbox drain), `rateLimit.js` |
+| `sidecar.conf` | nginx config for static + `/api` + `/auth/` proxy (single exposed port in compose) |
 | `REBRAND.md` | Escape Theta rebrand checklist + follow-up notes |
 | `GAME_MECHANISM_AND_DATA.md` | Mechanism/data/scoring audit (for cross-game comparison) |
 | `PSYCHOMETRIC_RESEARCH_QUESTIONS.md` | Validity/reliability/fairness research questions |
+| `AUTH_VERIFICATION.md` / `EVENT_VERIFICATION.md` | Agent-facing "how auth / event mode works + how to verify" guides |
+| `ZECKATHON_INTEGRATION.md` / `EVENT_MODE_VALIDATION_PLAYBOOK.md` | Partner-facing integration contract / portable validation playbook for sibling games |
 
 UI copy lives in `public/locales/{en,hi,es,gu}/translation.json` — always edit all four together (key + placeholder parity).
 
@@ -107,6 +112,7 @@ Frontend dev server proxies `/api` and `/auth` to `localhost:5001` (`vite.config
 Target: GCP VM `escaperoom` (asia-south1-c, project `promptwars-497703`), app dir `~/psychometric-ar-game` (rsync mirror, **no `.git`**). Edge: Cloudflare terminates TLS → origin VM `:80` (the compose sidecar). The VM's `.env` (survives rsync; `--exclude '.env*'`) holds `NGINX_PORT`, `POSTGRES_USER/PASSWORD/DB`, and since 2026-11-22 `SESSION_SECRET`.
 
 **Deploy log:**
+- **2026-12-04** — repo state, no VM change: `phase1-scoring-rebuild` merged into `main` (`350cb13`, `--no-ff`, 69 commits: auth integration + OAuth + Zeckathon event mode + all docs/playbooks) and pushed to `origin/main`. Production VM unchanged (rsync mirror already runs this code). `main` is now the production line going forward.
 - **2026-12-03 (later)** — Zeckathon keys received and event mode switched live on the VM: `JWT_HANDOFF_*` (iss `https://www.zeckathon.com`, aud `escape-theta`, JWKS at `zeckathon.com/api/games/launch/jwks.json`), sha256 hashes of the two provisioning keys (`zkp_…` primary + spare), `zkg_…` reporting key, `PUBLIC_BASE_URL` — all appended to the VM `.env`; backend recreated, boot log clean (no event-mode warning). Live smoke green: provisioning 201 + idempotent 200 (both keys valid, bad key 401), launch `missing_token`/`invalid_token` 302s, leaderboard 200, JWKS reachable from the VM (200). **Contract loop closed same day:** Zeckathon's real round `zk-h38-r1` auto-provisioned (`evt_56141c080ecd2b0d86`), real launches landed sessions, run COMPLETED and reported `SENT 201` with repeat deliveries deduped `DUPLICATE 200`; their token/provisioned `ends_at` mismatch exercised the warn-and-trust-ours path; result with facets confirmed on the Zeckathon dashboard. Event mode is production-live.
 - **2026-12-03** — Zeckathon event mode deployed (branch `phase1-scoring-rebuild`, commit `12ab5ed`): provisioning API, JWT launch handoff (`/auth/zeckathon`), event-path scoring + `event_runs`/`pending_reports` tables (self-applied, additive), Zeckathon reporting outbox/drain, public in-game leaderboard, welcome-screen event banner + standings. **Event endpoints 503 by design until Zeckathon issues the real keys** (boot-warn policy; the compose passthroughs for `JWT_HANDOFF_*` / `ZECKATHON_*` / `EVENT_PROVISIONING_API_KEYS` / `PUBLIC_BASE_URL` are live — flip on by appending the vars to the VM `.env`). Live verified: site 200, `/api/status` JSON (`auth_mode=oauth` unchanged), OAuth login → IdP 302 with PKCE intact, bundle hash matches local build, event endpoints 503-gated.
 - **2026-12-02** — OAuth mode deployed and switched live: `AUTH_MODE=oauth` with the Zetheta IdP (`34.100.229.153.sslip.io`), 8 `OAUTH_*` vars in the VM `.env`, compose passthrough for those vars added (commit `1df2de0` — first boot fail-fasted as designed until the passthrough landed), welcome-screen "Login with Zetheta" button (renders when `/api/status` reports `auth_mode=oauth`). Live verified: `/auth/login` → 302 to IdP with PKCE S256, callback route up, zetheta `?token=` handoff now 404, guest flow still works. **Note:** the platform-token entry is off in oauth mode; flip `AUTH_MODE` in the VM `.env` back to `zetheta` to restore it.
