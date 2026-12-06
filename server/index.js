@@ -17,6 +17,7 @@ import { createOAuthStrategy } from './auth/oauth.js';
 import { verifyIdToken } from './auth/oauthVerify.js';
 import { createJwtHandoffStrategy } from './auth/jwtHandoff.js';
 import { createAuthRouter } from './auth/routes.js';
+import { createIdentityRepository } from './auth/identities.js';
 import { createEventProvisioning } from './events/provisioning.js';
 import { createRateLimiter, rateLimitMiddleware } from './events/rateLimit.js';
 import { buildScoreProfile, isRunCompleted } from './events/scoreProfile.js';
@@ -247,84 +248,8 @@ async function createUser({ companyUserId, username, email, role }) {
   return result.rows[0];
 }
 
-// ── OIDC user repository (oauth mode) ─────────────────────────────────────────
-async function findUserByOidc(issuer, sub) {
-  if (!pool) return null;
-  const result = await pool.query(
-    'SELECT username, role FROM users WHERE oidc_issuer = $1 AND oidc_sub = $2',
-    [issuer, sub]
-  );
-  return result.rows[0] || null;
-}
-
-async function findUserByEmail(email) {
-  if (!pool) return null;
-  const result = await pool.query(
-    'SELECT username, role, oidc_issuer, oidc_sub FROM users WHERE email = $1 ORDER BY created_at LIMIT 1',
-    [email]
-  );
-  return result.rows[0] || null;
-}
-
-// Link-on-email: attach this OIDC identity to an existing row matched by email.
-// Refuses to steal a row that already has a different OIDC identity.
-async function attachOidcToUser({ email, issuer, sub }) {
-  const existing = await findUserByEmail(email);
-  if (!existing) return null;
-  if (existing.oidc_issuer && existing.oidc_sub && (existing.oidc_issuer !== issuer || existing.oidc_sub !== sub)) {
-    throw new Error(`Email ${email} is already linked to a different OIDC identity.`);
-  }
-  const result = await pool.query(
-    `UPDATE users SET oidc_issuer = $2, oidc_sub = $3, last_login_at = CURRENT_TIMESTAMP
-     WHERE username = $1 RETURNING username, role`,
-    [existing.username, issuer, sub]
-  );
-  return result.rows[0] || null;
-}
-
-async function createOidcUser({ issuer, sub, username, email, role = 'student' }) {
-  if (!pool) throw new Error('Database unavailable.');
-  const name = String(username || email || `oidc-${sub}`).slice(0, 255);
-  const attempt = await pool.query(
-    `INSERT INTO users (username, password, oidc_issuer, oidc_sub, email, role, last_login_at)
-     VALUES ($1, NULL, $2, $3, $4, $5, CURRENT_TIMESTAMP)
-     ON CONFLICT (username) DO NOTHING
-     RETURNING username, role`,
-    [name, issuer, sub, email, role]
-  );
-  if (attempt.rows.length > 0) return attempt.rows[0];
-  const fallback = `${name} (${sub})`.slice(0, 255);
-  const result = await pool.query(
-    `INSERT INTO users (username, password, oidc_issuer, oidc_sub, email, role, last_login_at)
-     VALUES ($1, NULL, $2, $3, $4, $5, CURRENT_TIMESTAMP)
-     ON CONFLICT (username) DO NOTHING
-     RETURNING username, role`,
-    [fallback, issuer, sub, email, role]
-  );
-  if (result.rows.length === 0) throw new Error(`Could not allocate username for oidc:${sub}`);
-  return result.rows[0];
-}
-
-// Map OIDC claims to an internal user: reuse the (issuer, sub) row if present,
-// otherwise link-on-email to an existing account, otherwise create a new row.
-async function mapOidcClaimsToUser(claims) {
-  const issuer = claims.iss;
-  const sub = claims.sub;
-  const email = typeof claims.email === 'string' && claims.email.length > 0 ? claims.email : null;
-  const username = claims.name || claims.preferred_username
-    || (email ? email.split('@')[0] : `user-${String(sub).slice(0, 24)}`);
-
-  const existing = await findUserByOidc(issuer, sub);
-  if (existing) {
-    await updateLastLogin(existing.username, new Date());
-    return existing;
-  }
-  if (email) {
-    const attached = await attachOidcToUser({ email, issuer, sub });
-    if (attached) return attached;
-  }
-  return createOidcUser({ issuer, sub, username, email, role: 'student' });
-}
+// ── External identities (ZeTheta OIDC + Zeckathon launch) — see auth/identities.js
+const identities = createIdentityRepository({ getPool: () => pool });
 
 // ── Schema (with migration for the auth columns) ─────────────────────────────
 async function initDb() {
@@ -426,7 +351,7 @@ if (AUTH_MODE === 'oauth') {
     redis,
     oauthConfig: OAUTH_CONFIG,
     verifyIdToken,
-    mapClaimsToUser: mapOidcClaimsToUser,
+    mapClaimsToUser: identities.mapZethetaClaims,
     sessionService,
     loginRedirect: AUTH_LOGIN_REDIRECT,
     logoutRedirect: AUTH_LOGOUT_REDIRECT,
@@ -673,10 +598,11 @@ app.get('/auth/zeckathon',
       }
     }
 
-    // 3. Real account by (iss, sub) — never email-keyed (spec §5.1)
+    // 3. Real account by (iss, sub) — never email-keyed (spec §5.1). Identity
+    //    conflicts create a new account; only real DB errors fail the launch.
     let user;
     try {
-      user = await mapOidcClaimsToUser({
+      user = await identities.mapZeckathonClaims({
         iss: claims.iss,
         sub: claims.sub,
         email: claims.email,

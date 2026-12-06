@@ -255,7 +255,10 @@ try {
     });
     assert.equal(res.status, 200);
     const body = await res.json();
-    assert.equal(body.participants, 1);
+    // player-9001 + player-9002. 9002 shares 9001's email: before the 2026-12-06
+    // linking fix its launch threw auth_failed (not counted); now it gets its own
+    // account (RETURN_FLOW_AND_ACCOUNT_LINKING_REQUIREMENTS.md Phase 1).
+    assert.equal(body.participants, 2);
     assert.equal(body.results, 0);
   });
 } finally {
