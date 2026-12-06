@@ -1,6 +1,6 @@
 # Return Flow + Account Linking — Requirements
 
-**Status:** 📝 Requirements only — not started. Written 2026-12-06 from a cross-game code review.
+**Status:** ✅ Implemented in this repo on branch `feat/return-flow-account-linking` (2026-12-06; not merged/deployed — see `IMPLEMENTATION_PLAN_RETURN_FLOW.md` §4). Written 2026-12-06 from a cross-game code review.
 **Audience:** this repo's coding agent. Read the whole file, then write an implementation plan
 (phases, files, tests) **before** changing code. Record decisions in `IMPLEMENTATION_DECISIONS.md`.
 **Scope:** two related changes that must ship together safely:

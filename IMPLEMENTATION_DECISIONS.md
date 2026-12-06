@@ -83,6 +83,26 @@ are needed for anything listed here. Items under "Deferred" must NOT be started.
 
 ---
 
+## 8. Return flow + account linking (2026-12-06)
+
+Source: `RETURN_FLOW_AND_ACCOUNT_LINKING_REQUIREMENTS.md`; plan + status: `IMPLEMENTATION_PLAN_RETURN_FLOW.md`
+(branch `feat/return-flow-account-linking`). The owner said "complete all phases" without answering the
+individual questions, so the **documented defaults are implemented**; each is a small, isolated change if
+the owner decides otherwise.
+
+| ID | Decision (as implemented) | Status |
+|---|---|---|
+| **D1** | Quitting mid-run (`POST /api/events/leave`) does **not** report to Zeckathon. The run is marked `ABANDONED` / `report_status NOT_REPORTED`, the one-live-run lock is released and the session ends. | Default — owner to confirm |
+| **D2** | Email linking **never** attaches to password/local, legacy-handoff (`company_user_id`) or non-`student` rows, nor when more than one candidate shares the email. | Default — owner to confirm |
+| **D3** | A normal run goes to ZeTheta when the **account** holds a ZeTheta identity (ZeTheta `sub`), whatever the session's origin; the button follows the **session**. In this game, event sessions can't start normal runs (decision #2 of the event plan), so the merged-account case reduces to "ZeTheta session on a merged account". | Default — owner to confirm |
+| **D4** | The event end screen shows **no score number** (systems restored + time) while the primary score is the interim `0/100` placeholder. Revisit when §7.3's primary score is ratified. | Default — owner to confirm |
+| **D5** | **Open.** Practice score mapping for ZeTheta reports is not ratified, and only a one-line summary of the dev-kit §2 contract exists. Practice reporting is built with the interim primary (`0/100`, the same as event mode) but ships **off** (`ZETHETA_PRACTICE_REPORTING` unset). Turn it on only after (a) a practice score mapping is recorded here and (b) ZeTheta confirms the endpoint, auth and response codes. | **Blocking for go-live of practice reporting** |
+| **D6** | Event runs are server-side only on the client: no `localStorage` copy, no Firestore fallback, and the screening report (`ResultsDashboard`) is never shown for them. | Default — owner to confirm |
+
+Validity note (psychometric instrument): nothing in this change alters scoring formulas, facets or the
+screening report contents. The ZeTheta practice body reuses the event-mode interim primary deliberately, so
+that a single ratification fixes both platforms.
+
 ## Explicitly DEFERRED (do not implement now)
 
 - **P1 metric definition/validation** — data accumulates this phase; metrics come later. Do not show any P1 score.

@@ -101,7 +101,7 @@ Non-negotiable security properties (from the reference): PKCE S256, state CSRF c
 
 - In `oauth` mode the zetheta `?token=` path is disabled; local-mode endpoints stay disabled exactly as in zetheta mode.
 - **IdP error params (2026-11-29):** if the callback carries `error` (e.g. `access_denied` for a disallowed account type), redirect to `AUTH_LOGOUT_REDIRECT?error=<error_description ?? error>` — never attempt the token exchange.
-- **Email-linking policy (2026-11-29):** the IdP currently sends `email_verified: false`. Since Zetheta OAuth is this game's **sole** identity source, an email from the IdP is trusted by definition — link-on-email merge is allowed. If a second identity provider is ever added, tighten to verified-only.
+- **Email-linking policy (2026-11-29):** the IdP currently sends `email_verified: false`. Since Zetheta OAuth is this game's **sole** identity source, an email from the IdP is trusted by definition — link-on-email merge is allowed. If a second identity provider is ever added, tighten to verified-only. **Superseded 2026-12-06:** Zeckathon launch tokens became a second identity source, so linking is now restricted (separate identity slots, link only between a ZeTheta and a Zeckathon identity, never onto password/legacy/non-student rows) — `RETURN_FLOW_AND_ACCOUNT_LINKING_REQUIREMENTS.md` §3, `server/auth/identities.js`.
 - Add to the §3.3 migration: `oidc_issuer TEXT`, `oidc_sub TEXT`, `UNIQUE (oidc_issuer, oidc_sub)`. Link-on-email match follows the same merge rule as zetheta mode.
 
 ## 4. Environment variables

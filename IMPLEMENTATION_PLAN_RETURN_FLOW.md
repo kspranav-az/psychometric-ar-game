@@ -2,7 +2,7 @@
 
 **Contract:** `RETURN_FLOW_AND_ACCOUNT_LINKING_REQUIREMENTS.md` (§1–§4 shared, §5 this repo); portfolio spec `../EVENT_MODE_INTEGRATION_SPEC.md` (unchanged).
 **Branch:** `feat/return-flow-account-linking` (from `main` @ `8cead27`). One logical commit per phase. No merge to `main`, push, VM SSH, deploy or data change without explicit owner approval.
-**Status:** 📝 plan only — written 2026-12-06, code verified against `main`. Nothing implemented yet.
+**Status:** ✅ Phases 1–4 implemented on the branch (2026-12-06). **Not merged, not deployed.** B4 production audit not run yet (needs owner approval for VM access). Decisions D1–D6 are recorded in `IMPLEMENTATION_DECISIONS.md` §8 (defaults applied; D5 open → practice reporting ships off). See §4 below for results and the deploy checklist.
 
 ---
 
@@ -113,3 +113,69 @@ Goal: no sign-in or launch ever fails because of an email collision; no linking 
 Rollback: Phases 1–2 are code-only. In Phase 3 the column move is reversible (`UPDATE … SET oidc_* = zeckathon_* WHERE zeckathon_issuer IS NOT NULL AND oidc_issuer IS NULL`); keep that SQL in `EVENT_VERIFICATION.md`.
 
 **Done when:** every §4 acceptance box in the requirements doc is ticked, all 10 existing suites + the new ones are green, and `IMPLEMENTATION_DECISIONS.md` records D1–D6 as answered.
+
+---
+
+## 4. Implementation status (2026-12-06)
+
+| Phase | Commit | Notes |
+|---|---|---|
+| 1 Linking safety | `3900eaa` | `server/auth/identities.js`; the old code fails the new tests (`auth_failed` + link onto a password row). |
+| 2 Return flow (server) | `9fbbe41` | launch `return_url`, `src`/`return` on errors, awaited report + `report/returnUrl/summary`, final-once finish, `/api/events/leave`, `/api/events/run-status`, `/auth/me` projection |
+| 2 Return flow (client) | `bb25b25` | `EventEndScreen`, `EventLeaveControl`, launch-error button, event runs server-only, i18n ×4 |
+| 3 Identity slots | `29ade73` | `zeckathon_*` slot + boot migration; two-way linking |
+| 4 Practice reporting | `81ed984` | `server/practice/report.js`, `practice_reports`; **off** unless `ZETHETA_PRACTICE_REPORTING=true` (D5) |
+
+**Tests:** `scratch/run_all_tests.sh` (resets the test containers, then runs all 11 suites) — all green:
+auth-integration 15, auth-unit 19, event-integration 15, event-leaderboard 4, event-reporting 7,
+event-score-profile 7, jwt-handoff 9, oauth-integration 19, oauth-unit 12, **return-flow-linking 36 (new)**,
+scoring fixtures. `vite build` clean; locale parity OK.
+
+**Seen in a browser** (local stack, Zeckathon stubbed): launch-error page with "Back to Zeckathon"; event
+welcome banner with the leave button; in-play leave button + confirm dialog; leave → run `ABANDONED/NOT_REPORTED`,
+lock released, browser on the return URL; end-screen states (sending / recorded / pending) and the report
+header "Back to ZeTheta" on desktop and 375 px (fixture harnesses `scratch/event-harness.html`,
+`scratch/report-harness.html`). **Not seen in a browser:** a full five-puzzle event run reaching the real end
+screen (covered at the API level), and the in-play leave button on a phone.
+
+### §4 acceptance (requirements doc)
+- [x] Tokens with/without `return_url`; off-origin rejected → fallback
+- [x] Finish returns `report` + `returnUrl`; score/summary first; no auto-redirect
+- [x] Outage (5xx/network): button + "appears shortly"; drain delivers the same body once
+- [x] Quit → `returnUrl`; lock released; relaunch works (`best`)
+- [x] Practice finish in a ZeTheta session → ZeTheta button (Games page); guests none
+- [x] Linking both orders → one account with both identities; neither sign-in breaks
+- [x] Never links onto password/admin/legacy; conflicts → new account, no error page
+- [x] Routing on a merged account: event → Zeckathon (launchId) only; practice → ZeTheta (ZeTheta sub) only
+- [x] Existing suites green; new tests cover the cases above
+- [ ] **B4 read-only production audit** — SQL below, needs approval to SSH to the VM
+
+### B4 — read-only production audit (run before deploying Phase 3)
+```sql
+-- 1. External identities sitting on password / legacy / non-student rows (old link-on-email)
+SELECT username, role, oidc_issuer, oidc_sub, (password IS NOT NULL) AS has_password, company_user_id, created_at
+  FROM users
+ WHERE oidc_issuer IS NOT NULL AND (password IS NOT NULL OR company_user_id IS NOT NULL OR role <> 'student');
+-- 2. Accounts that existed before the first OIDC login (2026-12-02) but now hold an identity (attached, possibly overwritten)
+SELECT username, oidc_issuer, oidc_sub, created_at, last_login_at FROM users
+ WHERE oidc_issuer IS NOT NULL AND created_at < '2026-12-02';
+-- 3. Emails held by more than one account
+SELECT lower(email) AS email, COUNT(*), array_agg(username || ' [' || COALESCE(oidc_issuer, 'none') || ']')
+  FROM users WHERE email IS NOT NULL GROUP BY lower(email) HAVING COUNT(*) > 1;
+-- 4. What the boot migration will move into the Zeckathon slot
+SELECT username, oidc_sub FROM users WHERE oidc_issuer = 'https://www.zeckathon.com';
+```
+Known on 2026-12-04: 2 Zeckathon rows, 1 ZeTheta row (`Harsh_Company`, hand-repointed to `https://zetheta.online`).
+
+### Deploy checklist (owner approval required for each step)
+1. B4 audit above → report to the owner.
+2. Merge `feat/return-flow-account-linking` → `main`; rsync + `docker compose up --build -d` (CONTEXT.md).
+3. No new required env. Optional: `ZECKATHON_RETURN_ORIGIN` (default `https://www.zeckathon.com`). Leave
+   `ZETHETA_PRACTICE_REPORTING` unset until D5 is closed.
+4. Boot log: `✅ Identity slots: moved 2 Zeckathon identities…` (first boot only), `Database schema initialized`.
+5. Live smoke: `/api/status` has `zeckathon_return_origin`; a launch error URL carries `src=zeckathon`;
+   a ZeTheta sign-in `/auth/me` shows `origin: "zetheta"` and no `launchId`.
+6. Rollback: the previous image + this SQL (the identity-slot move is the only data change):
+   `UPDATE users SET oidc_issuer = zeckathon_issuer, oidc_sub = zeckathon_sub, zeckathon_issuer = NULL, zeckathon_sub = NULL WHERE zeckathon_issuer IS NOT NULL AND oidc_issuer IS NULL;`
+   (rows linked to both platforms after deploy keep their ZeTheta identity; their Zeckathon identity would
+   need a new account on the old code). New columns/tables are additive and ignored by the old code.

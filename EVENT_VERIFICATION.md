@@ -58,13 +58,16 @@ standings-only — no facets, no launchId.
 | `server/auth/jwtHandoff.js` | `createJwtHandoffStrategy` → `verifyLaunchToken`: RS256 vs `JWT_HANDOFF_JWKS_URL` (JWKS cache + unknown-kid refetch via `oauthVerify.verifyIdToken`), exact iss/aud, exp/nbf, `jti` single-use via `SET auth:nonce:<jti> 1 NX EX 600`. Sanitized errors: `missing_token` / `invalid_token` / `replay` / `store_unavailable`. Token never logged. |
 | `server/events/provisioning.js` | `POST /api/events/external` (idempotent on `externalRoundId` → 201 new / 200 same eventId), `PATCH` (rename/endsAt/CLOSED → 409 if already closed), `GET` read-back with participants/results/reported counts. Bearer key vs sha256 hashes (`crypto.timingSafeEqual`). Config whitelist: `timeLimitSeconds` / `roundCount` / `maxAttemptsPerPlayer`. |
 | `server/events/rateLimit.js` | In-memory sliding-window limiter + middleware. 30/min provisioning, 120/min launch, 240/min leaderboard. |
-| `server/index.js` (launch route) | `GET /auth/zeckathon` — the gate order is: 503 if unconfigured → missing_token → verify (replay/invalid) → event.id ∈ provisioned ACTIVE events (`unknown_event`, CLOSED → `event_closed`) → `mapOidcClaimsToUser` (real account keyed `(oidc_issuer, oidc_sub)`) → one-live-run guard `SET auth:event:live:<eventId>:<username> NX EX <ttl>` (fail → `run_in_progress`) → `INSERT event_runs … ON CONFLICT (launch_id) DO NOTHING` → session → 302 `AUTH_LOGIN_REDIRECT`. `ends_at` mismatch → warning only. |
+| `server/index.js` (launch route) | `GET /auth/zeckathon` — the gate order is: 503 if unconfigured → missing_token → verify (replay/invalid) → event.id ∈ provisioned ACTIVE events (`unknown_event`, CLOSED → `event_closed`) → `identities.mapZeckathonClaims` (real account keyed `(zeckathon_issuer, zeckathon_sub)`; email-links only onto a student account that holds a ZeTheta identity and an empty Zeckathon slot — see `server/auth/identities.js`) → validated `return_url` (https, origin `ZECKATHON_RETURN_ORIGIN`, else fallback = that origin) → one-live-run guard `SET auth:event:live:<eventId>:<username> NX EX <ttl>` (fail → `run_in_progress`) → `INSERT event_runs … ON CONFLICT (launch_id) DO NOTHING` → session `{…, origin: 'zeckathon', returnUrl}` → 302 `AUTH_LOGIN_REDIRECT`. Failures redirect `AUTH_LOGOUT_REDIRECT?error=<code>&src=zeckathon`, plus `&return=<validated url>` only once the token verified. `ends_at` mismatch → warning only. |
 | `server/events/scoreProfile.js` | Pure `buildScoreProfile` → `primary {0,100}` (interim), 15 frozen facets, `durationSeconds` clamped 0–604800, `activityLabel` "Escape Thea — <event>", internal-only `telemetry`. `isRunCompleted` = `psychometrics.complete === true` AND all five puzzle keys completed. P1/P3 emit no scores (Phase D audit finding, `EVENT_MODE_REQUIREMENTS.md` §2.4). |
 | `server/index.js` (event path) | `POST /api/assessments` branches on `req.authUser.eventId` — event runs go to `event_runs` **never** `assessments` (spec §9 isolation); non-event sessions are byte-identical to prior behavior. Mid-run CLOSED/ended events still complete (spec §6.2, warn log). |
 | `server/events/report.js` | `assembleReport` (exact §8.1 body, `occurredAt` never future), `reportOnce` (201 SENT / 200 DUPLICATE / 400,401,404 FAILED_NO_RETRY / 5xx+network RETRY; 10 s timeout; key never logged), `createReportDrain` (30 s ticks, `FOR UPDATE SKIP LOCKED`, backoff 1m→5m→30m doubling capped 24h, ≤8 attempts then loud ops alert). |
-| `server/index.js` (drain) | `reportDrain.start()` at boot; immediate attempt after enqueue; post-states on `event_runs.report_status`: `PENDING` / `REPORTED_SENT` / `REPORTED_DUPLICATE` / `FAILED`. |
+| `server/index.js` (finish) | A run finishes once: only an `IN_PROGRESS` row is updated; a repeat finish returns the stored outcome (`alreadyFinished: true`). Outbox row is enqueued with a 60 s drain deferral, then ONE awaited attempt (5 s timeout); response `{eventRun: true, report: recorded\|pending\|failed, returnUrl, summary}`; a retryable outcome makes the row due immediately. |
+| `server/index.js` (leave / status) | `POST /api/events/leave` → `ABANDONED` + `report_status NOT_REPORTED` (not reported, D1), live key deleted, session destroyed, `{returnUrl}`. `GET /api/events/run-status` → `{finished, report, returnUrl}`. |
+| `server/index.js` (drain) | `reportDrain.start()` at boot (`REPORT_DRAIN_INTERVAL_MS`, default 30 s); post-states on `event_runs.report_status`: `PENDING` / `REPORTED_SENT` / `REPORTED_DUPLICATE` / `FAILED` / `NOT_REPORTED` (left mid-run). |
 | DB tables (`initDb`, additive/idempotent) | `events`, `event_runs` (UNIQUE `launch_id`, status IN_PROGRESS/COMPLETED/ABANDONED, `score_profile` JSONB, `completed` bool), `pending_reports` (outbox, indexed `next_attempt_at`). |
-| `src/components/WelcomeScreen.jsx` | Session restore (`/auth/me`) surfaces `eventId` → polls `GET /api/events/:eventId/leaderboard` every 30 s → event banner + standings table (top 10). `?error=<code>` param → i18n message (`welcome.errors.zeckathon_*`) then stripped. |
+| `src/components/WelcomeScreen.jsx` | Session restore (`/auth/me`) surfaces `eventId` → polls `GET /api/events/:eventId/leaderboard` every 30 s → event banner + standings table (top 10) + leave button. `?error=<code>` param → i18n message (`welcome.errors.zeckathon_*`) then stripped; with `src=zeckathon` a "Back to Zeckathon" button (the `return` param is used only if https on `zeckathon_return_origin` from `/api/status`). |
+| `src/components/EventEndScreen.jsx` / `EventLeaveControl.jsx` | Event runs end here instead of the screening report: systems restored + time (no score number, D4), report status (polls run-status while pending), "Back to Zeckathon" = `location.assign(returnUrl)`, no auto-redirect. Leave control during play. `src/firebase.js` saves event runs to the server only (no localStorage/Firestore, D6). |
 
 ## 3. Redis keys
 
@@ -74,9 +77,10 @@ standings-only — no facets, no launchId.
 | `auth:event:live:<eventId>:<username>` | min(remaining event time, 60 s..86400 s) | one live run per user per event; released on run submission (any completion state) or when the TTL lapses |
 
 Session itself: `auth:session:<id>` (standard session store, payload carries
-`eventId`/`launchId` — server-side only; the client's own `/auth/me` response
-includes them by design, acceptable per spec since it's the player's own
-launch; they never appear for other players or unauthenticated clients).
+`eventId`/`launchId`/`attemptRule`/`origin`/`returnUrl` — server-side). Since
+2026-12-06 `/auth/me` returns a projection `{username, role, origin, eventId?,
+returnUrl?}`: `launchId`/`attemptRule` are no longer exposed (return-flow A7).
+The live key is also released by `POST /api/events/leave`.
 
 ## 4. Failure signatures (what you should see)
 
@@ -115,9 +119,13 @@ node scratch/test_auth_unit.mjs               # 19/19
 node scratch/test_auth_integration.mjs        # 15/15
 node scratch/test_oauth_unit.mjs              # 12/12
 node scratch/test_oauth_integration.mjs       # 19/19
+node scratch/test_return_flow_linking.mjs     # 36/36 return flow + account linking + practice reporting
 python3 scratch/check_locale_parity.py        # PARITY OK
 npx vite build                                # clean
 ```
+
+Or all at once against freshly reset containers: `scratch/run_all_tests.sh`
+(several suites use fixed ids and are not idempotent on a reused database).
 
 (Suite filenames for the pre-existing auth suites follow the same
 `scratch/test_*` convention — if a name differs, `ls scratch/test_*.mjs`.)

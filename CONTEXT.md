@@ -15,13 +15,13 @@ A browser-based **gamified psychometric assessment platform**, branded **Escape 
 | Item | Value |
 |------|-------|
 | Stack | React 18, Vite, HTML5 Canvas, Node.js, Express, PostgreSQL |
-| Auth | Signed HTTP-only session cookie (`auth.sid`), Redis-backed. Three strategies: **zetheta handoff** (`/auth/login?token=…`), **OAuth/OIDC** (Authorization Code + PKCE against `https://zetheta.online`, production mode since 2026-12-02, `AUTH_MODE=oauth`), username/password + guest (`AUTH_MODE=local`, dev only); plus **Zeckathon event mode** (JWT launch handoff, `GET /auth/zeckathon?token=…`, production-live since 2026-12-03) |
-| Persistence | PostgreSQL → Firebase Firestore fallback → LocalStorage (all three written from the client save pipeline); event-mode runs persist to `event_runs`/`pending_reports` and **never** touch `assessments` |
-| i18n | i18next + http-backend; 4 locales: `en`, `hi`, `es`, `gu` (524 leaf keys each, key parity enforced) |
-| Tests | 10 node suites in `scratch/test_*.mjs` (auth 19, auth-integration 15, oauth 12, oauth-integration 19, jwt-handoff 9, event 15, score-profile 7, reporting 7, leaderboard 4, scoring fixtures) + Playwright (`scratch/verify_puzzles.js`); no test command in `package.json` |
+| Auth | Signed HTTP-only session cookie (`auth.sid`), Redis-backed. Three strategies: **zetheta handoff** (`/auth/login?token=…`), **OAuth/OIDC** (Authorization Code + PKCE against `https://zetheta.online`, production mode since 2026-12-02, `AUTH_MODE=oauth`), username/password + guest (`AUTH_MODE=local`, dev only); plus **Zeckathon event mode** (JWT launch handoff, `GET /auth/zeckathon?token=…`, production-live since 2026-12-03). Identities: separate ZeTheta (`oidc_*`) and Zeckathon (`zeckathon_*`) slots per account, two-way email linking with guards (`server/auth/identities.js`, 2026-12-06, branch only) |
+| Persistence | PostgreSQL → Firebase Firestore fallback → LocalStorage (all three written from the client save pipeline); event-mode runs persist to `event_runs`/`pending_reports` and **never** touch `assessments`; on the feature branch event runs are server-only on the client (no LocalStorage/Firestore) and practice results to ZeTheta queue in `practice_reports` (flagged off) |
+| i18n | i18next + http-backend; 4 locales: `en`, `hi`, `es`, `gu` (395 leaf keys each on the feature branch, parity enforced by `scratch/check_locale_parity.py`; cache-bust `queryStringParams v` in `src/i18n.js`, bump when keys change) |
+| Tests | 11 node suites in `scratch/test_*.mjs` (auth 19, auth-integration 15, oauth 12, oauth-integration 19, jwt-handoff 9, event 15, score-profile 7, reporting 7, leaderboard 4, scoring fixtures, **return-flow-linking 36**, the last on the feature branch); run all against freshly reset containers with `scratch/run_all_tests.sh` (several suites are not idempotent on a reused DB). Playwright `scratch/verify_puzzles.js`; fixture harnesses `scratch/report-harness.html`, `scratch/event-harness.html` (via vite dev). No test command in `package.json` |
 | Live URL | https://escaperoom.zetheta.me (Cloudflare flexible → GCP VM `escaperoom`, asia-south1-c, project `promptwars-497703`); OAuth + event mode live; Zeckathon contract loop closed 2026-12-03 |
 | Deployment | VM runs `docker compose up --build -d` (postgres + redis + backend + nginx sidecar on :80); edge is Cloudflare → VM :80; local mirror via `docker-compose.local.yml` |
-| Branches | `main` = production line (merged `phase1-scoring-rebuild` 2026-12-04, `350cb13`, pushed to origin); `phase1-scoring-rebuild` = feature history (preserved); `staging` exists on origin (stale, pre-auth) |
+| Branches | `main` = production line (merged `phase1-scoring-rebuild` 2026-12-04, `350cb13`, pushed to origin); `phase1-scoring-rebuild` = feature history (preserved); `staging` exists on origin (stale, pre-auth); **`feat/return-flow-account-linking`** (2026-12-06, 5 commits, not merged/pushed/deployed) = return flow + account linking + practice reporting, see `IMPLEMENTATION_PLAN_RETURN_FLOW.md` |
 
 ---
 
@@ -73,10 +73,12 @@ A full psychometric audit (mechanisms, data flow, scoring validity concerns, res
 | `src/utils/telemetry.js` | Behavioral event logging |
 | `src/utils/scoring.js` | Telemetry → psychometric trait scores |
 | `src/firebase.js` | Save pipeline: localStorage + POST `/api/assessments` + Firestore fallback |
-| `src/i18n.js` | i18next config (fallback `en`, cache-bust `v=2`) |
+| `src/i18n.js` | i18next config (fallback `en`, cache-bust `queryStringParams: { v }`) |
 | `server/index.js` | Express API, all three auth strategies + event launch route, assessment/event-run writes, DB schema init |
-| `server/auth/` | `jwtHandoff.js` (Zeckathon launch tokens), `oauth.js` + `oauthVerify.js` (OIDC + PKCE), `zetheta.js` (platform handoff), `session.js` (Redis sessions), `middleware.js`, `routes.js` |
-| `server/events/` | `provisioning.js` (event CRUD), `scoreProfile.js` (frozen facets), `report.js` (§8.1 body + outbox drain), `rateLimit.js` |
+| `server/auth/` | `jwtHandoff.js` (Zeckathon launch tokens), `oauth.js` + `oauthVerify.js` (OIDC + PKCE), `zetheta.js` (platform handoff), `session.js` (Redis sessions), `middleware.js`, `routes.js`, `identities.js` (external identity → account, two slots + linking rules; branch) |
+| `server/events/` | `provisioning.js` (event CRUD), `scoreProfile.js` (frozen facets), `report.js` (§8.1 body + outbox drain), `rateLimit.js`, `returnUrl.js` (validate Zeckathon `return_url`; branch) |
+| `server/practice/report.js` | ZeTheta practice-results outbox + drain (feature branch; off unless `ZETHETA_PRACTICE_REPORTING=true`) |
+| `src/components/EventEndScreen.jsx` / `EventLeaveControl.jsx`, `src/session.js` | Zeckathon end screen + "Back to Zeckathon", leave-mid-run control, `/auth/me` loader (feature branch) |
 | `sidecar.conf` | nginx config for static + `/api` + `/auth/` proxy (single exposed port in compose) |
 | `REBRAND.md` | Escape Theta rebrand checklist + follow-up notes |
 | `GAME_MECHANISM_AND_DATA.md` | Mechanism/data/scoring audit (for cross-game comparison) |
@@ -176,6 +178,11 @@ Backend (`server/index.js`):
   - `EVENT_PROVISIONING_API_KEYS` — comma-separated **sha256 hashes** of provisioning keys
   - `ZECKATHON_RESULTS_URL` (default `https://www.zeckathon.com/api/games/round-results`), `ZECKATHON_API_KEY` — completion-time score report (server-side only, never logged)
   - `PUBLIC_BASE_URL` (default `https://escaperoom.zetheta.me`) — used to build the `launchUrl` returned by provisioning
+  - `ZECKATHON_RETURN_ORIGIN` (default `https://www.zeckathon.com`; feature branch) — the only origin a launch token's `return_url` may use; also the "Back to Zeckathon" fallback
+  - `REPORT_DRAIN_INTERVAL_MS` (default 30000) — drain tick for both outboxes (tests use 1000)
+- **Practice reporting to ZeTheta (feature branch; oauth mode only):**
+  - `ZETHETA_PRACTICE_REPORTING` — `true` to send normal runs to ZeTheta; **leave unset** until the practice score mapping (decision D5, `IMPLEMENTATION_DECISIONS.md` §8) is ratified
+  - `ZETHETA_RESULTS_URL` (default `https://zetheta.online/api/v1/games/results`), `ZETHETA_GAMES_URL` (default `https://zetheta.online/candidate/games`, the "Back to ZeTheta" target)
 
 ---
 
