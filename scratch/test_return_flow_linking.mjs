@@ -87,7 +87,8 @@ const stub = http.createServer(async (req, res) => {
   }
   if (url.pathname === '/zk/results' && req.method === 'POST') {
     const body = await readBody(req);
-    zk.requests.push({ headers: req.headers, body: JSON.parse(body) });
+    const answered = zk.status;
+    zk.requests.push({ headers: req.headers, body: JSON.parse(body), answered });
     if (zk.delayMs) await new Promise((r) => setTimeout(r, zk.delayMs));
     if (zk.status === 'drop') { res.destroy(); return undefined; }
     return json(zk.status, { ok: zk.status < 300 });
@@ -148,6 +149,7 @@ function startServer(extraEnv = {}) {
       PUBLIC_BASE_URL: BASE,
       ZETHETA_RESULTS_URL: `${STUB}/zt/results`,
       ZETHETA_GAMES_URL: 'https://zetheta.test/candidate/games',
+      REPORT_DRAIN_INTERVAL_MS: '1000',
       ...extraEnv,
     },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -272,7 +274,186 @@ try {
     assert.equal(psql(`SELECT COUNT(*) FROM users WHERE oidc_sub='zt-rep-${RUN}'`), '1');
   });
 
-  // @@PHASE2@@
+  // ── Phase 2: return flow ────────────────────────────────────────────────────
+  console.log('Phase 2 — return flow');
+  const RET = `${RETURN_ORIGIN}/hackathons/38#round-1`;
+  let seq = 0;
+  const fresh = (extra = {}) => ({ sub: `zk:p2-${RUN}-${++seq}`, email: `p2-${RUN}-${seq}@example.test`, name: `P2 ${RUN} ${seq}`, ...extra });
+  const reqsFor = (launchId) => zk.requests.filter((r) => r.body?.launchId === launchId);
+  const finishWith = async (status, { delayMs = 0, extra = {} } = {}) => {
+    zk.status = status; zk.delayMs = delayMs;
+    const l = await zeckathonLaunch(eventId, fresh({ return_url: RET, ...extra }));
+    assert.equal(l.location, '/', `launch → ${l.location}`);
+    const user = await me(l.cookie);
+    const t0 = Date.now();
+    const fin = await postRun(l.cookie, user.username);
+    zk.status = 201; zk.delayMs = 0;
+    return { ...l, user, fin, ms: Date.now() - t0 };
+  };
+
+  await test('A1: valid return_url stored exactly; /auth/me shows origin + returnUrl, never launchId', async () => {
+    const l = await zeckathonLaunch(eventId, fresh({ return_url: RET }));
+    const u = await me(l.cookie);
+    assert.equal(u.origin, 'zeckathon');
+    assert.equal(u.returnUrl, RET);
+    assert.equal(u.launchId, undefined);
+    assert.equal(u.eventId, eventId);
+  });
+
+  await test('A1: token without return_url launches; fallback is the Zeckathon origin', async () => {
+    const l = await zeckathonLaunch(eventId, fresh());
+    assert.equal(l.location, '/');
+    assert.equal((await me(l.cookie)).returnUrl, RETURN_ORIGIN);
+  });
+
+  await test('A1: off-origin / http / userinfo return_url rejected → fallback', async () => {
+    for (const bad of ['https://evil.test/x', `http://www.zeckathon.test/x`, 'https://user:pw@www.zeckathon.test/x', 'javascript:alert(1)']) {
+      const l = await zeckathonLaunch(eventId, fresh({ return_url: bad }));
+      assert.equal(l.location, '/');
+      assert.equal((await me(l.cookie)).returnUrl, RETURN_ORIGIN, bad);
+    }
+    assert.match(serverLog, /return_url rejected/);
+  });
+
+  await test('A5: verified refusal (run_in_progress, unknown_event) carries src + validated return', async () => {
+    const claims = fresh({ return_url: RET });
+    await zeckathonLaunch(eventId, claims);
+    const again = await zeckathonLaunch(eventId, claims);
+    const u = new URL(again.location, BASE);
+    assert.equal(u.searchParams.get('error'), 'run_in_progress');
+    assert.equal(u.searchParams.get('src'), 'zeckathon');
+    assert.equal(u.searchParams.get('return'), RET);
+    const unknown = new URL((await zeckathonLaunch('evt_nope', fresh({ return_url: RET }))).location, BASE);
+    assert.equal(unknown.searchParams.get('error'), 'unknown_event');
+    assert.equal(unknown.searchParams.get('return'), RET);
+  });
+
+  await test('A5: unverified token → no return link (claims untrusted)', async () => {
+    const now = Math.floor(Date.now() / 1000);
+    const forged = (await import('node:module')).createRequire(new URL('../server/package.json', import.meta.url))('jsonwebtoken')
+      .sign({ iss: ZK_ISSUER, aud: 'escape-theta', sub: 'zk:forged', jti: `f-${RUN}`, return_url: 'https://www.zeckathon.test/evil', iat: now, exp: now + 300 }, 'not-the-key', { algorithm: 'HS256' });
+    const res = await fetch(`${BASE}/auth/zeckathon?token=${encodeURIComponent(forged)}`, { redirect: 'manual' });
+    const u = new URL(res.headers.get('location'), BASE);
+    assert.equal(u.searchParams.get('error'), 'invalid_token');
+    assert.equal(u.searchParams.get('src'), 'zeckathon');
+    assert.equal(u.searchParams.get('return'), null);
+  });
+
+  await test('A2: finish + Zeckathon 201 → report recorded, returnUrl, summary (no score number)', async () => {
+    const { fin, payload } = await finishWith(201);
+    assert.equal(fin.status, 201);
+    assert.equal(fin.body.eventRun, true);
+    assert.equal(fin.body.report, 'recorded');
+    assert.equal(fin.body.returnUrl, RET);
+    assert.deepEqual(fin.body.summary, { completed: true, systemsRestored: 5, systemsTotal: 5, durationSeconds: 321 });
+    assert.equal(reqsFor(payload.jti).length, 1);
+    assert.equal(psql(`SELECT report_status FROM event_runs WHERE launch_id='${payload.jti}'`), 'REPORTED_SENT');
+  });
+
+  await test('A2: Zeckathon 200 duplicate → recorded', async () => {
+    const { fin } = await finishWith(200);
+    assert.equal(fin.body.report, 'recorded');
+  });
+
+  await test('A2: Zeckathon 400 (terminal) → failed, button still offered', async () => {
+    const { fin } = await finishWith(400);
+    assert.equal(fin.body.report, 'failed');
+    assert.equal(fin.body.returnUrl, RET);
+  });
+
+  let pendingLaunch;
+  await test('A2: Zeckathon 503 → pending; outbox row kept', async () => {
+    const { fin, payload } = await finishWith(503);
+    assert.equal(fin.body.report, 'pending');
+    assert.equal(psql(`SELECT COUNT(*) FROM pending_reports p JOIN event_runs r ON r.id=p.event_run_id WHERE r.launch_id='${payload.jti}'`), '1');
+    pendingLaunch = payload.jti;
+  });
+
+  await test('A2: outage recovers → drain delivers the SAME body once; run-status flips to recorded', async () => {
+    zk.status = 201;
+    psql(`UPDATE pending_reports SET next_attempt_at = now() FROM event_runs r WHERE r.id=pending_reports.event_run_id AND r.launch_id='${pendingLaunch}'`);
+    const deadline = Date.now() + 8000;
+    while (Date.now() < deadline && psql(`SELECT report_status FROM event_runs WHERE launch_id='${pendingLaunch}'`) !== 'REPORTED_SENT') await sleep(250);
+    assert.equal(psql(`SELECT report_status FROM event_runs WHERE launch_id='${pendingLaunch}'`), 'REPORTED_SENT');
+    const sent = reqsFor(pendingLaunch);
+    assert.ok(sent.length >= 2, 'inline attempt + drained retry');
+    assert.equal(sent.filter((r) => r.answered === 201).length, 1, 'exactly one successful delivery');
+    for (const r of sent) assert.deepEqual(r.body, sent[0].body, 'every retry resends the identical body');
+    const count = sent.length;
+    await sleep(2500);
+    assert.equal(reqsFor(pendingLaunch).length, count, 'no further deliveries after success');
+  });
+
+  await test('A2: slow Zeckathon (7 s) → response within ≈5 s as pending', async () => {
+    const { fin, ms } = await finishWith(201, { delayMs: 7000 });
+    assert.equal(fin.body.report, 'pending');
+    assert.ok(ms < 6500, `finish took ${ms} ms`);
+  });
+
+  await test('A2: network drop → pending', async () => {
+    const { fin } = await finishWith('drop');
+    assert.equal(fin.body.report, 'pending');
+  });
+
+  await test('F7: repeat finish returns the stored outcome; no re-score, no re-report', async () => {
+    const { fin, cookie, user, payload } = await finishWith(201);
+    const before = psql(`SELECT score_profile::text FROM event_runs WHERE launch_id='${payload.jti}'`);
+    const again = await postRun(cookie, user.username, { complete: false });
+    assert.equal(again.status, 200);
+    assert.equal(again.body.alreadyFinished, true);
+    assert.equal(again.body.report, 'recorded');
+    assert.equal(again.body.completed, true);
+    assert.equal(psql(`SELECT score_profile::text FROM event_runs WHERE launch_id='${payload.jti}'`), before);
+    assert.equal(reqsFor(payload.jti).length, 1);
+    assert.equal(fin.body.report, 'recorded');
+  });
+
+  await test('A2: run-status endpoint reports the run state', async () => {
+    const { cookie } = await finishWith(201);
+    const st = await (await fetch(`${BASE}/api/events/run-status`, { headers: { cookie } })).json();
+    assert.equal(st.finished, true);
+    assert.equal(st.report, 'recorded');
+    assert.equal(st.returnUrl, RET);
+  });
+
+  await test('A4: leave mid-run → ABANDONED, not reported, lock released, session ended, relaunch works', async () => {
+    const claims = fresh({ return_url: RET });
+    const l = await zeckathonLaunch(eventId, claims);
+    const u = await me(l.cookie);
+    assert.equal(redisCli('EXISTS', `auth:event:live:${eventId}:${u.username}`), '1');
+    const res = await fetch(`${BASE}/api/events/leave`, { method: 'POST', headers: { cookie: l.cookie } });
+    const body = await res.json();
+    assert.equal(res.status, 200);
+    assert.equal(body.returnUrl, RET);
+    assert.equal(psql(`SELECT status || ':' || report_status FROM event_runs WHERE launch_id='${l.payload.jti}'`), 'ABANDONED:NOT_REPORTED');
+    assert.equal(redisCli('EXISTS', `auth:event:live:${eventId}:${u.username}`), '0');
+    assert.equal(await me(l.cookie), null, 'session must be destroyed');
+    assert.equal(reqsFor(l.payload.jti).length, 0, 'D1 default: abandoned run not reported');
+    const relaunch = await zeckathonLaunch(eventId, claims);
+    assert.equal(relaunch.location, '/', `relaunch → ${relaunch.location}`);
+  });
+
+  await test('A4: leave without an event session → 400', async () => {
+    const zt = await zethetaLogin({ sub: `zt-leave-${RUN}`, email: `leave-${RUN}@example.test`, name: `Leave ${RUN}` });
+    const res = await fetch(`${BASE}/api/events/leave`, { method: 'POST', headers: { cookie: zt.cookie } });
+    assert.equal(res.status, 400);
+  });
+
+  await test('A7: ZeTheta sign-in session → origin zetheta; guest → other', async () => {
+    const zt = await zethetaLogin({ sub: `zt-org-${RUN}`, email: `org-${RUN}@example.test`, name: `Org ${RUN}` });
+    assert.equal((await me(zt.cookie)).origin, 'zetheta');
+    const g = await fetch(`${BASE}/api/auth/guest`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: `Guest ${RUN}` }) });
+    const gu = await me(cookieOf(g));
+    assert.equal(gu.origin, 'other');
+    assert.equal(gu.returnUrl, undefined);
+  });
+
+  await test('A5: /api/status exposes the allowed return origin', async () => {
+    const st = await (await fetch(`${BASE}/api/status`)).json();
+    assert.equal(st.zeckathon_return_origin, RETURN_ORIGIN);
+  });
+
+  // @@PHASE3@@
 } catch (err) {
   failed++;
   console.error(`  FATAL ${err.message}`);

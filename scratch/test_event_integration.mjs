@@ -167,8 +167,12 @@ try {
     const meBody = await me.json();
     assert.equal(meBody.user.username, 'Event Player One');
     assert.equal(meBody.user.eventId, eventId, 'session must carry eventId');
-    assert.equal(meBody.user.launchId, payload.jti, 'session must carry launchId');
-    assert.equal(meBody.user.attemptRule, 'best');
+    // launchId/attemptRule stay server-side (return-flow A7); origin tells the client which button to show
+    assert.equal(meBody.user.launchId, undefined, '/auth/me must not expose launchId');
+    assert.equal(meBody.user.attemptRule, undefined);
+    assert.equal(meBody.user.origin, 'zeckathon');
+    const sid = decodeURIComponent(cookieHeader(raw).split('=')[1]).split('.')[0];
+    assert.match(redisCli('GET', `auth:session:${sid}`), new RegExp(payload.jti), 'launchId must be bound in the server-side session');
 
     const row = psql(`SELECT status, launch_id FROM event_runs WHERE event_id='${eventId}' AND launch_id='${payload.jti}'`);
     assert.match(row, /IN_PROGRESS/);

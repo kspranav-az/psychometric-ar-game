@@ -7,13 +7,13 @@
 //                     code callback
 //   POST /logout    → destroy session, clear cookie, redirect
 //   GET  /logout    → convenience variant
-//   GET  /me        → { user } for the current session, else 401
+//   GET  /me        → { user } (publicUser projection) for the current session, else 401
 //   GET  /status    → { authenticated: bool } — never blocks
 // =============================================================================
 
 import { Router } from 'express';
 
-export function createAuthRouter({ strategy, sessionService, logoutRedirect, callbackHandler, logger = console }) {
+export function createAuthRouter({ strategy, sessionService, logoutRedirect, callbackHandler, publicUser = (u) => u, logger = console }) {
   const router = Router();
 
   router.get('/login', (req, res) => {
@@ -50,7 +50,7 @@ export function createAuthRouter({ strategy, sessionService, logoutRedirect, cal
         if (!user) {
           return res.status(401).json({ success: false, error: 'Not authenticated' });
         }
-        res.json({ user });
+        res.json({ user: publicUser(user) });
       })
       .catch((err) => {
         logger.error && logger.error(`/auth/me failed: ${err.message}`);

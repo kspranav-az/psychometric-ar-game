@@ -4,7 +4,8 @@
 //   ✓ assembleReport: exact §8.1 body, no unknown fields
 //   ✓ reportOnce: §8.2 response matrix (201 SENT / 200 DUPLICATE / 400,401,404
 //     FAILED_NO_RETRY / 5xx,network RETRY)
-//   ✓ Authorization: Bearer $ZECKATHON_API_KEY, 10 s timeout, key never logged
+//   ✓ Authorization: Bearer $ZECKATHON_API_KEY, 10 s timeout (≈5 s for the
+//     inline attempt at finish), key never logged
 //   ✓ Drain worker over pending_reports: exponential backoff 1m→5m→30m→…
 //     capped 24h, ≤8 attempts then ops alert (bounded, never silent drop)
 //   ✓ At-least-once from our side; Zeckathon dedupes by launch_id (200 duplicate)
@@ -44,7 +45,7 @@ export function assembleReport({ launchId, profile, completed, eventId, occurred
 }
 
 // §8.2 response matrix. Returns { outcome: 'SENT'|'DUPLICATE'|'FAILED_NO_RETRY'|'RETRY', status }.
-export async function reportOnce(body, { resultsUrl, apiKey, fetchImpl = fetch }) {
+export async function reportOnce(body, { resultsUrl, apiKey, fetchImpl = fetch, timeoutMs = REPORT_TIMEOUT_MS }) {
   let res;
   try {
     res = await fetchImpl(resultsUrl, {
@@ -54,7 +55,7 @@ export async function reportOnce(body, { resultsUrl, apiKey, fetchImpl = fetch }
         authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(REPORT_TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     });
   } catch (err) {
     return { outcome: 'RETRY', detail: `network: ${err.message}` };
