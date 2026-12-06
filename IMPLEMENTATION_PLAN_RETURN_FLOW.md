@@ -2,7 +2,7 @@
 
 **Contract:** `RETURN_FLOW_AND_ACCOUNT_LINKING_REQUIREMENTS.md` (§1–§4 shared, §5 this repo); portfolio spec `../EVENT_MODE_INTEGRATION_SPEC.md` (unchanged).
 **Branch:** `feat/return-flow-account-linking` (from `main` @ `8cead27`). One logical commit per phase. No merge to `main`, push, VM SSH, deploy or data change without explicit owner approval.
-**Status:** ✅ Phases 1–4 implemented on the branch (2026-12-06). **Not merged, not deployed.** B4 production audit run 2026-12-06 (read-only): clean, nothing to repair — §4. Decisions D1–D6 are recorded in `IMPLEMENTATION_DECISIONS.md` §8 (defaults applied; D5 open → practice reporting ships off). See §4 below for results and the deploy checklist.
+**Status:** ✅ Phases 1–4 implemented on the branch (2026-12-06). **Merged to `main` and deployed to production 2026-12-06** (boot migration moved 3 Zeckathon identities; see CONTEXT.md deploy log). B4 production audit run 2026-12-06 (read-only): clean, nothing to repair — §4. Decisions D1–D6 are recorded in `IMPLEMENTATION_DECISIONS.md` §8 (defaults applied; D5 open → practice reporting ships off). See §4 below for results and the deploy checklist.
 
 ---
 
