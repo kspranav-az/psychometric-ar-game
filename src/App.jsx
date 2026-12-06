@@ -3,6 +3,9 @@ import WelcomeScreen from './components/WelcomeScreen';
 import GameScene2D from './components/GameScene2D';
 import PuzzleHUD from './components/PuzzleHUD';
 import ResultsDashboard from './components/ResultsDashboard';
+import EventEndScreen from './components/EventEndScreen';
+import EventLeaveControl from './components/EventLeaveControl';
+import { loadSession } from './session';
 import { initTelemetry, logMicroAction, finalizeTelemetry } from './utils/telemetry';
 import { calculatePsychometrics } from './utils/scoring';
 import { saveAssessmentResult } from './firebase';
@@ -251,6 +254,15 @@ export default function App() {
   // Dynamic communication state for A-Frame entities
   const [puzzleState, setPuzzleState] = useState(() => initializePuzzleState());
 
+  // Server session view (GET /auth/me): origin decides the end screen and the
+  // "back" button — 'zeckathon' contest run, 'zetheta' practice, 'other'.
+  const [session, setSession] = useState(null);
+  const sessionRef = useRef(null);
+  useEffect(() => {
+    loadSession().then((user) => { sessionRef.current = user; setSession(user); });
+  }, []);
+  const isEventSession = session?.origin === 'zeckathon';
+
   useEffect(() => {
     window.puzzleState = puzzleState;
   }, [puzzleState]);
@@ -279,6 +291,8 @@ export default function App() {
   }, [activePuzzle]);
 
   const handleStartGame = ({ username, playMode }) => {
+    // The player may have just signed in (guest/local) — refresh the session view.
+    loadSession({ refresh: true }).then((user) => { sessionRef.current = user; setSession(user); });
     setUsername(username);
     setPlayMode(playMode);
     
@@ -325,7 +339,9 @@ export default function App() {
         setScreen('results');
 
         setDbSyncStatus({ loading: true });
-        saveAssessmentResult(completedTelemetry, computedTraits)
+        saveAssessmentResult(completedTelemetry, computedTraits, {
+          eventRun: sessionRef.current?.origin === 'zeckathon',
+        })
           .then(status => {
             setDbSyncStatus(status);
           })
@@ -364,6 +380,7 @@ export default function App() {
           doorStatus={doorStatus}
           playMode={playMode}
         >
+          {isEventSession && <EventLeaveControl fallbackReturnUrl={session.returnUrl} />}
           <GameScene2D
             activePuzzle={activePuzzle}
             onPuzzleComplete={handlePuzzleComplete}
@@ -376,12 +393,21 @@ export default function App() {
         </PuzzleHUD>
       )}
       
-      {screen === 'results' && (
+      {screen === 'results' && isEventSession && (
+        <EventEndScreen
+          telemetry={telemetry}
+          syncStatus={dbSyncStatus}
+          fallbackReturnUrl={session.returnUrl}
+        />
+      )}
+
+      {screen === 'results' && !isEventSession && (
         <ResultsDashboard
           telemetry={telemetry}
           psychometrics={psychometrics}
           dbSyncStatus={dbSyncStatus}
           onRestart={handleRestart}
+          session={session}
         />
       )}
     </>

@@ -57,10 +57,12 @@ and `CONTEXT.md` (deployment facts).
      audience, clockTolerance 30)` → required `sub` + `exp`. Failure → 401.
    - `nonce` must equal the pending nonce, then replay guard:
      `SET auth:oauth:nonce:<nonce> 1 NX EX 600` must win → else 401.
-   - User mapping: find by `(oidc_issuer, oidc_sub)` → bump `last_login_at`; else
-     link-on-email (attach OIDC identity to the email-matched row; refuses to steal a row
-     already bound to a different identity); else create (username = `name` → email prefix →
-     `user-<sub>`, suffixed fallback on conflict).
+   - User mapping (`server/auth/identities.js`, since 2026-12-06): find by `(oidc_issuer,
+     oidc_sub)` — the ZeTheta slot — → bump `last_login_at`; else link-on-email ONLY onto the
+     single student account with that email whose ZeTheta slot is empty and which already holds
+     a Zeckathon identity (never password/legacy/non-student rows, never on ambiguity); else
+     create (username = `name` → email prefix → `user-<sub>`, suffixed fallback on conflict).
+     Never throws on an identity conflict. Session gets `origin: 'zetheta'`.
    - `sessionService.createSession` → cookie → 302 to `AUTH_LOGIN_REDIRECT` (or sanitized
      `returnTo` — relative paths only).
 4. **Invariants:** IdP `id_token`/`access_token` never logged, never sent to the browser.
@@ -215,7 +217,8 @@ every environment. `MOCK_MODE=true` is dev-only; never set in production.
   `AUTH_MODE=zetheta` in the VM `.env` + `docker compose up -d`.
 - Live verified: §3.1 checks green; real login produced `Harsh_Company`
   (`oidc_issuer=https://34.100.229.153.sslip.io`, `role=student`) on 2026-12-02. Rows created under
-  the old issuer do not auto-relink to the new one (`attachOidcToUser` refuses a different identity);
+  the old issuer do not auto-relink to the new one (lookup is by `(iss, sub)`; the old
+  `attachOidcToUser` refused a different identity — replaced 2026-12-06 by `identities.js`);
   the one such row (`Harsh_Company`, sub `a90ed170-…`) was repointed to `https://zetheta.online` by
   hand on 2026-12-04 (assumes the IdP kept the same `sub` across the domain move).
 - 2026-12-04: `/auth/login` → 302 `https://zetheta.online/oauth/authorize?…` (PKCE S256), IdP accepts

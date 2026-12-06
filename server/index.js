@@ -17,10 +17,15 @@ import { createOAuthStrategy } from './auth/oauth.js';
 import { verifyIdToken } from './auth/oauthVerify.js';
 import { createJwtHandoffStrategy } from './auth/jwtHandoff.js';
 import { createAuthRouter } from './auth/routes.js';
+import { createIdentityRepository, migrateIdentitySlots } from './auth/identities.js';
 import { createEventProvisioning } from './events/provisioning.js';
 import { createRateLimiter, rateLimitMiddleware } from './events/rateLimit.js';
 import { buildScoreProfile, isRunCompleted } from './events/scoreProfile.js';
 import { assembleReport, reportOnce, createReportDrain } from './events/report.js';
+import { normaliseReturnOrigin, validateReturnUrl } from './events/returnUrl.js';
+import {
+  assemblePracticeReport, reportPracticeOnce, applyPracticeOutcome, createPracticeDrain, PRACTICE_REPORTS_DDL,
+} from './practice/report.js';
 
 dotenv.config();
 
@@ -67,6 +72,12 @@ const HANDOFF_CONFIG = {
   audience: process.env.JWT_HANDOFF_AUDIENCE || '',
 };
 const PUBLIC_BASE_URL = process.env.PUBLIC_BASE_URL || 'https://escaperoom.zetheta.me';
+// "Back to Zeckathon": the launch token's return_url must be on this origin;
+// it is also the fallback when the claim is missing/invalid (A1/A5).
+const ZECKATHON_RETURN_ORIGIN = normaliseReturnOrigin(process.env.ZECKATHON_RETURN_ORIGIN);
+// One immediate report attempt is awaited at finish so the end screen can say
+// "recorded" (A2); slower replies fall through to the drain.
+const INLINE_REPORT_TIMEOUT_MS = 5_000;
 const eventModeConfigured = () => (
   HANDOFF_CONFIG.jwksUrl && HANDOFF_CONFIG.issuer && HANDOFF_CONFIG.audience
   && ZECKATHON_API_KEY && EVENT_PROVISIONING_KEY_HASHES.length > 0
@@ -81,7 +92,25 @@ const reportDrain = createReportDrain({
   resultsUrl: ZECKATHON_RESULTS_URL,
   apiKey: ZECKATHON_API_KEY,
 });
-reportDrain.start();
+reportDrain.start(Number(process.env.REPORT_DRAIN_INTERVAL_MS) || 30_000);
+
+// ZeTheta practice reporting (RETURN_FLOW… A6/B3). Off unless
+// ZETHETA_PRACTICE_REPORTING=true: the practice score mapping (D5) is not
+// ratified, so sending would put 0/100 on every Games-page attempt. Needs
+// oauth mode (Bearer = OAUTH_CLIENT_SECRET, ZeTheta sub from the oidc slot).
+const ZETHETA_RESULTS_URL = process.env.ZETHETA_RESULTS_URL || 'https://zetheta.online/api/v1/games/results';
+const ZETHETA_GAMES_URL = process.env.ZETHETA_GAMES_URL || 'https://zetheta.online/candidate/games';
+const ZETHETA_PRACTICE_REPORTING = process.env.ZETHETA_PRACTICE_REPORTING === 'true' && Boolean(OAUTH_CONFIG?.clientSecret);
+if (process.env.ZETHETA_PRACTICE_REPORTING === 'true' && !ZETHETA_PRACTICE_REPORTING) {
+  console.warn('⚠️ ZETHETA_PRACTICE_REPORTING=true ignored: practice reporting needs AUTH_MODE=oauth with OAUTH_CLIENT_SECRET.');
+}
+const practiceDrain = createPracticeDrain({
+  getPool: () => pool,
+  resultsUrl: ZETHETA_RESULTS_URL,
+  clientSecret: OAUTH_CONFIG?.clientSecret || '',
+  enabled: ZETHETA_PRACTICE_REPORTING,
+});
+practiceDrain.start(Number(process.env.REPORT_DRAIN_INTERVAL_MS) || 30_000);
 
 // Boot check (production): fail fast on missing critical configuration
 if (IS_PRODUCTION) {
@@ -247,84 +276,8 @@ async function createUser({ companyUserId, username, email, role }) {
   return result.rows[0];
 }
 
-// ── OIDC user repository (oauth mode) ─────────────────────────────────────────
-async function findUserByOidc(issuer, sub) {
-  if (!pool) return null;
-  const result = await pool.query(
-    'SELECT username, role FROM users WHERE oidc_issuer = $1 AND oidc_sub = $2',
-    [issuer, sub]
-  );
-  return result.rows[0] || null;
-}
-
-async function findUserByEmail(email) {
-  if (!pool) return null;
-  const result = await pool.query(
-    'SELECT username, role, oidc_issuer, oidc_sub FROM users WHERE email = $1 ORDER BY created_at LIMIT 1',
-    [email]
-  );
-  return result.rows[0] || null;
-}
-
-// Link-on-email: attach this OIDC identity to an existing row matched by email.
-// Refuses to steal a row that already has a different OIDC identity.
-async function attachOidcToUser({ email, issuer, sub }) {
-  const existing = await findUserByEmail(email);
-  if (!existing) return null;
-  if (existing.oidc_issuer && existing.oidc_sub && (existing.oidc_issuer !== issuer || existing.oidc_sub !== sub)) {
-    throw new Error(`Email ${email} is already linked to a different OIDC identity.`);
-  }
-  const result = await pool.query(
-    `UPDATE users SET oidc_issuer = $2, oidc_sub = $3, last_login_at = CURRENT_TIMESTAMP
-     WHERE username = $1 RETURNING username, role`,
-    [existing.username, issuer, sub]
-  );
-  return result.rows[0] || null;
-}
-
-async function createOidcUser({ issuer, sub, username, email, role = 'student' }) {
-  if (!pool) throw new Error('Database unavailable.');
-  const name = String(username || email || `oidc-${sub}`).slice(0, 255);
-  const attempt = await pool.query(
-    `INSERT INTO users (username, password, oidc_issuer, oidc_sub, email, role, last_login_at)
-     VALUES ($1, NULL, $2, $3, $4, $5, CURRENT_TIMESTAMP)
-     ON CONFLICT (username) DO NOTHING
-     RETURNING username, role`,
-    [name, issuer, sub, email, role]
-  );
-  if (attempt.rows.length > 0) return attempt.rows[0];
-  const fallback = `${name} (${sub})`.slice(0, 255);
-  const result = await pool.query(
-    `INSERT INTO users (username, password, oidc_issuer, oidc_sub, email, role, last_login_at)
-     VALUES ($1, NULL, $2, $3, $4, $5, CURRENT_TIMESTAMP)
-     ON CONFLICT (username) DO NOTHING
-     RETURNING username, role`,
-    [fallback, issuer, sub, email, role]
-  );
-  if (result.rows.length === 0) throw new Error(`Could not allocate username for oidc:${sub}`);
-  return result.rows[0];
-}
-
-// Map OIDC claims to an internal user: reuse the (issuer, sub) row if present,
-// otherwise link-on-email to an existing account, otherwise create a new row.
-async function mapOidcClaimsToUser(claims) {
-  const issuer = claims.iss;
-  const sub = claims.sub;
-  const email = typeof claims.email === 'string' && claims.email.length > 0 ? claims.email : null;
-  const username = claims.name || claims.preferred_username
-    || (email ? email.split('@')[0] : `user-${String(sub).slice(0, 24)}`);
-
-  const existing = await findUserByOidc(issuer, sub);
-  if (existing) {
-    await updateLastLogin(existing.username, new Date());
-    return existing;
-  }
-  if (email) {
-    const attached = await attachOidcToUser({ email, issuer, sub });
-    if (attached) return attached;
-  }
-  return createOidcUser({ issuer, sub, username, email, role: 'student' });
-}
+// ── External identities (ZeTheta OIDC + Zeckathon launch) — see auth/identities.js
+const identities = createIdentityRepository({ getPool: () => pool });
 
 // ── Schema (with migration for the auth columns) ─────────────────────────────
 async function initDb() {
@@ -410,10 +363,36 @@ async function initDb() {
     await pool.query(migrateUsers);
     await pool.query(migrateOidc);
     await pool.query(migrateEvents);
+    // Migration 2026-12 (account linking): separate Zeckathon identity slot.
+    // Skipped move if the two issuers were ever configured identically.
+    await pool.query(PRACTICE_REPORTS_DDL);
+    await migrateIdentitySlots(pool, {
+      zeckathonIssuer: HANDOFF_CONFIG.issuer && HANDOFF_CONFIG.issuer !== OAUTH_CONFIG?.issuer ? HANDOFF_CONFIG.issuer : '',
+    });
     console.log('✅ Database schema initialized ("users" and "assessments" tables ready).');
   } catch (error) {
     console.error('❌ Failed to initialize database schema:', error.message);
   }
+}
+
+// ── Session → client projection (A7) ─────────────────────────────────────────
+// Which "back" button a player sees is decided by the SESSION, not the account:
+// a launch-bound session (eventId) is a Zeckathon contest; a ZeTheta OIDC
+// sign-in is practice; everything else (guest/local/legacy handoff) is "other".
+// launchId / attemptRule stay server-side.
+function sessionOrigin(user) {
+  if (user?.eventId) return 'zeckathon';
+  return user?.origin === 'zetheta' ? 'zetheta' : 'other';
+}
+function publicSessionUser(user) {
+  const origin = sessionOrigin(user);
+  const out = { username: user.username, role: user.role, origin };
+  if (origin === 'zeckathon') {
+    out.eventId = user.eventId;
+    out.returnUrl = user.returnUrl || ZECKATHON_RETURN_ORIGIN;
+  }
+  if (origin === 'zetheta') out.returnUrl = ZETHETA_GAMES_URL;
+  return out;
 }
 
 // ── Auth endpoints ───────────────────────────────────────────────────────────
@@ -426,7 +405,8 @@ if (AUTH_MODE === 'oauth') {
     redis,
     oauthConfig: OAUTH_CONFIG,
     verifyIdToken,
-    mapClaimsToUser: mapOidcClaimsToUser,
+    mapClaimsToUser: identities.mapZethetaClaims,
+    sessionOrigin: 'zetheta',
     sessionService,
     loginRedirect: AUTH_LOGIN_REDIRECT,
     logoutRedirect: AUTH_LOGOUT_REDIRECT,
@@ -446,6 +426,7 @@ if (AUTH_MODE === 'oauth') {
     sessionService,
     logoutRedirect: AUTH_LOGOUT_REDIRECT,
     callbackHandler: oauthStrategy.handleCallback,
+    publicUser: publicSessionUser,
   }));
 } else {
   const zethetaStrategy = createZethetaStrategy({
@@ -461,6 +442,7 @@ if (AUTH_MODE === 'oauth') {
     strategy: zethetaStrategy,
     sessionService,
     logoutRedirect: AUTH_LOGOUT_REDIRECT,
+    publicUser: publicSessionUser,
   }));
 }
 
@@ -623,6 +605,15 @@ app.get('/api/events/:eventId/leaderboard',
 // redirect to AUTH_LOGOUT_REDIRECT?error=<code> (frontend shows a
 // "rejoin from the Zeckathon page" state, never a dead-end login wall).
 const eventLaunchLimiter = createRateLimiter({ windowMs: 60_000, max: 120 });
+// Launch failures land on the welcome screen's "rejoin from Zeckathon" state.
+// `src=zeckathon` marks them as launch errors; `return` is the token's
+// validated return_url and is only ever added after signature verification
+// (the client re-checks its origin before using it — A5).
+function launchError(res, code, returnUrl = null) {
+  const q = new URLSearchParams({ error: code, src: 'zeckathon' });
+  if (returnUrl) q.set('return', returnUrl);
+  return res.redirect(`${AUTH_LOGOUT_REDIRECT}?${q.toString()}`);
+}
 app.get('/auth/zeckathon',
   rateLimitMiddleware(eventLaunchLimiter, (req) => `launch:${req.ip}`),
   async (req, res) => {
@@ -631,7 +622,7 @@ app.get('/auth/zeckathon',
     }
     const rawToken = req.query['token'];
     if (typeof rawToken !== 'string' || rawToken.length === 0) {
-      return res.redirect(`${AUTH_LOGOUT_REDIRECT}?error=missing_token`);
+      return launchError(res, 'missing_token');
     }
 
     // 1. Verify the launch token (RS256/JWKS/iss/aud/exp/nbf + single-use jti)
@@ -642,29 +633,33 @@ app.get('/auth/zeckathon',
       const code = ['missing_token', 'replay'].includes(err.message)
         ? err.message
         : err.message === 'store_unavailable' ? 'auth_failed' : 'invalid_token';
-      return res.redirect(`${AUTH_LOGOUT_REDIRECT}?error=${code}`);
+      return launchError(res, code); // unverified → claims untrusted, no return link
+    }
+    const returnUrl = validateReturnUrl(claims['return_url'], ZECKATHON_RETURN_ORIGIN);
+    if (claims['return_url'] !== undefined && returnUrl === null) {
+      console.warn(`Zeckathon launch: return_url rejected (not https on ${ZECKATHON_RETURN_ORIGIN}) — using the fallback.`);
     }
 
     // 2. event.id must match a provisioned event (spec §5.1)
     const eventClaim = claims['event'];
     const eventId = eventClaim && typeof eventClaim === 'object' ? eventClaim.id : undefined;
     if (typeof eventId !== 'string' || eventId.length === 0) {
-      return res.redirect(`${AUTH_LOGOUT_REDIRECT}?error=unknown_event`);
+      return launchError(res, 'unknown_event', returnUrl);
     }
     let event;
     try {
       const found = await pool.query('SELECT * FROM events WHERE id = $1', [eventId]);
       if (found.rows.length === 0) {
         console.warn(`Zeckathon launch: unknown event.id ${eventId} (provisioning skipped or mismatched).`);
-        return res.redirect(`${AUTH_LOGOUT_REDIRECT}?error=unknown_event`);
+        return launchError(res, 'unknown_event', returnUrl);
       }
       event = found.rows[0];
     } catch (err) {
       console.error(`Zeckathon launch: event lookup failed: ${err.message}`);
-      return res.redirect(`${AUTH_LOGOUT_REDIRECT}?error=auth_failed`);
+      return launchError(res, 'auth_failed', returnUrl);
     }
     if (event.status !== 'ACTIVE') {
-      return res.redirect(`${AUTH_LOGOUT_REDIRECT}?error=event_closed`);
+      return launchError(res, 'event_closed', returnUrl);
     }
     if (eventClaim.ends_at) {
       const theirs = new Date(eventClaim.ends_at).getTime();
@@ -673,10 +668,11 @@ app.get('/auth/zeckathon',
       }
     }
 
-    // 3. Real account by (iss, sub) — never email-keyed (spec §5.1)
+    // 3. Real account by (iss, sub) — never email-keyed (spec §5.1). Identity
+    //    conflicts create a new account; only real DB errors fail the launch.
     let user;
     try {
-      user = await mapOidcClaimsToUser({
+      user = await identities.mapZeckathonClaims({
         iss: claims.iss,
         sub: claims.sub,
         email: claims.email,
@@ -684,7 +680,7 @@ app.get('/auth/zeckathon',
       });
     } catch (err) {
       console.error(`Zeckathon launch: user provisioning failed for sub ${claims.sub}: ${err.message}`);
-      return res.redirect(`${AUTH_LOGOUT_REDIRECT}?error=auth_failed`);
+      return launchError(res, 'auth_failed', returnUrl);
     }
 
     // 4. One live event run per user per event (spec §6)
@@ -692,7 +688,7 @@ app.get('/auth/zeckathon',
     const ttlSeconds = Math.min(Math.max(Math.floor((new Date(event.ends_at).getTime() - Date.now()) / 1000), 60), 86400);
     const liveAcquired = await redis.set(liveKey, '1', 'NX', 'EX', ttlSeconds);
     if (liveAcquired !== 'OK') {
-      return res.redirect(`${AUTH_LOGOUT_REDIRECT}?error=run_in_progress`);
+      return launchError(res, 'run_in_progress', returnUrl);
     }
 
     // 5. Open the internal run record + bind the session (launchId server-side only)
@@ -709,11 +705,13 @@ app.get('/auth/zeckathon',
         launchId: claims.jti,
         attemptRule: event.attempt_rule,
         enteredAt: new Date().toISOString(),
+        origin: 'zeckathon',
+        returnUrl: returnUrl ?? ZECKATHON_RETURN_ORIGIN,
       });
     } catch (err) {
       await redis.del(liveKey).catch(() => {});
       console.error(`Zeckathon launch: session/run binding failed: ${err.message}`);
-      return res.redirect(`${AUTH_LOGOUT_REDIRECT}?error=auth_failed`);
+      return launchError(res, 'auth_failed', returnUrl);
     }
 
     console.log(`Zeckathon launch: ${user.username} → event ${event.id} (launch ${claims.jti})`);
@@ -737,6 +735,117 @@ app.post('/api/auth/guest', async (req, res) => {
   console.log(`👤 Guest session started for: ${name}`);
   return res.status(200).json({ success: true, mode: pool ? 'postgres' : 'mock_postgres' });
 });
+
+// ── Event run helpers (return flow A2) ───────────────────────────────────────
+// event_runs.report_status → what the end screen shows.
+function reportStateOf(reportStatus) {
+  if (reportStatus === 'REPORTED_SENT' || reportStatus === 'REPORTED_DUPLICATE') return 'recorded';
+  if (reportStatus === 'FAILED' || reportStatus === 'NOT_REPORTED') return 'failed';
+  return 'pending';
+}
+
+// D4 (default b): no number until a primary score is ratified — the end screen
+// shows completion + time. The reported primary stays the interim placeholder.
+function runSummary(profile, completed) {
+  return {
+    completed: completed === true,
+    systemsRestored: typeof profile?.completedPuzzles === 'number' ? profile.completedPuzzles : null,
+    systemsTotal: 5,
+    durationSeconds: typeof profile?.durationSeconds === 'number' ? profile.durationSeconds : null,
+  };
+}
+
+// Applies the inline report attempt's outcome (same rules as the drain) and
+// returns 'recorded' | 'pending' | 'failed'.
+async function applyInlineReportOutcome(outcome, { pendingId, runId }) {
+  try {
+    if (outcome.outcome === 'SENT' || outcome.outcome === 'DUPLICATE') {
+      if (pendingId !== null) await pool.query('DELETE FROM pending_reports WHERE id = $1', [pendingId]);
+      await pool.query(
+        `UPDATE event_runs SET report_status = $1, last_report_response = $2, reported_at = CURRENT_TIMESTAMP WHERE id = $3`,
+        [`REPORTED_${outcome.outcome}`, String(outcome.status), runId]
+      );
+      console.log(`✅ Zeckathon report ${outcome.outcome} (run ${runId}, status ${outcome.status}).`);
+      return 'recorded';
+    }
+    if (outcome.outcome === 'FAILED_NO_RETRY') {
+      if (pendingId !== null) await pool.query('DELETE FROM pending_reports WHERE id = $1', [pendingId]);
+      await pool.query(
+        `UPDATE event_runs SET report_status = 'FAILED', last_report_response = $1 WHERE id = $2`,
+        [`${outcome.status} no-retry`, runId]
+      );
+      console.error(`⚠️ Zeckathon report FAILED_NO_RETRY (run ${runId}) status=${outcome.status} — manual intervention required.`);
+      return 'failed';
+    }
+    await pool.query(
+      `UPDATE event_runs SET report_attempts = report_attempts + 1, last_report_response = $1 WHERE id = $2`,
+      [outcome.detail ?? `status ${outcome.status}`, runId]
+    );
+    if (pendingId === null) {
+      console.error(`⚠️ Zeckathon report not delivered and no outbox row (run ${runId}) — manual intervention required.`);
+      return 'failed';
+    }
+    // The 60 s enqueue deferral only guarded the in-flight inline attempt —
+    // now that it is over, hand the row to the drain straight away.
+    await pool.query('UPDATE pending_reports SET next_attempt_at = CURRENT_TIMESTAMP WHERE id = $1', [pendingId]);
+    console.warn(`⚠️ Zeckathon report deferred to drain (run ${runId}): ${outcome.detail ?? `status ${outcome.status}`}`);
+    return 'pending';
+  } catch (e) {
+    console.error(`❌ report post-processing failed (run ${runId}): ${e.message}`);
+    return 'pending';
+  }
+}
+
+// ── Practice reporting to ZeTheta (A6/B3) ────────────────────────────────────
+// Normal runs only (never event sessions, never guests). Goes to ZeTheta only
+// when the ACCOUNT holds a ZeTheta identity, with the ZeTheta sub (D3 default:
+// regardless of how the session started). The "Back to ZeTheta" link follows
+// the SESSION: only ZeTheta sign-in sessions get returnUrl (A7).
+// Returns null (no practice block) or { report, returnUrl? } where report is
+// recorded | pending | failed | disabled | not_applicable | skipped.
+async function maybeReportPractice(sessionUser, { assessmentId, psychometrics, telemetry, totalTime }) {
+  const origin = sessionOrigin(sessionUser);
+  if (origin === 'zeckathon' || sessionUser.role === 'guest') return null;
+  const withReturn = (report) => ({ report, ...(origin === 'zetheta' ? { returnUrl: ZETHETA_GAMES_URL } : {}) });
+
+  let target = null;
+  try {
+    target = OAUTH_CONFIG ? await identities.getZethetaIdentity(sessionUser.username, OAUTH_CONFIG.issuer) : null;
+  } catch (err) {
+    console.error(`Practice report: identity lookup failed for ${sessionUser.username}: ${err.message}`);
+  }
+  if (!target) return origin === 'zetheta' ? withReturn('not_applicable') : null;
+  if (!ZETHETA_PRACTICE_REPORTING) return withReturn('disabled');
+  if (telemetry?.synthetic === true) return withReturn('skipped');
+
+  const profile = buildScoreProfile({ psychometrics: psychometrics || {}, telemetry, totalTime, event: { name: 'Practice' } });
+  const completed = isRunCompleted(psychometrics || {}, telemetry);
+  const launchId = `practice-${crypto.randomUUID()}`;
+  const body = assemblePracticeReport({ sub: target.sub, launchId, profile, completed, occurredAt: new Date() });
+  let row;
+  try {
+    // Internal record (assessments) already written; outbox row next, its
+    // drain pick-up deferred while the inline attempt is in flight.
+    row = (await pool.query(
+      `INSERT INTO practice_reports (assessment_id, username, launch_id, body, next_attempt_at)
+       VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP + INTERVAL '60 seconds')
+       RETURNING id, launch_id, attempts`,
+      [assessmentId, sessionUser.username, launchId, JSON.stringify(body)]
+    )).rows[0];
+  } catch (err) {
+    console.error(`❌ practice_reports enqueue failed (${sessionUser.username}): ${err.message}`);
+    return withReturn('failed');
+  }
+  try {
+    const outcome = await reportPracticeOnce(body, {
+      resultsUrl: ZETHETA_RESULTS_URL, clientSecret: OAUTH_CONFIG.clientSecret, timeoutMs: INLINE_REPORT_TIMEOUT_MS,
+    });
+    return withReturn(await applyPracticeOutcome(pool, row, outcome));
+  } catch (err) {
+    console.error(`❌ practice report post-processing failed (${launchId}): ${err.message}`);
+    return withReturn('pending');
+  }
+}
 
 // ── Assessment endpoint (session-authenticated) ──────────────────────────────
 app.post('/api/assessments', requireAuth, async (req, res) => {
@@ -762,6 +871,7 @@ app.post('/api/assessments', requireAuth, async (req, res) => {
       return res.status(503).json({ success: false, error: 'Storage unavailable.' });
     }
     const { eventId, launchId } = req.authUser;
+    const returnUrl = req.authUser.returnUrl || ZECKATHON_RETURN_ORIGIN;
     try {
       const ev = await pool.query('SELECT id, name, ends_at, status FROM events WHERE id = $1', [eventId]);
       const event = ev.rows[0] || { id: eventId, name: 'Event' };
@@ -774,80 +884,78 @@ app.post('/api/assessments', requireAuth, async (req, res) => {
 
       const profile = buildScoreProfile({ psychometrics: psychometrics || {}, telemetry: normalizedTelemetry, totalTime, event });
       const completed = isRunCompleted(psychometrics || {}, normalizedTelemetry);
+      const status = completed ? 'COMPLETED' : 'ABANDONED';
 
-      // Internal record first, always (spec §8.3), keyed by launch_id.
+      // Internal record first, always (spec §8.3), keyed by launch_id. A run
+      // finishes exactly once: only an IN_PROGRESS row is updated, and the
+      // fallback insert never overwrites — a repeat finish returns the stored
+      // outcome instead of re-scoring or re-reporting.
       const upd = await pool.query(
         `UPDATE event_runs
             SET score_profile = $1, status = $2, completed = $3, finished_at = CURRENT_TIMESTAMP
-          WHERE launch_id = $4
+          WHERE launch_id = $4 AND status = 'IN_PROGRESS'
           RETURNING id`,
-        [JSON.stringify(profile), completed ? 'COMPLETED' : 'ABANDONED', completed, launchId]
+        [JSON.stringify(profile), status, completed, launchId]
       );
       let runId = upd.rows[0]?.id;
       if (runId === undefined) {
         const ins = await pool.query(
           `INSERT INTO event_runs (event_id, username, launch_id, score_profile, status, completed, finished_at)
            VALUES ($1, $2, $3, $4, $5, $6, CURRENT_TIMESTAMP)
-           ON CONFLICT (launch_id) DO UPDATE
-             SET score_profile = EXCLUDED.score_profile, status = EXCLUDED.status,
-                 completed = EXCLUDED.completed, finished_at = EXCLUDED.finished_at
+           ON CONFLICT (launch_id) DO NOTHING
            RETURNING id`,
-          [eventId, username, launchId, JSON.stringify(profile), completed ? 'COMPLETED' : 'ABANDONED', completed]
+          [eventId, username, launchId, JSON.stringify(profile), status, completed]
         );
-        runId = ins.rows[0].id;
+        runId = ins.rows[0]?.id;
+      }
+      if (runId === undefined) {
+        const prior = await pool.query(
+          'SELECT id, completed, report_status, score_profile FROM event_runs WHERE launch_id = $1',
+          [launchId]
+        );
+        const row = prior.rows[0];
+        console.warn(`Event run ${row?.id} (launch ${launchId}) already finished — repeat finish ignored.`);
+        return res.status(200).json({
+          success: true, mode: 'event', runId: row?.id ?? null, completed: row?.completed === true,
+          eventRun: true, report: reportStateOf(row?.report_status), returnUrl,
+          summary: runSummary(row?.score_profile, row?.completed === true), alreadyFinished: true,
+        });
       }
 
       // Release the one-live-run guard regardless of completion (launch consumed).
       await redis.del(`auth:event:live:${eventId}:${username}`).catch(() => {});
 
       // ── Zeckathon reporting (spec §8): internal record is already durable
-      //    (§8.3). Enqueue the outbox row, then attempt immediate delivery;
-      //    failures stay in pending_reports for the drain worker.
+      //    (§8.3). Enqueue the outbox row (drain pick-up deferred 60 s so it
+      //    never races the inline attempt; a retryable outcome makes it due at
+      //    once, a crash mid-attempt leaves it for the drain), then make ONE awaited attempt
+      //    bounded at ≈5 s so the end screen knows the outcome (A2). Anything
+      //    retryable stays in pending_reports for the drain worker.
       const reportBody = assembleReport({ launchId, profile, completed, eventId, occurredAt: new Date() });
       let pendingId = null;
       try {
         const q = await pool.query(
-          'INSERT INTO pending_reports (event_run_id, body) VALUES ($1, $2) RETURNING id',
+          `INSERT INTO pending_reports (event_run_id, body, next_attempt_at)
+           VALUES ($1, $2, CURRENT_TIMESTAMP + INTERVAL '60 seconds') RETURNING id`,
           [runId, JSON.stringify(reportBody)]
         );
         pendingId = q.rows[0].id;
       } catch (e) {
         console.error(`❌ pending_reports enqueue failed (launch ${launchId}): ${e.message}`);
       }
-      if (pendingId !== null && ZECKATHON_API_KEY) {
-        reportOnce(reportBody, { resultsUrl: ZECKATHON_RESULTS_URL, apiKey: ZECKATHON_API_KEY })
-          .then(async (outcome) => {
-            try {
-              if (outcome.outcome === 'SENT' || outcome.outcome === 'DUPLICATE') {
-                await pool.query('DELETE FROM pending_reports WHERE id = $1', [pendingId]);
-                await pool.query(
-                  `UPDATE event_runs SET report_status = $1, last_report_response = $2, reported_at = CURRENT_TIMESTAMP WHERE id = $3`,
-                  [`REPORTED_${outcome.outcome}`, String(outcome.status), runId]
-                );
-                console.log(`✅ Zeckathon report ${outcome.outcome} (run ${runId}, status ${outcome.status}).`);
-              } else if (outcome.outcome === 'FAILED_NO_RETRY') {
-                await pool.query('DELETE FROM pending_reports WHERE id = $1', [pendingId]);
-                await pool.query(
-                  `UPDATE event_runs SET report_status = 'FAILED', last_report_response = $1 WHERE id = $2`,
-                  [`${outcome.status} no-retry`, runId]
-                );
-                console.error(`⚠️ Zeckathon report FAILED_NO_RETRY (run ${runId}) status=${outcome.status} — manual intervention required.`);
-              } else {
-                await pool.query(
-                  `UPDATE event_runs SET report_attempts = report_attempts + 1, last_report_response = $1 WHERE id = $2`,
-                  [outcome.detail ?? `status ${outcome.status}`, runId]
-                );
-                console.warn(`⚠️ Zeckathon report deferred to drain (run ${runId}): ${outcome.detail ?? `status ${outcome.status}`}`);
-              }
-            } catch (e) {
-              console.error(`❌ report post-processing failed (run ${runId}): ${e.message}`);
-            }
-          })
-          .catch(() => {});
+      let report = 'pending';
+      if (ZECKATHON_API_KEY) {
+        const outcome = await reportOnce(reportBody, {
+          resultsUrl: ZECKATHON_RESULTS_URL, apiKey: ZECKATHON_API_KEY, timeoutMs: INLINE_REPORT_TIMEOUT_MS,
+        });
+        report = await applyInlineReportOutcome(outcome, { pendingId, runId });
       }
 
-      console.log(`✅ Event run saved: ${runId} (event ${eventId}, completed=${completed})`);
-      return res.status(201).json({ success: true, mode: 'event', runId, completed });
+      console.log(`✅ Event run saved: ${runId} (event ${eventId}, completed=${completed}, report=${report})`);
+      return res.status(201).json({
+        success: true, mode: 'event', runId, completed,
+        eventRun: true, report, returnUrl, summary: runSummary(profile, completed),
+      });
     } catch (error) {
       console.error('❌ Error persisting event run:', error.message);
       return res.status(500).json({ success: false, error: 'Failed to save event run.' });
@@ -868,10 +976,14 @@ app.post('/api/assessments', requireAuth, async (req, res) => {
       );
 
       console.log(`✅ Assessment saved. Assigned Postgres ID: ${result.rows[0].id}`);
+      const practice = await maybeReportPractice(req.authUser, {
+        assessmentId: result.rows[0].id, psychometrics, telemetry: normalizedTelemetry, totalTime,
+      });
       return res.status(201).json({
         success: true,
         mode: 'postgres',
-        id: result.rows[0].id
+        id: result.rows[0].id,
+        ...(practice ? { practice } : {}),
       });
     } catch (error) {
       console.error('❌ Error inserting record into PostgreSQL:', error.message);
@@ -892,6 +1004,63 @@ app.post('/api/assessments', requireAuth, async (req, res) => {
   });
 });
 
+// ── Event mode: leave mid-run (A4) ───────────────────────────────────────────
+// "Leave and go back to Zeckathon": marks an unfinished run ABANDONED, frees
+// the one-live-run lock (so a `best` round can be relaunched instead of being
+// locked until ends_at), ends the session and hands back the return URL.
+// D1 default: an abandoned run is NOT reported to Zeckathon.
+app.post('/api/events/leave', requireAuth, async (req, res) => {
+  const { eventId, launchId, username } = req.authUser;
+  if (!eventId) {
+    return res.status(400).json({ success: false, error: 'Not an event session.' });
+  }
+  const returnUrl = req.authUser.returnUrl || ZECKATHON_RETURN_ORIGIN;
+  let abandoned = false;
+  try {
+    if (pool) {
+      const upd = await pool.query(
+        `UPDATE event_runs
+            SET status = 'ABANDONED', completed = false, finished_at = CURRENT_TIMESTAMP,
+                report_status = 'NOT_REPORTED'
+          WHERE launch_id = $1 AND status = 'IN_PROGRESS'
+          RETURNING id`,
+        [launchId]
+      );
+      abandoned = upd.rows.length > 0;
+    }
+  } catch (err) {
+    console.error(`Event leave: could not mark run abandoned (launch ${launchId}): ${err.message}`);
+  } finally {
+    await redis?.del(`auth:event:live:${eventId}:${username}`).catch(() => {});
+  }
+  await sessionService.destroySession(req, res).catch(() => {});
+  console.log(`Event leave: ${username} left event ${eventId} (run abandoned=${abandoned}).`);
+  return res.json({ success: true, returnUrl });
+});
+
+// Report state of the current event run, so a "pending" end screen can flip
+// to "recorded" without a reload (A2, optional endpoint). launchId stays server-side.
+app.get('/api/events/run-status', requireAuth, async (req, res) => {
+  const { eventId, launchId } = req.authUser;
+  if (!eventId) {
+    return res.status(400).json({ success: false, error: 'Not an event session.' });
+  }
+  if (!pool) return res.status(503).json({ success: false, error: 'Storage unavailable.' });
+  try {
+    const q = await pool.query('SELECT status, report_status FROM event_runs WHERE launch_id = $1', [launchId]);
+    const row = q.rows[0];
+    return res.json({
+      success: true,
+      finished: Boolean(row && row.status !== 'IN_PROGRESS'),
+      report: row ? reportStateOf(row.report_status) : 'pending',
+      returnUrl: req.authUser.returnUrl || ZECKATHON_RETURN_ORIGIN,
+    });
+  } catch (err) {
+    console.error(`Event run-status failed: ${err.message}`);
+    return res.status(500).json({ success: false, error: 'Status unavailable.' });
+  }
+});
+
 // ── Static frontend + status ─────────────────────────────────────────────────
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -909,6 +1078,9 @@ app.get('/api/status', (req, res) => {
     message: 'Escape Theta Backend API is active.',
     database_connected: pool !== null,
     auth_mode: AUTH_MODE,
+    // Allowed origin for "Back to Zeckathon" links (the client re-checks the
+    // ?return= on launch-error pages against it — A5).
+    zeckathon_return_origin: ZECKATHON_RETURN_ORIGIN,
     endpoints: {
       auth: AUTH_MODE === 'local'
         ? {

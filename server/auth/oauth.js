@@ -53,6 +53,7 @@ export function createOAuthStrategy({
   sessionService,
   loginRedirect,
   logoutRedirect,
+  sessionOrigin = null, // e.g. 'zetheta' — lets /auth/me tell sign-in sessions apart (A7)
   logger = console,
 }) {
   async function handleLogin(req, res) {
@@ -202,7 +203,11 @@ export function createOAuthStrategy({
 
     // 7. Create the authenticated session and redirect
     try {
-      await sessionService.createSession(req, res, { username: user.username, role: user.role || 'student' });
+      await sessionService.createSession(req, res, {
+        username: user.username,
+        role: user.role || 'student',
+        ...(sessionOrigin ? { origin: sessionOrigin } : {}),
+      });
     } catch (err) {
       logger.error(`OAuth: session creation failed: ${err.message}`);
       return res.redirect(`${logoutRedirect}?error=auth_failed`);

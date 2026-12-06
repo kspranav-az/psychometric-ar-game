@@ -71,7 +71,8 @@
       "zeckathon_event_closed": "यह इवेंट बंद हो चुका है। कृपया Zeckathon पेज से फिर से जुड़ें।",
       "zeckathon_run_in_progress": "इस इवेंट के लिए आपका एक रन पहले से चल रहा है। उसे पूरा करें या Zeckathon पेज से फिर से जुड़ें।",
       "zeckathon_auth_failed": "लॉगिन विफल रहा। कृपया Zeckathon पेज से फिर से जुड़ें।",
-      "zeckathon_generic": "लॉगिन विफल रहा। कृपया Zeckathon पेज से फिर से जुड़ें।"
+      "zeckathon_generic": "लॉगिन विफल रहा। कृपया Zeckathon पेज से फिर से जुड़ें।",
+      "backToZeckathon": "Zeckathon पर वापस जाएँ"
     },
     "language": {
       "label": "भाषा बदलें",
@@ -895,6 +896,15 @@
       "p3Child": "लियो (बच्चा)",
       "p4": "डिक्रिप्शन मॉड्यूल",
       "p5": "A.R.I.A. सेंटिनल कोर"
+    },
+    "eventLeave": {
+      "button": "छोड़ें और Zeckathon पर वापस जाएँ",
+      "confirmTitle": "क्या यह रन छोड़ना है?",
+      "confirmBody": "इस रन का स्कोर नहीं गिना जाएगा। अगर राउंड में एक और प्रयास की अनुमति है, तो आप Zeckathon पेज से फिर से शुरू कर सकते हैं।",
+      "confirm": "छोड़ें",
+      "cancel": "खेलना जारी रखें",
+      "leaving": "छोड़ रहे हैं…",
+      "error": "अभी छोड़ा नहीं जा सका। कृपया फिर से प्रयास करें।"
     }
   },
   "game": {
@@ -1035,6 +1045,22 @@
       "cloud": "आपके परिणाम सफलतापूर्वक सहेजे गए।",
       "local": "आपके परिणाम सुरक्षित रूप से स्थानीय रूप से सहेजे गए।"
     },
-    "referenceIdPrefix": "संदर्भ आईडी: #"
+    "referenceIdPrefix": "संदर्भ आईडी: #",
+    "event": {
+      "badge": "ZECKATHON राउंड",
+      "completeTitle": "रन पूरा हुआ",
+      "incompleteTitle": "रन समाप्त",
+      "systems": "बहाल किए गए सिस्टम: {{done}}/{{total}}",
+      "time": "समय: {{time}}",
+      "sending": "आपका परिणाम Zeckathon को भेजा जा रहा है…",
+      "recorded": "आपका परिणाम Zeckathon पर दर्ज हो गया है।",
+      "pending": "आपका स्कोर जल्द ही Zeckathon पर दिखाई देगा।",
+      "backButton": "Zeckathon पर वापस जाएँ"
+    },
+    "practice": {
+      "backButton": "ZeTheta पर वापस जाएँ",
+      "recorded": "आपका प्रयास ZeTheta पर सहेज लिया गया है।",
+      "pending": "आपका प्रयास जल्द ही ZeTheta पर दिखाई देगा।"
+    }
   }
 }

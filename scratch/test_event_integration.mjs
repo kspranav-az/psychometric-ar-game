@@ -167,8 +167,12 @@ try {
     const meBody = await me.json();
     assert.equal(meBody.user.username, 'Event Player One');
     assert.equal(meBody.user.eventId, eventId, 'session must carry eventId');
-    assert.equal(meBody.user.launchId, payload.jti, 'session must carry launchId');
-    assert.equal(meBody.user.attemptRule, 'best');
+    // launchId/attemptRule stay server-side (return-flow A7); origin tells the client which button to show
+    assert.equal(meBody.user.launchId, undefined, '/auth/me must not expose launchId');
+    assert.equal(meBody.user.attemptRule, undefined);
+    assert.equal(meBody.user.origin, 'zeckathon');
+    const sid = decodeURIComponent(cookieHeader(raw).split('=')[1]).split('.')[0];
+    assert.match(redisCli('GET', `auth:session:${sid}`), new RegExp(payload.jti), 'launchId must be bound in the server-side session');
 
     const row = psql(`SELECT status, launch_id FROM event_runs WHERE event_id='${eventId}' AND launch_id='${payload.jti}'`);
     assert.match(row, /IN_PROGRESS/);
@@ -177,7 +181,8 @@ try {
   });
 
   await test('real account created keyed (iss, sub)', async () => {
-    const n = psql(`SELECT COUNT(*) FROM users WHERE oidc_issuer='${ISSUER}' AND oidc_sub='player-9001'`);
+    // Zeckathon identities live in their own slot (account linking, 2026-12-06)
+    const n = psql(`SELECT COUNT(*) FROM users WHERE zeckathon_issuer='${ISSUER}' AND zeckathon_sub='player-9001' AND oidc_issuer IS NULL`);
     assert.equal(n, '1');
   });
 
@@ -255,7 +260,10 @@ try {
     });
     assert.equal(res.status, 200);
     const body = await res.json();
-    assert.equal(body.participants, 1);
+    // player-9001 + player-9002. 9002 shares 9001's email: before the 2026-12-06
+    // linking fix its launch threw auth_failed (not counted); now it gets its own
+    // account (RETURN_FLOW_AND_ACCOUNT_LINKING_REQUIREMENTS.md Phase 1).
+    assert.equal(body.participants, 2);
     assert.equal(body.results, 0);
   });
 } finally {

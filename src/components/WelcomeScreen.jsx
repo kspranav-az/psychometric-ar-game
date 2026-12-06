@@ -1,7 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Globe, Cpu, HelpCircle, Activity, Eye, EyeOff, Shield, Zap, ChevronRight, Check, Trophy } from 'lucide-react';
+import { Globe, Cpu, HelpCircle, Activity, Eye, EyeOff, Shield, Zap, ChevronRight, Check, Trophy, ArrowLeft } from 'lucide-react';
 import i18n from '../i18n';
+import EventLeaveControl from './EventLeaveControl';
+import { loadSession, isAllowedReturnUrl } from '../session';
 
 export default function WelcomeScreen({ onStart }) {
   const { t } = useTranslation();
@@ -22,6 +24,8 @@ export default function WelcomeScreen({ onStart }) {
   const [sessionUser, setSessionUser] = useState(null); // restored via GET /auth/me
   const [serverAuthMode, setServerAuthMode] = useState(null); // from GET /api_status (auth_mode)
   const [eventBoard, setEventBoard] = useState(null); // Zeckathon event leaderboard (/api/events/:id/leaderboard)
+  const [returnOrigin, setReturnOrigin] = useState(null); // allowed "Back to Zeckathon" origin (GET /api/status)
+  const [launchError, setLaunchError] = useState(null); // { returnParam } when a Zeckathon launch failed (?src=zeckathon)
 
   const canvasRef = useRef(null);
   const langDropdownRef = useRef(null);
@@ -29,14 +33,11 @@ export default function WelcomeScreen({ onStart }) {
   // Session restore: show the logged-in name when a valid session cookie exists.
   useEffect(() => {
     let cancelled = false;
-    fetch('/auth/me', { credentials: 'include' })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!cancelled && data?.user) {
-          setSessionUser(data.user);
-        }
-      })
-      .catch(() => {});
+    loadSession().then((user) => {
+      if (!cancelled && user) {
+        setSessionUser(user);
+      }
+    });
     return () => { cancelled = true; };
   }, []);
 
@@ -48,6 +49,9 @@ export default function WelcomeScreen({ onStart }) {
       .then((data) => {
         if (!cancelled && data?.auth_mode) {
           setServerAuthMode(data.auth_mode);
+        }
+        if (!cancelled && data?.zeckathon_return_origin) {
+          setReturnOrigin(data.zeckathon_return_origin);
         }
       })
       .catch(() => {});
@@ -72,10 +76,17 @@ export default function WelcomeScreen({ onStart }) {
   // Event-mode (Zeckathon) launch failures arrive as ?error=<code> on /login —
   // show a "rejoin from the Zeckathon page" style message, never a dead end.
   useEffect(() => {
-    const code = new URLSearchParams(window.location.search).get('error');
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get('error');
     if (!code) return;
     const key = `welcome.errors.zeckathon_${code}`;
     setError(t(key) === key ? t('welcome.errors.zeckathon_generic') : t(key));
+    // Launch failures (src=zeckathon) get a way back. `return` is only present
+    // when the server verified the launch token; it is re-checked against the
+    // allowed origin before use (A5).
+    if (params.get('src') === 'zeckathon') {
+      setLaunchError({ returnParam: params.get('return') });
+    }
     window.history.replaceState({}, '', window.location.pathname);
   }, [t]);
 
@@ -695,6 +706,11 @@ export default function WelcomeScreen({ onStart }) {
                   </table>
                 )}
               </div>
+              {sessionUser?.origin === 'zeckathon' && (
+                <div style={{ marginTop: '4px' }}>
+                  <EventLeaveControl variant="inline" fallbackReturnUrl={sessionUser.returnUrl} />
+                </div>
+              )}
             </div>
           )}
 
@@ -750,6 +766,18 @@ export default function WelcomeScreen({ onStart }) {
             }}>
               {error}
             </div>
+          )}
+          {launchError && returnOrigin && (
+            <button
+              type="button"
+              onClick={() => window.location.assign(
+                isAllowedReturnUrl(launchError.returnParam, returnOrigin) ? launchError.returnParam : returnOrigin
+              )}
+              className="cyber-button btn-primary"
+              style={{ width: '100%', height: '44px', marginBottom: '15px', fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+            >
+              <ArrowLeft size={16} /> {t('welcome.errors.backToZeckathon')}
+            </button>
           )}
 
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
