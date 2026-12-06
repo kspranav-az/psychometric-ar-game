@@ -2,7 +2,7 @@
 
 **Contract:** `RETURN_FLOW_AND_ACCOUNT_LINKING_REQUIREMENTS.md` (§1–§4 shared, §5 this repo); portfolio spec `../EVENT_MODE_INTEGRATION_SPEC.md` (unchanged).
 **Branch:** `feat/return-flow-account-linking` (from `main` @ `8cead27`). One logical commit per phase. No merge to `main`, push, VM SSH, deploy or data change without explicit owner approval.
-**Status:** ✅ Phases 1–4 implemented on the branch (2026-12-06). **Not merged, not deployed.** B4 production audit not run yet (needs owner approval for VM access). Decisions D1–D6 are recorded in `IMPLEMENTATION_DECISIONS.md` §8 (defaults applied; D5 open → practice reporting ships off). See §4 below for results and the deploy checklist.
+**Status:** ✅ Phases 1–4 implemented on the branch (2026-12-06). **Not merged, not deployed.** B4 production audit run 2026-12-06 (read-only): clean, nothing to repair — §4. Decisions D1–D6 are recorded in `IMPLEMENTATION_DECISIONS.md` §8 (defaults applied; D5 open → practice reporting ships off). See §4 below for results and the deploy checklist.
 
 ---
 
@@ -89,7 +89,7 @@ Goal: no sign-in or launch ever fails because of an email collision; no linking 
   - Multiple candidate rows → pick none (create new), log a warning. Never overwrite, never throw.
 - Score routing (B3) helper `practiceReportTarget(user)` → ZeTheta `sub` from the `oidc_*` slot or `null`; the event path is untouched (by `launchId`).
 - Tests: both linking orders → one row, both slots; a conflict creates a new account; routing: an event run is never reported to ZeTheta, and a practice run is reported with the ZeTheta `sub` only.
-- **B4 (read-only, before deploy, owner approval to SSH):** queries on prod `users`: rows with `oidc_issuer = zeckathon` that also have `password`/`company_user_id`; emails held by >1 row; rows whose `oidc_issuer` changed since creation (not recorded — so list ZeTheta-issuer rows whose email also appears on a Zeckathon row). Report to the owner; no repair without approval. (Known today: 2 Zeckathon rows, 1 ZeTheta row — `Harsh_Company`, repointed 2026-12-04.)
+- **B4 (read-only, before deploy, owner approval to SSH):** queries on prod `users`: rows with `oidc_issuer = zeckathon` that also have `password`/`company_user_id`; emails held by >1 row; rows whose `oidc_issuer` changed since creation (not recorded — so list ZeTheta-issuer rows whose email also appears on a Zeckathon row). Report to the owner; no repair without approval. (Result 2026-12-06: 3 Zeckathon rows, 1 ZeTheta row — `Harsh_Company`, repointed 2026-12-04; no damage — §4.)
 
 ### Phase 4 — Practice reporting to ZeTheta + "Back to ZeTheta" (blocked on D5)
 - New `server/practice/report.js` + `practice_reports` outbox table (internal record first, the same retry rules as the event drain); sent only for normal runs on accounts with a ZeTheta slot (D3), with `sub` = ZeTheta sub; `Authorization: Bearer $OAUTH_CLIENT_SECRET`.
@@ -148,7 +148,7 @@ screen (covered at the API level), and the in-play leave button on a phone.
 - [x] Never links onto password/admin/legacy; conflicts → new account, no error page
 - [x] Routing on a merged account: event → Zeckathon (launchId) only; practice → ZeTheta (ZeTheta sub) only
 - [x] Existing suites green; new tests cover the cases above
-- [ ] **B4 read-only production audit** — SQL below, needs approval to SSH to the VM
+- [x] **B4 read-only production audit** — run 2026-12-06, results below
 
 ### B4 — read-only production audit (run before deploying Phase 3)
 ```sql
@@ -165,14 +165,29 @@ SELECT lower(email) AS email, COUNT(*), array_agg(username || ' [' || COALESCE(o
 -- 4. What the boot migration will move into the Zeckathon slot
 SELECT username, oidc_sub FROM users WHERE oidc_issuer = 'https://www.zeckathon.com';
 ```
-Known on 2026-12-04: 2 Zeckathon rows, 1 ZeTheta row (`Harsh_Company`, hand-repointed to `https://zetheta.online`).
+**Result — 2026-12-06** (run on prod inside `BEGIN READ ONLY … ROLLBACK`; no data changed):
+
+| Check | Result |
+|---|---|
+| Overview | 8 users: 4 with an external identity (3 Zeckathon, 1 ZeTheta — `Harsh_Company`), 3 password, 1 legacy handoff, 0 non-student, 5 with email |
+| 1. Identity on password / legacy / non-student row | **0 rows** |
+| 2. Pre-2026-12-02 account holding an identity | **0 rows** |
+| 3. Email on more than one account | **0 rows** |
+| 4. Rows the boot migration will move | **3**: `Escape Theta Tester` (zk:385), `Test Admin` (zk:386), `test` (zk:6) — created 12-03/12-04, all with email |
+| Event runs on those rows | `Test Admin` 1 COMPLETED/REPORTED_DUPLICATE; `test` 1 COMPLETED/REPORTED_SENT + 1 IN_PROGRESS; `Escape Theta Tester` 1 IN_PROGRESS |
+| Schema | no `zeckathon_*` columns yet (expected — the migration adds them) |
+
+Conclusion: the old link-on-email never attached an identity to a password, legacy or admin account and never
+overwrote one; no duplicate emails → **nothing to repair**. The two IN_PROGRESS runs are abandoned test launches
+(`report_status` PENDING is the column default; they have no outbox row and nothing will be sent). Their usernames
+are unchanged by the migration, so they stay attached to the same accounts.
 
 ### Deploy checklist (owner approval required for each step)
 1. B4 audit above → report to the owner.
 2. Merge `feat/return-flow-account-linking` → `main`; rsync + `docker compose up --build -d` (CONTEXT.md).
 3. No new required env. Optional: `ZECKATHON_RETURN_ORIGIN` (default `https://www.zeckathon.com`). Leave
    `ZETHETA_PRACTICE_REPORTING` unset until D5 is closed.
-4. Boot log: `✅ Identity slots: moved 2 Zeckathon identities…` (first boot only), `Database schema initialized`.
+4. Boot log: `✅ Identity slots: moved 3 Zeckathon identities…` (first boot only), `Database schema initialized`.
 5. Live smoke: `/api/status` has `zeckathon_return_origin`; a launch error URL carries `src=zeckathon`;
    a ZeTheta sign-in `/auth/me` shows `origin: "zetheta"` and no `launchId`.
 6. Rollback: the previous image + this SQL (the identity-slot move is the only data change):
