@@ -1059,7 +1059,6 @@
     },
     "practice": {
       "backButton": "Volver a ZeTheta",
-      "sending": "Enviando tu intento a ZeTheta…",
       "recorded": "Tu intento está guardado en ZeTheta.",
       "pending": "Tu intento aparecerá en ZeTheta en breve."
     }

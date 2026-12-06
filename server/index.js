@@ -23,6 +23,9 @@ import { createRateLimiter, rateLimitMiddleware } from './events/rateLimit.js';
 import { buildScoreProfile, isRunCompleted } from './events/scoreProfile.js';
 import { assembleReport, reportOnce, createReportDrain } from './events/report.js';
 import { normaliseReturnOrigin, validateReturnUrl } from './events/returnUrl.js';
+import {
+  assemblePracticeReport, reportPracticeOnce, applyPracticeOutcome, createPracticeDrain, PRACTICE_REPORTS_DDL,
+} from './practice/report.js';
 
 dotenv.config();
 
@@ -90,6 +93,24 @@ const reportDrain = createReportDrain({
   apiKey: ZECKATHON_API_KEY,
 });
 reportDrain.start(Number(process.env.REPORT_DRAIN_INTERVAL_MS) || 30_000);
+
+// ZeTheta practice reporting (RETURN_FLOW… A6/B3). Off unless
+// ZETHETA_PRACTICE_REPORTING=true: the practice score mapping (D5) is not
+// ratified, so sending would put 0/100 on every Games-page attempt. Needs
+// oauth mode (Bearer = OAUTH_CLIENT_SECRET, ZeTheta sub from the oidc slot).
+const ZETHETA_RESULTS_URL = process.env.ZETHETA_RESULTS_URL || 'https://zetheta.online/api/v1/games/results';
+const ZETHETA_GAMES_URL = process.env.ZETHETA_GAMES_URL || 'https://zetheta.online/candidate/games';
+const ZETHETA_PRACTICE_REPORTING = process.env.ZETHETA_PRACTICE_REPORTING === 'true' && Boolean(OAUTH_CONFIG?.clientSecret);
+if (process.env.ZETHETA_PRACTICE_REPORTING === 'true' && !ZETHETA_PRACTICE_REPORTING) {
+  console.warn('⚠️ ZETHETA_PRACTICE_REPORTING=true ignored: practice reporting needs AUTH_MODE=oauth with OAUTH_CLIENT_SECRET.');
+}
+const practiceDrain = createPracticeDrain({
+  getPool: () => pool,
+  resultsUrl: ZETHETA_RESULTS_URL,
+  clientSecret: OAUTH_CONFIG?.clientSecret || '',
+  enabled: ZETHETA_PRACTICE_REPORTING,
+});
+practiceDrain.start(Number(process.env.REPORT_DRAIN_INTERVAL_MS) || 30_000);
 
 // Boot check (production): fail fast on missing critical configuration
 if (IS_PRODUCTION) {
@@ -344,6 +365,7 @@ async function initDb() {
     await pool.query(migrateEvents);
     // Migration 2026-12 (account linking): separate Zeckathon identity slot.
     // Skipped move if the two issuers were ever configured identically.
+    await pool.query(PRACTICE_REPORTS_DDL);
     await migrateIdentitySlots(pool, {
       zeckathonIssuer: HANDOFF_CONFIG.issuer && HANDOFF_CONFIG.issuer !== OAUTH_CONFIG?.issuer ? HANDOFF_CONFIG.issuer : '',
     });
@@ -369,6 +391,7 @@ function publicSessionUser(user) {
     out.eventId = user.eventId;
     out.returnUrl = user.returnUrl || ZECKATHON_RETURN_ORIGIN;
   }
+  if (origin === 'zetheta') out.returnUrl = ZETHETA_GAMES_URL;
   return out;
 }
 
@@ -773,6 +796,57 @@ async function applyInlineReportOutcome(outcome, { pendingId, runId }) {
   }
 }
 
+// ── Practice reporting to ZeTheta (A6/B3) ────────────────────────────────────
+// Normal runs only (never event sessions, never guests). Goes to ZeTheta only
+// when the ACCOUNT holds a ZeTheta identity, with the ZeTheta sub (D3 default:
+// regardless of how the session started). The "Back to ZeTheta" link follows
+// the SESSION: only ZeTheta sign-in sessions get returnUrl (A7).
+// Returns null (no practice block) or { report, returnUrl? } where report is
+// recorded | pending | failed | disabled | not_applicable | skipped.
+async function maybeReportPractice(sessionUser, { assessmentId, psychometrics, telemetry, totalTime }) {
+  const origin = sessionOrigin(sessionUser);
+  if (origin === 'zeckathon' || sessionUser.role === 'guest') return null;
+  const withReturn = (report) => ({ report, ...(origin === 'zetheta' ? { returnUrl: ZETHETA_GAMES_URL } : {}) });
+
+  let target = null;
+  try {
+    target = OAUTH_CONFIG ? await identities.getZethetaIdentity(sessionUser.username, OAUTH_CONFIG.issuer) : null;
+  } catch (err) {
+    console.error(`Practice report: identity lookup failed for ${sessionUser.username}: ${err.message}`);
+  }
+  if (!target) return origin === 'zetheta' ? withReturn('not_applicable') : null;
+  if (!ZETHETA_PRACTICE_REPORTING) return withReturn('disabled');
+  if (telemetry?.synthetic === true) return withReturn('skipped');
+
+  const profile = buildScoreProfile({ psychometrics: psychometrics || {}, telemetry, totalTime, event: { name: 'Practice' } });
+  const completed = isRunCompleted(psychometrics || {}, telemetry);
+  const launchId = `practice-${crypto.randomUUID()}`;
+  const body = assemblePracticeReport({ sub: target.sub, launchId, profile, completed, occurredAt: new Date() });
+  let row;
+  try {
+    // Internal record (assessments) already written; outbox row next, its
+    // drain pick-up deferred while the inline attempt is in flight.
+    row = (await pool.query(
+      `INSERT INTO practice_reports (assessment_id, username, launch_id, body, next_attempt_at)
+       VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP + INTERVAL '60 seconds')
+       RETURNING id, launch_id, attempts`,
+      [assessmentId, sessionUser.username, launchId, JSON.stringify(body)]
+    )).rows[0];
+  } catch (err) {
+    console.error(`❌ practice_reports enqueue failed (${sessionUser.username}): ${err.message}`);
+    return withReturn('failed');
+  }
+  try {
+    const outcome = await reportPracticeOnce(body, {
+      resultsUrl: ZETHETA_RESULTS_URL, clientSecret: OAUTH_CONFIG.clientSecret, timeoutMs: INLINE_REPORT_TIMEOUT_MS,
+    });
+    return withReturn(await applyPracticeOutcome(pool, row, outcome));
+  } catch (err) {
+    console.error(`❌ practice report post-processing failed (${launchId}): ${err.message}`);
+    return withReturn('pending');
+  }
+}
+
 // ── Assessment endpoint (session-authenticated) ──────────────────────────────
 app.post('/api/assessments', requireAuth, async (req, res) => {
   const { username, totalTime, telemetry, psychometrics } = req.body;
@@ -902,10 +976,14 @@ app.post('/api/assessments', requireAuth, async (req, res) => {
       );
 
       console.log(`✅ Assessment saved. Assigned Postgres ID: ${result.rows[0].id}`);
+      const practice = await maybeReportPractice(req.authUser, {
+        assessmentId: result.rows[0].id, psychometrics, telemetry: normalizedTelemetry, totalTime,
+      });
       return res.status(201).json({
         success: true,
         mode: 'postgres',
-        id: result.rows[0].id
+        id: result.rows[0].id,
+        ...(practice ? { practice } : {}),
       });
     } catch (error) {
       console.error('❌ Error inserting record into PostgreSQL:', error.message);

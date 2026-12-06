@@ -150,6 +150,7 @@ function startServer(extraEnv = {}) {
       ZETHETA_RESULTS_URL: `${STUB}/zt/results`,
       ZETHETA_GAMES_URL: 'https://zetheta.test/candidate/games',
       REPORT_DRAIN_INTERVAL_MS: '1000',
+      ZETHETA_PRACTICE_REPORTING: 'true',
       ...extraEnv,
     },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -542,7 +543,92 @@ try {
     assert.equal((await me(l.cookie)).username, `mig-${RUN}`);
   });
 
-  // @@PHASE4@@
+  // ── Phase 4: practice reporting to ZeTheta + routing ───────────────────────
+  console.log('Phase 4 — practice reporting + routing');
+  const GAMES_URL = 'https://zetheta.test/candidate/games';
+  const ztFor = (sub) => ztResults.requests.filter((r) => r.body?.sub === sub);
+
+  await test('A6: ZeTheta session normal run → reported with ZeTheta sub; Back to ZeTheta link', async () => {
+    ztResults.status = 201;
+    const zt = await zethetaLogin({ sub: `zt-p4-${RUN}`, email: `p4-${RUN}@example.test`, name: `P4 ${RUN}` });
+    const u = await me(zt.cookie);
+    assert.equal(u.returnUrl, GAMES_URL);
+    const fin = await postRun(zt.cookie, u.username);
+    assert.equal(fin.status, 201);
+    assert.equal(fin.body.mode, 'postgres');
+    assert.deepEqual(fin.body.practice, { report: 'recorded', returnUrl: GAMES_URL });
+    const sent = ztFor(`zt-p4-${RUN}`);
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].headers.authorization, 'Bearer zt-client-secret');
+    assert.deepEqual(Object.keys(sent[0].body).sort(), ['completed', 'durationSeconds', 'launchId', 'maxScore', 'occurredAt', 'score', 'sub']);
+    assert.match(sent[0].body.launchId, /^practice-/);
+    assert.equal(sent[0].body.completed, true);
+    assert.equal(sent[0].body.durationSeconds, 321);
+    assert.equal(psql(`SELECT status FROM practice_reports WHERE launch_id='${sent[0].body.launchId}'`), 'REPORTED_SENT');
+  });
+
+  await test('B3: merged account — normal run uses the ZeTheta sub; event run goes only to Zeckathon', async () => {
+    const email = `link1-${RUN}@example.test`; // merged in Phase 3: zt-l1 + zk:l1
+    const zt = await zethetaLogin({ sub: `zt-l1-${RUN}`, email, name: `Link One ${RUN}` });
+    const u = await me(zt.cookie);
+    await postRun(zt.cookie, u.username);
+    assert.equal(ztFor(`zt-l1-${RUN}`).length, 1);
+    assert.equal(ztResults.requests.filter((r) => r.body?.sub === `zk:l1-${RUN}`).length, 0, 'never the Zeckathon sub');
+    // event run on the same merged account
+    const ztBefore = ztResults.requests.length;
+    const ev2 = await provision(`rf2-${RUN}`);
+    const l = await zeckathonLaunch(ev2, { sub: `zk:l1-${RUN}`, email, return_url: `${RETURN_ORIGIN}/x` });
+    assert.equal((await me(l.cookie)).username, u.username, 'same merged account');
+    const fin = await postRun(l.cookie, u.username);
+    assert.equal(fin.body.eventRun, true);
+    assert.equal(fin.body.practice, undefined);
+    assert.equal(zk.requests.filter((r) => r.body?.launchId === l.payload.jti).length, 1, 'reported to Zeckathon by launchId');
+    assert.equal(ztResults.requests.length, ztBefore, 'event run never reported to ZeTheta');
+  });
+
+  await test('B3: guest run → never reported, no practice block', async () => {
+    const before = ztResults.requests.length;
+    const g = await fetch(`${BASE}/api/auth/guest`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: `Link One ${RUN}` }) });
+    const fin = await postRun(cookieOf(g), `Link One ${RUN}`);
+    assert.equal(fin.status, 201);
+    assert.equal(fin.body.practice, undefined);
+    assert.equal(ztResults.requests.length, before, 'a guest named like a real account must not report as them');
+  });
+
+  await test('A6: ZeTheta 503 → pending; drain delivers the same body', async () => {
+    ztResults.status = 503;
+    const zt = await zethetaLogin({ sub: `zt-p4b-${RUN}`, email: `p4b-${RUN}@example.test`, name: `P4b ${RUN}` });
+    const u = await me(zt.cookie);
+    const fin = await postRun(zt.cookie, u.username);
+    ztResults.status = 201;
+    assert.equal(fin.body.practice.report, 'pending');
+    const deadline = Date.now() + 8000;
+    while (Date.now() < deadline && ztFor(`zt-p4b-${RUN}`).filter((r) => r.headers).length < 2) await sleep(250);
+    await sleep(300);
+    const sent = ztFor(`zt-p4b-${RUN}`);
+    assert.ok(sent.length >= 2, `expected a drained retry, got ${sent.length}`);
+    for (const r of sent) assert.deepEqual(r.body, sent[0].body);
+    assert.equal(psql(`SELECT status FROM practice_reports WHERE launch_id='${sent[0].body.launchId}'`), 'REPORTED_SENT');
+  });
+
+  await test('A6: ZeTheta 4xx → failed (no retry)', async () => {
+    ztResults.status = 422;
+    const zt = await zethetaLogin({ sub: `zt-p4c-${RUN}`, email: `p4c-${RUN}@example.test`, name: `P4c ${RUN}` });
+    const fin = await postRun(zt.cookie, (await me(zt.cookie)).username);
+    ztResults.status = 201;
+    assert.equal(fin.body.practice.report, 'failed');
+    await sleep(2500);
+    assert.equal(ztFor(`zt-p4c-${RUN}`).length, 1);
+  });
+
+  await test('A6: reporting flag off → nothing sent, Back to ZeTheta still offered', async () => {
+    await restart({ ZETHETA_PRACTICE_REPORTING: 'false' });
+    const before = ztResults.requests.length;
+    const zt = await zethetaLogin({ sub: `zt-p4d-${RUN}`, email: `p4d-${RUN}@example.test`, name: `P4d ${RUN}` });
+    const fin = await postRun(zt.cookie, (await me(zt.cookie)).username);
+    assert.deepEqual(fin.body.practice, { report: 'disabled', returnUrl: GAMES_URL });
+    assert.equal(ztResults.requests.length, before);
+  });
 } catch (err) {
   failed++;
   console.error(`  FATAL ${err.message}`);

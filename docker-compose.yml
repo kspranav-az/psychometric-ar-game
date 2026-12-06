@@ -73,6 +73,11 @@ services:
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
       # "Back to Zeckathon": allowed return_url origin (default https://www.zeckathon.com)
       ZECKATHON_RETURN_ORIGIN: ${ZECKATHON_RETURN_ORIGIN:-}
+      # Practice results to ZeTheta (oauth mode). OFF unless ZETHETA_PRACTICE_REPORTING=true
+      # (practice score mapping not ratified yet — IMPLEMENTATION_DECISIONS.md D5).
+      ZETHETA_PRACTICE_REPORTING: ${ZETHETA_PRACTICE_REPORTING:-}
+      ZETHETA_RESULTS_URL: ${ZETHETA_RESULTS_URL:-}
+      ZETHETA_GAMES_URL: ${ZETHETA_GAMES_URL:-}
       PORT: 5000
     networks:
       - psychometric-ar-game_net

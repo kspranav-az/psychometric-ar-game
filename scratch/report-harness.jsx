@@ -3,15 +3,18 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import '../src/i18n';
+import '../src/index.css';
 import ResultsDashboard from '../src/components/ResultsDashboard';
 
 const telemetry = { username: 'fixture_operator' };
-const dbSync = { mode: 'postgres', id: 424242 };
+const dbSync = { mode: 'postgres', id: 424242, practice: { report: 'recorded', returnUrl: 'https://zetheta.online/candidate/games' } };
+const session = { origin: 'zetheta', returnUrl: 'https://zetheta.online/candidate/games' };
 
 createRoot(document.getElementById('root-complete')).render(
   <ResultsDashboard
     telemetry={telemetry}
     dbSyncStatus={dbSync}
+    session={session}
     psychometrics={{ complete: true, fluidReasoning: 0.8, visualSpatialMemory: 0.5, sustainedAttention: 0.9 }}
     onRestart={() => {}}
   />

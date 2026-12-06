@@ -407,6 +407,7 @@ export default function App() {
           psychometrics={psychometrics}
           dbSyncStatus={dbSyncStatus}
           onRestart={handleRestart}
+          session={session}
         />
       )}
     </>

@@ -1,10 +1,20 @@
 import React, { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { RefreshCw, Database, Star, AlertTriangle, CheckCircle2, Gamepad2, MessagesSquare } from 'lucide-react';
+import { RefreshCw, Database, Star, AlertTriangle, CheckCircle2, Gamepad2, MessagesSquare, ArrowLeft } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
-export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatus, onRestart }) {
+export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatus, onRestart, session }) {
   const { t } = useTranslation();
+  // "Back to ZeTheta" (RETURN_FLOW… A6): ZeTheta sign-in sessions only, shown
+  // once the save has answered. The server gives the URL; if the save failed
+  // the session's own link is used. Guests / local players see nothing.
+  const practice = dbSyncStatus?.practice || null;
+  const zethetaReturnUrl = session?.origin === 'zetheta' && dbSyncStatus && !dbSyncStatus.loading
+    ? (practice?.returnUrl || session.returnUrl || null)
+    : null;
+  const practiceLine = practice?.report === 'recorded' ? t('results.practice.recorded')
+    : practice?.report === 'pending' || practice?.report === 'failed' ? t('results.practice.pending')
+      : null;
   const complete = psychometrics?.complete === true;
 
   useEffect(() => {
@@ -79,13 +89,14 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
       {/* 1. REPORT HEADER */}
       <div className="no-print" style={{
         display: 'flex',
+        flexWrap: 'wrap', // narrow screens: action buttons drop below the title instead of off-screen
         justifyContent: 'space-between',
         alignItems: 'center',
         gap: '24px',
         borderBottom: '1px solid var(--border-color)',
         paddingBottom: '20px'
       }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '14px', textAlign: 'left', flex: 1, minWidth: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '14px', textAlign: 'left', flex: '1 1 260px', minWidth: 0 }}>
           <img
             src="/zetheta-mark.svg"
             alt="Zetheta"
@@ -106,10 +117,22 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: '10px', flexShrink: 0 }}>
-          <button onClick={onRestart} className="cyber-button btn-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-            <RefreshCw size={15} /> {t('results.header.playAgain')}
-          </button>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '6px', flexShrink: 0 }}>
+          <div style={{ display: 'flex', gap: '10px' }}>
+            {zethetaReturnUrl && (
+              <button onClick={() => window.location.assign(zethetaReturnUrl)} className="cyber-button" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                <ArrowLeft size={15} /> {t('results.practice.backButton')}
+              </button>
+            )}
+            <button onClick={onRestart} className="cyber-button btn-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+              <RefreshCw size={15} /> {t('results.header.playAgain')}
+            </button>
+          </div>
+          {zethetaReturnUrl && practiceLine && (
+            <span role="status" style={{ fontSize: '0.78rem', color: practice.report === 'recorded' ? 'var(--accent-green)' : 'var(--text-muted)' }}>
+              {practiceLine}
+            </span>
+          )}
         </div>
       </div>
 
