@@ -71,7 +71,8 @@
       "zeckathon_event_closed": "આ ઈવેન્ટ બંધ થઈ ગયો છે. કૃપા કરીને Zeckathon પેજમાંથી ફરી જોડાઓ.",
       "zeckathon_run_in_progress": "આ ઈવેન્ટ માટે તમારો એક રન પહેલેથી ચાલે છે. તે પૂર્ણ કરો અથવા Zeckathon પેજમાંથી ફરી જોડાઓ.",
       "zeckathon_auth_failed": "લૉગિન નિષ્ફળ ગયું. કૃપા કરીને Zeckathon પેજમાંથી ફરી જોડાઓ.",
-      "zeckathon_generic": "લૉગિન નિષ્ફળ ગયું. કૃપા કરીને Zeckathon પેજમાંથી ફરી જોડાઓ."
+      "zeckathon_generic": "લૉગિન નિષ્ફળ ગયું. કૃપા કરીને Zeckathon પેજમાંથી ફરી જોડાઓ.",
+      "backToZeckathon": "Zeckathon પર પાછા જાઓ"
     },
     "language": {
       "label": "ભાષા બદલો",
@@ -895,6 +896,15 @@
       "p3Child": "લીઓ (બાળક)",
       "p4": "ડિક્રિપ્શન મોડ્યુલ",
       "p5": "A.R.I.A. સેન્ટિનલ કોર"
+    },
+    "eventLeave": {
+      "button": "છોડો અને Zeckathon પર પાછા જાઓ",
+      "confirmTitle": "આ રન છોડવો છે?",
+      "confirmBody": "આ રનનો સ્કોર ગણાશે નહીં. જો રાઉન્ડમાં બીજો પ્રયાસ માન્ય હોય, તો તમે Zeckathon પેજ પરથી ફરી શરૂ કરી શકો છો.",
+      "confirm": "છોડો",
+      "cancel": "રમવાનું ચાલુ રાખો",
+      "leaving": "છોડી રહ્યા છીએ…",
+      "error": "હમણાં છોડી શકાયું નહીં. કૃપા કરી ફરી પ્રયાસ કરો."
     }
   },
   "game": {
@@ -1035,6 +1045,23 @@
       "cloud": "તમારા પરિણામો સફળતાપૂર્વક સાચવાયા.",
       "local": "તમારા પરિણામો સુરક્ષિત રીતે સ્થાનિક રીતે સાચવાયા."
     },
-    "referenceIdPrefix": "સંદર્ભ આઈડી: #"
+    "referenceIdPrefix": "સંદર્ભ આઈડી: #",
+    "event": {
+      "badge": "ZECKATHON રાઉન્ડ",
+      "completeTitle": "રન પૂર્ણ",
+      "incompleteTitle": "રન સમાપ્ત",
+      "systems": "પુનઃસ્થાપિત સિસ્ટમ: {{done}}/{{total}}",
+      "time": "સમય: {{time}}",
+      "sending": "તમારું પરિણામ Zeckathon ને મોકલી રહ્યા છીએ…",
+      "recorded": "તમારું પરિણામ Zeckathon પર નોંધાઈ ગયું છે.",
+      "pending": "તમારો સ્કોર ટૂંક સમયમાં Zeckathon પર દેખાશે.",
+      "backButton": "Zeckathon પર પાછા જાઓ"
+    },
+    "practice": {
+      "backButton": "ZeTheta પર પાછા જાઓ",
+      "sending": "તમારો પ્રયાસ ZeTheta ને મોકલી રહ્યા છીએ…",
+      "recorded": "તમારો પ્રયાસ ZeTheta પર સાચવાયો છે.",
+      "pending": "તમારો પ્રયાસ ટૂંક સમયમાં ZeTheta પર દેખાશે."
+    }
   }
 }

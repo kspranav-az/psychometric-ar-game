@@ -71,7 +71,8 @@
       "zeckathon_event_closed": "Este evento está cerrado. Vuelve a entrar desde la página de Zeckathon.",
       "zeckathon_run_in_progress": "Ya tienes una partida en curso en este evento. Termínala o vuelve a entrar desde la página de Zeckathon.",
       "zeckathon_auth_failed": "Error de inicio de sesión. Vuelve a entrar desde la página de Zeckathon.",
-      "zeckathon_generic": "Error de inicio de sesión. Vuelve a entrar desde la página de Zeckathon."
+      "zeckathon_generic": "Error de inicio de sesión. Vuelve a entrar desde la página de Zeckathon.",
+      "backToZeckathon": "Volver a Zeckathon"
     },
     "language": {
       "label": "Cambiar idioma",
@@ -895,6 +896,15 @@
       "p3Child": "Leo (Niño)",
       "p4": "Módulo de descifrado",
       "p5": "Núcleo del centinela A.R.I.A."
+    },
+    "eventLeave": {
+      "button": "Salir y volver a Zeckathon",
+      "confirmTitle": "¿Salir de esta partida?",
+      "confirmBody": "Esta partida no se puntuará. Si la ronda permite otro intento, puedes volver a entrar desde la página de Zeckathon.",
+      "confirm": "Salir",
+      "cancel": "Seguir jugando",
+      "leaving": "Saliendo…",
+      "error": "No se pudo salir ahora. Inténtalo de nuevo."
     }
   },
   "game": {
@@ -1035,6 +1045,23 @@
       "cloud": "Tus resultados se han guardado correctamente.",
       "local": "Tus resultados se han guardado localmente."
     },
-    "referenceIdPrefix": "ID de Referencia: #"
+    "referenceIdPrefix": "ID de Referencia: #",
+    "event": {
+      "badge": "RONDA ZECKATHON",
+      "completeTitle": "Partida completada",
+      "incompleteTitle": "Partida terminada",
+      "systems": "Sistemas restaurados: {{done}}/{{total}}",
+      "time": "Tiempo: {{time}}",
+      "sending": "Enviando tu resultado a Zeckathon…",
+      "recorded": "Tu resultado está registrado en Zeckathon.",
+      "pending": "Tu puntuación aparecerá en Zeckathon en breve.",
+      "backButton": "Volver a Zeckathon"
+    },
+    "practice": {
+      "backButton": "Volver a ZeTheta",
+      "sending": "Enviando tu intento a ZeTheta…",
+      "recorded": "Tu intento está guardado en ZeTheta.",
+      "pending": "Tu intento aparecerá en ZeTheta en breve."
+    }
   }
 }

@@ -71,7 +71,8 @@
       "zeckathon_event_closed": "This event is closed. Please rejoin from the Zeckathon page.",
       "zeckathon_run_in_progress": "You already have a run in progress for this event. Finish it or rejoin from the Zeckathon page.",
       "zeckathon_auth_failed": "Login failed. Please rejoin from the Zeckathon page.",
-      "zeckathon_generic": "Login failed. Please rejoin from the Zeckathon page."
+      "zeckathon_generic": "Login failed. Please rejoin from the Zeckathon page.",
+      "backToZeckathon": "Back to Zeckathon"
     },
     "language": {
       "label": "Change language",
@@ -895,6 +896,15 @@
       "p3Child": "Leo (Child)",
       "p4": "Decryption Module",
       "p5": "A.R.I.A. Sentinel Core"
+    },
+    "eventLeave": {
+      "button": "Leave and go back to Zeckathon",
+      "confirmTitle": "Leave this run?",
+      "confirmBody": "This run will not be scored. If the round allows another attempt, you can relaunch from the Zeckathon page.",
+      "confirm": "Leave",
+      "cancel": "Keep playing",
+      "leaving": "Leaving…",
+      "error": "Couldn't leave right now. Please try again."
     }
   },
   "game": {
@@ -1035,6 +1045,23 @@
       "cloud": "Your assessment results have been successfully saved.",
       "local": "Your assessment results have been safely saved locally."
     },
-    "referenceIdPrefix": "Reference ID: #"
+    "referenceIdPrefix": "Reference ID: #",
+    "event": {
+      "badge": "ZECKATHON ROUND",
+      "completeTitle": "Run complete",
+      "incompleteTitle": "Run ended",
+      "systems": "Systems restored: {{done}}/{{total}}",
+      "time": "Time: {{time}}",
+      "sending": "Sending your result to Zeckathon…",
+      "recorded": "Your result is recorded on Zeckathon.",
+      "pending": "Your score will appear on Zeckathon shortly.",
+      "backButton": "Back to Zeckathon"
+    },
+    "practice": {
+      "backButton": "Back to ZeTheta",
+      "sending": "Sending your attempt to ZeTheta…",
+      "recorded": "Your attempt is saved on ZeTheta.",
+      "pending": "Your attempt will appear on ZeTheta shortly."
+    }
   }
 }
