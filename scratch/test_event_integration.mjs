@@ -181,7 +181,8 @@ try {
   });
 
   await test('real account created keyed (iss, sub)', async () => {
-    const n = psql(`SELECT COUNT(*) FROM users WHERE oidc_issuer='${ISSUER}' AND oidc_sub='player-9001'`);
+    // Zeckathon identities live in their own slot (account linking, 2026-12-06)
+    const n = psql(`SELECT COUNT(*) FROM users WHERE zeckathon_issuer='${ISSUER}' AND zeckathon_sub='player-9001' AND oidc_issuer IS NULL`);
     assert.equal(n, '1');
   });
 

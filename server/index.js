@@ -17,7 +17,7 @@ import { createOAuthStrategy } from './auth/oauth.js';
 import { verifyIdToken } from './auth/oauthVerify.js';
 import { createJwtHandoffStrategy } from './auth/jwtHandoff.js';
 import { createAuthRouter } from './auth/routes.js';
-import { createIdentityRepository } from './auth/identities.js';
+import { createIdentityRepository, migrateIdentitySlots } from './auth/identities.js';
 import { createEventProvisioning } from './events/provisioning.js';
 import { createRateLimiter, rateLimitMiddleware } from './events/rateLimit.js';
 import { buildScoreProfile, isRunCompleted } from './events/scoreProfile.js';
@@ -342,6 +342,11 @@ async function initDb() {
     await pool.query(migrateUsers);
     await pool.query(migrateOidc);
     await pool.query(migrateEvents);
+    // Migration 2026-12 (account linking): separate Zeckathon identity slot.
+    // Skipped move if the two issuers were ever configured identically.
+    await migrateIdentitySlots(pool, {
+      zeckathonIssuer: HANDOFF_CONFIG.issuer && HANDOFF_CONFIG.issuer !== OAUTH_CONFIG?.issuer ? HANDOFF_CONFIG.issuer : '',
+    });
     console.log('✅ Database schema initialized ("users" and "assessments" tables ready).');
   } catch (error) {
     console.error('❌ Failed to initialize database schema:', error.message);
