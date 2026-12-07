@@ -30,6 +30,8 @@ import {
 dotenv.config();
 
 const app = express();
+// One proxy hop (the sidecar nginx) sits in front: req.ip = the client IP it forwards.
+app.set('trust proxy', 1);
 app.use(cors());
 app.use(express.json());
 
@@ -71,7 +73,7 @@ const HANDOFF_CONFIG = {
   issuer: process.env.JWT_HANDOFF_ISSUER || '',
   audience: process.env.JWT_HANDOFF_AUDIENCE || '',
 };
-const PUBLIC_BASE_URL = process.env.PUBLIC_BASE_URL || 'https://escaperoom.zetheta.me';
+const PUBLIC_BASE_URL = process.env.PUBLIC_BASE_URL || 'https://escaperoom.zetheta.online';
 // "Back to Zeckathon": the launch token's return_url must be on this origin;
 // it is also the fallback when the claim is missing/invalid (A1/A5).
 const ZECKATHON_RETURN_ORIGIN = normaliseReturnOrigin(process.env.ZECKATHON_RETURN_ORIGIN);
