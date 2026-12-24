@@ -725,7 +725,7 @@ export default function PuzzleHUD({
         setWalkthroughStep(3);
         setHighestStep(3);
       }
-      if (walkthroughStep === 3 && (puzzleState.p3DialogueChoices || []).length > 0) {
+      if (walkthroughStep === 3 && (puzzleState.p3RepliesSent || 0) > 0) {
         setWalkthroughStep(4);
         setHighestStep(4);
       }
@@ -773,7 +773,7 @@ export default function PuzzleHUD({
     puzzleState.p2CurrentTrialIndex,
     puzzleState.p3Status,
     puzzleState.p3SelectedNPC,
-    puzzleState.p3DialogueChoices,
+    puzzleState.p3RepliesSent,
     puzzleState.p4State,
     puzzleState.p4Cards,
     puzzleState.p5State
@@ -1069,7 +1069,6 @@ export default function PuzzleHUD({
 
   const handleP3HUDAction = (action, val) => {
     if (action === 'select_choice') {
-      const { type } = val;
       setPuzzleState(prev => {
         const currentNPC = prev.p3SelectedNPC;
         const discovered = prev.p3DiscoveredNPCs || [];
@@ -1078,10 +1077,9 @@ export default function PuzzleHUD({
           : discovered;
         return {
           ...prev,
-          p3DialogueChoices: [...prev.p3DialogueChoices, type],
           p3DiscoveredNPCs: nextDiscovered,
           p3SelectedNPC: null,
-          p3HelpCount: prev.p3HelpCount + 1
+          p3RepliesSent: (prev.p3RepliesSent || 0) + 1
         };
       });
     } else if (action === 'back') {
@@ -1536,7 +1534,8 @@ export default function PuzzleHUD({
       }
 
       if (puzzleState.p3Status === 'deciding') {
-        const handleDecision = (survivorId) => {
+        // Who was chosen is part of the story only: it is not recorded.
+        const handleDecision = () => {
           const discovered = puzzleState.p3DiscoveredNPCs || [];
           if (discovered.length < 3) {
             alert(t('hud.controls.phase3.alertNeedAll'));
@@ -1544,10 +1543,7 @@ export default function PuzzleHUD({
           }
 
           onPuzzleCompleteRef.current('puzzle3', {
-            prioritization: survivorId,
-            dialogueChoices: puzzleState.p3DialogueChoices || [],
-            discoveredNPCs: puzzleState.p3DiscoveredNPCs || [],
-            helpFrequency: puzzleState.p3HelpCount || 0,
+            contactsMade: discovered.length,
             completed: true
           });
         };
@@ -1558,9 +1554,9 @@ export default function PuzzleHUD({
               {t('hud.controls.phase3.chooseLabel')}
             </span>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
-              <button onClick={() => handleDecision('scientist')} className="cyber-button btn-green" style={{ padding: '12px 6px' }}>{t('hud.controls.phase3.saveScientist')}</button>
-              <button onClick={() => handleDecision('engineer')} className="cyber-button btn-green" style={{ padding: '12px 6px' }}>{t('hud.controls.phase3.saveEngineer')}</button>
-              <button onClick={() => handleDecision('child')} className="cyber-button btn-green" style={{ padding: '12px 6px' }}>{t('hud.controls.phase3.saveChild')}</button>
+              <button onClick={() => handleDecision()} className="cyber-button btn-green" style={{ padding: '12px 6px' }}>{t('hud.controls.phase3.saveScientist')}</button>
+              <button onClick={() => handleDecision()} className="cyber-button btn-green" style={{ padding: '12px 6px' }}>{t('hud.controls.phase3.saveEngineer')}</button>
+              <button onClick={() => handleDecision()} className="cyber-button btn-green" style={{ padding: '12px 6px' }}>{t('hud.controls.phase3.saveChild')}</button>
             </div>
           </div>
         );
@@ -2119,7 +2115,7 @@ export default function PuzzleHUD({
                 <span style={{ fontSize: '0.8rem', color: '#fafafa', fontWeight: 600, fontFamily: 'monospace' }}>
                   {activePuzzle === 1 && (puzzleState.p1Attempts || 0)}
                   {activePuzzle === 2 && (puzzleState.p2IncorrectCount || 0)}
-                  {activePuzzle === 3 && (puzzleState.p3HelpCount || 0)}
+                  {activePuzzle === 3 && (puzzleState.p3RepliesSent || 0)}
                   {activePuzzle === 4 && (puzzleState.p4IncorrectAttempts || 0)}
                   {activePuzzle === 5 && (puzzleState.p5IncorrectAttempts || 0)}
                 </span>
@@ -2131,7 +2127,7 @@ export default function PuzzleHUD({
                 <span style={{ fontSize: '0.8rem', color: '#fafafa', fontWeight: 600, fontFamily: 'monospace' }}>
                   {activePuzzle === 1 && (puzzleState.p1Ball?.status === 'success' ? 1 : 0)}
                   {activePuzzle === 2 && (puzzleState.p2Score || 0)}
-                  {activePuzzle === 3 && (puzzleState.p3Prioritization ? 1 : 0)}
+                  {activePuzzle === 3 && (puzzleState.p3DiscoveredNPCs || []).length}
                   {activePuzzle === 4 && (puzzleState.p4PairsMatched || 0)}
                   {activePuzzle === 5 && (puzzleState.p5Successes || 0)}
                 </span>

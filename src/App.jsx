@@ -174,7 +174,7 @@ const initializePuzzleState = () => {
     p1FirstSimTime: null,
     p1AdjustmentsCount: 0,
 
-    // Phase 2 (Pattern Prediction Game - Logical Reasoning & Pattern Recognition)
+    // Phase 2 (Pattern Core)
     p2CurrentTrialIndex: 0,
     p2Score: 0,
     p2IncorrectCount: 0,
@@ -187,7 +187,7 @@ const initializePuzzleState = () => {
     p2TotalTrials: 15,
     p2TrialResults: [], // [{ correct, responseTime }] per trial
 
-    // Phase 3 (AR Survivor Rescue - Emotional Intelligence)
+    // Phase 3 (Crew Comms story scene, not scored)
     p3NPCs: [
       { id: 'scientist', name: 'Dr. Evelyn (Scientist)', status: 'trapped', dialogueState: 'initial' },
       { id: 'engineer', name: 'Marcus (Engineer)', status: 'trapped', dialogueState: 'initial' },
@@ -195,10 +195,8 @@ const initializePuzzleState = () => {
     ],
     p3DiscoveredNPCs: [],
     p3SelectedNPC: null,
-    p3DialogueChoices: [],
-    p3Prioritization: null,
     p3StartTime: null,
-    p3HelpCount: 0,
+    p3RepliesSent: 0, // count only; which reply or rescue was chosen is never stored
     p3Status: 'briefing',
 
     // Phase 4 (Holographic Memory Match)
@@ -214,7 +212,7 @@ const initializePuzzleState = () => {
     p4MismatchesSinceShuffle: 0,
     p4ShuffleNotification: false,
 
-    // Phase 5 (Follow the Ball Game - Attention Tracking)
+    // Phase 5 (Follow the Ball)
     p5State: 'briefing', // 'briefing' | 'lowering' | 'shuffling' | 'guess' | 'reveal' | 'success' | 'failed'
     p5Cones: generateP5Cones(),
     p5TrialIndex: 1,
