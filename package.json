@@ -10,7 +10,6 @@
   },
   "dependencies": {
     "canvas-confetti": "^1.9.3",
-    "firebase": "^12.14.0",
     "i18next": "^26.3.6",
     "i18next-http-backend": "^4.0.1",
     "lucide-react": "^0.395.0",

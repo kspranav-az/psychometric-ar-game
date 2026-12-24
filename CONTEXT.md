@@ -16,9 +16,9 @@ A browser-based **escape-room puzzle game**, branded **Escape Theta — A Zethet
 |------|-------|
 | Stack | React 18, Vite, HTML5 Canvas, Node.js, Express, PostgreSQL |
 | Auth | Signed HTTP-only session cookie (`auth.sid`), Redis-backed. Three strategies: **zetheta handoff** (`/auth/login?token=…`), **OAuth/OIDC** (Authorization Code + PKCE against `https://zetheta.online`, production mode since 2026-12-02, `AUTH_MODE=oauth`), username/password + guest (`AUTH_MODE=local`, dev only); plus **Zeckathon event mode** (JWT launch handoff, `GET /auth/zeckathon?token=…`, production-live since 2026-12-03). Identities: separate ZeTheta (`oidc_*`) and Zeckathon (`zeckathon_*`) slots per account, two-way email linking with guards (`server/auth/identities.js`, production since 2026-12-06) |
-| Persistence | PostgreSQL → Firebase Firestore fallback → LocalStorage (all three written from the client save pipeline); event-mode runs persist to `event_runs`/`pending_reports` and **never** touch `assessments`; event runs are server-only on the client (no LocalStorage/Firestore); practice results to ZeTheta queue in `practice_reports` (table live, sending **off** until D5) |
-| i18n | i18next + http-backend; 4 locales: `en`, `hi`, `es`, `gu` (395 leaf keys each, parity enforced by `scratch/check_locale_parity.py`; cache-bust `queryStringParams v` in `src/i18n.js`, bump when keys change) |
-| Tests | node suites, including `scratch/test_wording.mjs` (section 8 wording rules over all four languages), in `scratch/test_*.mjs` (auth 19, auth-integration 15, oauth 12, oauth-integration 19, jwt-handoff 9, event 15, score-profile 7, reporting 7, leaderboard 4, scoring fixtures, return-flow-linking 36); run all against freshly reset containers with `scratch/run_all_tests.sh` (several suites are not idempotent on a reused DB). Playwright `scratch/verify_puzzles.js`; fixture harnesses `scratch/report-harness.html`, `scratch/event-harness.html` (via vite dev). No test command in `package.json` |
+| Persistence | PostgreSQL only. Practice runs in `assessments`, contest runs in `event_runs`/`pending_reports`, practice results to ZeTheta queued in `practice_reports` (sending **off** until D5), notice answers in `player_consents`. The old Firestore and browser copies were removed 2026-12-25 (Firestore was never configured in production) |
+| i18n | i18next + http-backend; 4 locales: `en`, `hi`, `es`, `gu` (parity enforced by `scratch/check_locale_parity.py`; cache-bust `queryStringParams v` in `src/i18n.js`, bump when keys change) |
+| Tests | node suites, including `scratch/test_wording.mjs` (section 8 wording rules over all four languages), in `scratch/test_*.mjs` (consent and My data 14, auth 19, auth-integration 15, oauth 12, oauth-integration 19, jwt-handoff 9, event 15, score-profile 7, reporting 7, leaderboard 4, scoring fixtures, return-flow-linking 36); run all against freshly reset containers with `scratch/run_all_tests.sh` (several suites are not idempotent on a reused DB). Browser check of the notice and My data pages: `scratch/ui_notice.mjs` (after `npm run build`); shared test server in `scratch/lib/`; fixture harnesses `scratch/report-harness.html`, `scratch/event-harness.html` (via vite dev). No test command in `package.json` |
 | Live URL | https://escaperoom.zetheta.online (Cloudflare → shared GCP VM `games-hub`, asia-south1-c, project `promptwars-497703`) since 2026-12-08; OAuth + event mode + Zeckathon return flow/account linking live. The old address was `escaperoom.zetheta.me` on the VM `escaperoom` |
 | Deployment | Deploy from the **`production`** branch. `games-hub` runs this repo's `docker-compose.yml` plus the hub override (postgres + redis + backend + nginx sidecar, no host ports) behind the shared `edge-nginx`; see "Deployment" below. Local mirror via `docker-compose.local.yml` |
 | Branches | `production` = exactly what is deployed; `main` = finished, tested work (default branch). Flow: `feature/*` → `main` → `production` → deployed. History only: `chore/zetheta-online-hub`, `feat/return-flow-account-linking`, `staging` (on origin) and `phase1-scoring-rebuild` (local only, never pushed); all fully contained in `production` |
@@ -43,18 +43,20 @@ Internal puzzle keys are unchanged from the original build; only display copy wa
 
 | File | Responsibility |
 |------|----------------|
-| `src/App.jsx` | App orchestrator, state initialization, puzzle completion lifecycle, autosolve/bypass hooks |
+| `src/App.jsx` | App orchestrator, state initialization, notice check before a run, puzzle completion lifecycle |
 | `src/components/GameScene2D.jsx` | Canvas rendering and per-puzzle input handling (P1/P3/P4 logic; very large) |
 | `src/components/PuzzleHUD.jsx` | Controls, timers, walkthrough, HUD, P2/P5 logic, phase transitions (very large) |
 | `src/components/WelcomeScreen.jsx` | Landing / login / register / guest screen |
 | `src/components/ResultsDashboard.jsx` | Final report with radar chart, grade, hardcoded percentile/benchmark |
 | `src/utils/telemetry.js` | Behavioral event logging |
 | `src/utils/scoring.js` | Telemetry → psychometric trait scores |
-| `src/firebase.js` | Save pipeline: localStorage + POST `/api/assessments` + Firestore fallback |
+| `src/saveRun.js` | Saves a finished run (POST `/api/assessments`, with retries); clears copies older versions left in the browser |
+| `src/components/NoticeScreen.jsx`, `MyData.jsx`, `src/consent.js` | Notice and age question before the first run; "My data" page |
 | `src/i18n.js` | i18next config (fallback `en`, cache-bust `queryStringParams: { v }`) |
 | `server/index.js` | Express API, all three auth strategies + event launch route, assessment/event-run writes, DB schema init |
 | `server/auth/` | `jwtHandoff.js` (Zeckathon launch tokens), `oauth.js` + `oauthVerify.js` (OIDC + PKCE), `zetheta.js` (platform handoff), `session.js` (Redis sessions), `middleware.js`, `routes.js`, `identities.js` (external identity → account, two slots + linking rules, boot migration `migrateIdentitySlots`) |
 | `server/events/` | `provisioning.js` (event CRUD), `scoreProfile.js` (frozen facets), `report.js` (§8.1 body + outbox drain), `rateLimit.js`, `returnUrl.js` (validate Zeckathon `return_url`) |
+| `server/privacy/` | `players.js` (player ids, guest cookie, public handles), `consent.js` (append-only consent rows), `playerData.js` (view, download, delete), `retention.js` (purge), `routes.js` |
 | `server/practice/report.js` | ZeTheta practice-results outbox + drain (off unless `ZETHETA_PRACTICE_REPORTING=true`) |
 | `src/components/EventEndScreen.jsx` / `EventLeaveControl.jsx`, `src/session.js` | Zeckathon end screen + "Back to Zeckathon", leave-mid-run control, `/auth/me` loader |
 | `sidecar.conf` | nginx config for static + `/api` + `/auth/` proxy (single exposed port in compose) |
@@ -83,7 +85,7 @@ npm install && docker compose -f docker-compose.local.yml up -d   # API on :5001
 npm install && npm run dev                                        # Vite dev server, proxies /api + /auth → :5001
 ```
 
-Frontend dev server proxies `/api` and `/auth` to `localhost:5001` (`vite.config.js`); set `VITE_AUTH_MODE=local` as a shell env to get the username/password form in dev (`.env*` files are git-ignored and can't be committed).
+Frontend dev server proxies `/api` and `/auth` to `localhost:5001` (`vite.config.js`); set `VITE_AUTH_MODE=local` as a shell env to get the username/password form in dev (`.env*` files are git-ignored except `.env.example`).
 
 ---
 
@@ -147,9 +149,7 @@ Git remote is SSH: `git@github.com:kspranav-az/psychometric-ar-game.git`.
 ## Environment Variables
 
 Frontend (Vite):
-- `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`
-- `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID`
-- `VITE_AUTH_MODE` — build-time; set to `local` to show the username/password form (dev only, e.g. via shell env; `.env*` is git-ignored and un-committable). Absent = zetheta mode.
+- `VITE_AUTH_MODE` — build-time; set to `local` to show the username/password form (dev only, e.g. via shell env; `.env*` is git-ignored except `.env.example`). Absent = zetheta mode.
 
 Backend (`server/index.js`):
 - `DATABASE_URL` (preferred), or `POSTGRES_HOST` / `POSTGRES_PORT` / `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB`
@@ -162,7 +162,10 @@ Backend (`server/index.js`):
   - OAuth mode only (all required when `AUTH_MODE=oauth`; boot fails fast otherwise): `OAUTH_CLIENT_ID`, `OAUTH_CLIENT_SECRET`, `OAUTH_AUTHORIZATION_URL`, `OAUTH_TOKEN_URL`, `OAUTH_JWKS_URL`, `OAUTH_REDIRECT_URI`, `OAUTH_ISSUER`, `OAUTH_AUDIENCE`
   - `SESSION_NAME` (default `auth.sid`), `SESSION_MAX_AGE_MS` (default 30 days), `SESSION_DOMAIN` (unset = host-only cookie)
   - `AUTH_LOGIN_REDIRECT` (default `/`), `AUTH_LOGOUT_REDIRECT` (default `/login`)
-  - `MOCK_MODE=true` — dev-only synthetic-run flag; never set in production
+  - `MOCK_MODE=true` — dev only: lets the server run without a database; never set in production
+- **Result Record (`RESULT_RECORD_STANDARD.md`):**
+  - `DATA_RETENTION_DAYS` (default 365; an unusable value falls back to 365): runs, reports and notice answers older than this are deleted at boot and once a day
+  - `PRIVACY_POLICY_URL` (https only), `PRIVACY_CONTACT`: shown on the notice screen; while unset it shows a "not set yet" placeholder and the server warns at boot
 - **Event mode (Zeckathon; all optional — missing vars boot-WARN and event endpoints 503, deliberate staged-rollout policy, `EVENT_MODE_REQUIREMENTS.md` §4.5; implemented 2026-12-03, see `EVENT_VERIFICATION.md`):**
   - `JWT_HANDOFF_JWKS_URL`, `JWT_HANDOFF_ISSUER`, `JWT_HANDOFF_AUDIENCE` — RS256 launch-token verification (third auth strategy, `server/auth/jwtHandoff.js`)
   - `EVENT_PROVISIONING_API_KEYS` — comma-separated **sha256 hashes** of provisioning keys
@@ -178,18 +181,20 @@ Backend (`server/index.js`):
 
 ## Testing & Debugging
 
-- Playwright E2E: `scratch/verify_puzzles.js`
-- Autosolve shortcut: append `?autosolve=true` to URL (synthetic perfect run — flagged rows are indistinguishable in the DB)
-- Bypass welcome screen: append `?bypass=true`
-- Direct puzzle: append `?puzzle=N` (1–5)
+- All server suites: `bash scratch/run_all_tests.sh` (needs the two test containers; slow or busy machines can make the 2 s database connection limit fail, so rerun when idle)
+- Browser checks: `npm run build && node scratch/ui_notice.mjs [screenshot folder]`
+- The old `?autosolve`, `?bypass` and `?puzzle=N` shortcuts no longer exist, so `scratch/verify_puzzles.js`, which used them, does not work.
 
 ---
 
-## UI Feature Status (deliberate disables, easy to restore)
+## Consent and player data
 
-- **LinkedIn share + Print buttons** — removed from report header (commit `7f2ed8f`)
-- **Email report section** — commented out on report page (commit `98d8cf4`, `ResultsDashboard.jsx:627-674`)
-- **Skip level button** — commented out in puzzle HUD (commit `2bf310c`, `PuzzleHUD.jsx:2098-2106`); `handleSkipPuzzle` remains as dead code
+- **Who owns a run:** `player_id` is `u:<username>` for accounts and `g:<uuid>` for guests. A guest gets the same id back under the same name on the same device (signed cookie `escape.guest`). The typed name is never used to look anything up.
+- **Notice:** shown before the first run and again when `NOTICE_VERSION` in `server/privacy/consent.js` changes. The server refuses to save a run without a current answer (403 `consent_required`).
+- **Age:** one yes/no question. "No" or no answer means sharing with employers is stored as false and cannot be turned on. A platform "minor" signal (`age_band: "minor"` or `is_minor: true` in the verified claims) always wins; neither platform sends one today.
+- **My data:** see, download, change sharing, delete. Deleting an account's data removes the account too; contest rows keep only score and time, without a name.
+- **Old runs** saved without a `player_id`: contest runs and practice runs that were reported to ZeTheta are matched to the account. Other old practice runs carry only a typed name that anyone could have used, so they are shown to nobody and leave through retention.
+- **Contest standings** show a derived handle (for example `Orion-04217`), never a name. Changing `SESSION_SECRET` changes the handles.
 
 ---
 
@@ -212,5 +217,4 @@ Backend (`server/index.js`):
 - Components `GameScene2D.jsx` and `PuzzleHUD.jsx` are very large and mix rendering, physics, and game logic; P3/P5 handlers are duplicated across both.
 - Pattern data (`PATTERNS`) is duplicated across components.
 - Password hashing uses SHA-256, not bcrypt/Argon2.
-- `totalTrials` mismatch between skip/autosolve payloads (20) and real play (5); skip payload field names for P5 don't match what `scoring.js` reads.
 - Radar chart defaults missing trait scores to 50 even when the grade shows "unassessed" (`ResultsDashboard.jsx:130,447`).

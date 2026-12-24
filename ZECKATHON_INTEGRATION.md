@@ -256,7 +256,7 @@ Timeout on our side: 10 s. We never log the key.
 ## 5. Public leaderboard (optional display for you)
 
 `GET https://escaperoom.zetheta.me/api/events/<eventId>/leaderboard` — public,
-no auth, rate-limited 240/min. Returns event meta + standings (rank, player,
+no auth, rate-limited 240/min. Returns event meta + standings (rank, player handle,
 `score/maxScore`, `durationSeconds`, `completedAt`), ranked by score desc,
 tie-break fastest duration. **Standings only — facets and `launchId` are
 never exposed here.**

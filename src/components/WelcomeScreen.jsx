@@ -5,7 +5,7 @@ import i18n from '../i18n';
 import EventLeaveControl from './EventLeaveControl';
 import { loadSession, isAllowedReturnUrl } from '../session';
 
-export default function WelcomeScreen({ onStart }) {
+export default function WelcomeScreen({ onStart, startError, onOpenMyData }) {
   const { t } = useTranslation();
   // Password login/register are local-dev only. In zetheta mode (default,
   // production) login happens via the Zetheta platform redirecting to
@@ -28,6 +28,7 @@ export default function WelcomeScreen({ onStart }) {
   const [launchError, setLaunchError] = useState(null); // { returnParam } when a Zeckathon launch failed (?src=zeckathon)
 
   const canvasRef = useRef(null);
+  useEffect(() => { if (startError) setError(t('welcome.errors.start')); }, [startError, t]);
   const langDropdownRef = useRef(null);
 
   // Session restore: show the logged-in name when a valid session cookie exists.
@@ -115,7 +116,7 @@ export default function WelcomeScreen({ onStart }) {
     resize();
     window.addEventListener('resize', resize);
 
-    // Node setup for neural network
+    // Node setup for node network
     const nodeCount = 50;
     const nodes = [];
     for (let i = 0; i < nodeCount; i++) {
@@ -161,7 +162,7 @@ export default function WelcomeScreen({ onStart }) {
       ctx.fillStyle = gradient;
       ctx.fillRect(0, 0, width, height);
 
-      // 3. Neural network nodes & connecting link lines
+      // 3. Node network nodes & connecting link lines
       for (let i = 0; i < nodeCount; i++) {
         const node = nodes[i];
         node.x += node.vx;
@@ -437,7 +438,7 @@ export default function WelcomeScreen({ onStart }) {
               </p>
             </div>
 
-            {/* Evaluation Phases list */}
+            {/* Systems list */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '15px' }}>
               {/* Phase 1 */}
               <div style={{
@@ -621,7 +622,7 @@ export default function WelcomeScreen({ onStart }) {
             {mode === 'guest' && t('welcome.form.guestSubtitle')}
           </p>
 
-          {/* Assessment Duration & Modules Meta Info */}
+          {/* Duration and what is scored */}
           <div style={{
             display: 'flex',
             alignItems: 'center',
@@ -693,9 +694,9 @@ export default function WelcomeScreen({ onStart }) {
                     </thead>
                     <tbody>
                       {eventBoard.standings.slice(0, 10).map((s) => (
-                        <tr key={s.username} style={{ color: s.username === sessionUser?.username ? '#fff' : 'var(--text-muted)' }}>
+                        <tr key={s.rank} style={{ color: s.you ? '#fff' : 'var(--text-muted)' }}>
                           <td style={{ padding: '3px 4px' }}>{s.rank}</td>
-                          <td style={{ padding: '3px 4px' }}>{s.username}</td>
+                          <td style={{ padding: '3px 4px' }}>{s.handle}{s.you && ` ${t('welcome.event.you')}`}</td>
                           <td style={{ padding: '3px 4px', textAlign: 'right' }}>{s.primary.score}/{s.primary.maxScore}</td>
                           <td style={{ padding: '3px 4px', textAlign: 'right' }}>
                             {typeof s.durationSeconds === 'number' ? `${Math.floor(s.durationSeconds / 60)}:${String(s.durationSeconds % 60).padStart(2, '0')}` : '—'}
@@ -859,14 +860,22 @@ export default function WelcomeScreen({ onStart }) {
                 <span style={{ color: '#fafafa', fontSize: '0.9rem' }}>
                   {t('welcome.form.signedInAs', { name: sessionUser.username })}
                 </span>
-                <div style={{ display: 'flex', gap: '10px' }}>
+                <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                   <button
                     type="button"
                     onClick={handleContinueSession}
                     className="cyber-button btn-green"
-                    style={{ flex: 1, height: '38px', fontWeight: 600 }}
+                    style={{ flex: '1 1 100%', minHeight: '38px', height: 'auto', fontWeight: 600, overflowWrap: 'anywhere' }}
                   >
                     {t('welcome.form.continueButton', { name: sessionUser.username })}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onOpenMyData}
+                    className="cyber-button"
+                    style={{ height: '38px', padding: '0 14px' }}
+                  >
+                    {t('mydata.title')}
                   </button>
                   <button
                     type="button"

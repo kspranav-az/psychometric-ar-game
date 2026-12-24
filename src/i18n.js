@@ -12,7 +12,7 @@ i18n
     defaultNS: 'translation',
     backend: {
       loadPath: '/locales/{{lng}}/{{ns}}.json',
-      queryStringParams: { v: '5' } // bump when locale keys change (cache-bust)
+      queryStringParams: { v: '6' } // bump when locale keys change (cache-bust)
     },
     interpolation: {
       escapeValue: false

@@ -8,6 +8,7 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
+import { giveConsent } from './lib/player.mjs';
 
 const require = createRequire(new URL('../server/package.json', import.meta.url));
 const jwt = require('jsonwebtoken');
@@ -86,7 +87,7 @@ server.stderr.on('data', (d) => process.stderr.write(`[srv] ${d}`));
 
 async function waitFor(url, tries = 60) {
   for (let i = 0; i < tries; i++) {
-    try { const r = await fetch(url); if (r.ok) return; } catch {}
+    try { const r = await fetch(url); if (r.ok && (await r.json()).database_connected) return; } catch {}
     await new Promise((r) => setTimeout(r, 500));
   }
   throw new Error(`server did not start: ${url}`);
@@ -113,6 +114,7 @@ try {
     assert.equal(res.status, 302);
     const cookie = cookieHeader(res.headers.getSetCookie().find((c) => c.startsWith('auth.sid=')));
     const me = await (await fetch(`http://localhost:${BACKEND_PORT}/auth/me`, { headers: { cookie } })).json();
+    await giveConsent(`http://localhost:${BACKEND_PORT}`, cookie);
     const pres = await fetch(`http://localhost:${BACKEND_PORT}/api/assessments`, {
       method: 'POST', headers: { 'content-type': 'application/json', cookie },
       body: JSON.stringify(runPayload(me.user.username, totalTime)),
@@ -145,11 +147,8 @@ try {
     assert.equal(body.event.name, 'Board Round');
     assert.equal(body.event.status, 'ACTIVE');
     assert.equal(body.standings.length, 3, 'abandoned run excluded');
-    // usernames may carry a "(sub)" dedup suffix from prior suite runs — compare display names
-    assert.deepEqual(
-      body.standings.map((s) => s.username.replace(/ \(player-[^)]*\)$/, '')),
-      ['Beta Board', 'Gamma Board', 'Alpha Board']
-    );
+    for (const s of body.standings) assert.match(s.handle, /^[A-Z][a-z]+-\d{5}$/, 'handles, not names');
+    assert.ok(!JSON.stringify(body).includes('Board"') || !/Alpha|Beta|Gamma/.test(JSON.stringify(body)), 'no player names in the public payload');
     assert.deepEqual(body.standings.map((s) => s.rank), [1, 2, 3]);
     assert.deepEqual(body.standings.map((s) => s.durationSeconds), [300, 450, 600]);
     for (const s of body.standings) {

@@ -27,6 +27,11 @@ import {
   assemblePracticeReport, reportPracticeOnce, applyPracticeOutcome, createPracticeDrain, PRACTICE_REPORTS_DDL,
 } from './practice/report.js';
 
+import { createConsentRepository, platformSignal, CONSENT_DDL, NOTICE_VERSION } from './privacy/consent.js';
+import { createGuestIdentity, playerIdOf, handleFor } from './privacy/players.js';
+import { createPrivacyRouter } from './privacy/routes.js';
+import { createRetentionJob, retentionDays } from './privacy/retention.js';
+
 dotenv.config();
 
 const app = express();
@@ -180,6 +185,30 @@ if (REDIS_URL) {
 }
 
 const sessionService = new SessionService(sessionStore, sessionConfig);
+
+// ── Consent, player data and retention (RESULT_RECORD_STANDARD.md §4–6) ──────
+const DATA_RETENTION_DAYS = retentionDays(process.env.DATA_RETENTION_DAYS);
+const PRIVACY_POLICY_URL = /^https:\/\//.test(process.env.PRIVACY_POLICY_URL || '') ? process.env.PRIVACY_POLICY_URL : '';
+const PRIVACY_CONTACT = (process.env.PRIVACY_CONTACT || '').trim();
+if (!PRIVACY_POLICY_URL || !PRIVACY_CONTACT) {
+  console.warn('⚠️ PRIVACY_POLICY_URL / PRIVACY_CONTACT not set: the notice screen shows a "not set yet" placeholder.');
+}
+const HANDLE_SECRET = sessionConfig.secret;
+const consents = createConsentRepository({ getPool: () => pool, allowMemory: MOCK_MODE && !IS_PRODUCTION });
+const guestIdentity = createGuestIdentity({
+  secret: sessionConfig.secret, secure: IS_PRODUCTION, maxAgeSeconds: DATA_RETENTION_DAYS * 86400,
+});
+const retentionJob = createRetentionJob({ getPool: () => pool, days: DATA_RETENTION_DAYS });
+retentionJob.start(24 * 60 * 60 * 1000); // and once after each boot, see connectWithRetry
+
+// A platform's age or sharing signal, if its verified claims carry one, is
+// stored before the player gets a session.
+async function mapWithSignal(mapClaims, claims) {
+  const user = await mapClaims(claims);
+  const signal = platformSignal(claims);
+  if (signal) await consents.applyPlatformSignal(playerIdOf(user), signal);
+  return user;
+}
 const { requireAuth, optionalAuth } = createAuthMiddleware(sessionService, { production: IS_PRODUCTION });
 
 // Zeckathon jwt-handoff strategy (event mode launch tokens). Inert until the
@@ -218,6 +247,7 @@ async function connectWithRetry(retries = 2, delay = 1000) {
       console.log('✅ Connected to PostgreSQL successfully at', res.rows[0].now);
       pool = tempPool;
       await initDb();
+      await retentionJob.run();
       return;
     } catch (err) {
       console.error(`⚠️ PostgreSQL connection attempt ${i + 1} failed:`, err.message);
@@ -368,6 +398,14 @@ async function initDb() {
     // Migration 2026-12 (account linking): separate Zeckathon identity slot.
     // Skipped move if the two issuers were ever configured identically.
     await pool.query(PRACTICE_REPORTS_DDL);
+    // Migration 2026-12 (Result Record phase 1): consent rows, run ownership.
+    await pool.query(CONSENT_DDL);
+    await pool.query(`
+      ALTER TABLE assessments ADD COLUMN IF NOT EXISTS player_id TEXT;
+      ALTER TABLE event_runs ADD COLUMN IF NOT EXISTS player_id TEXT;
+      CREATE INDEX IF NOT EXISTS assessments_player_idx ON assessments (player_id);
+      CREATE INDEX IF NOT EXISTS event_runs_player_idx ON event_runs (player_id);
+    `);
     await migrateIdentitySlots(pool, {
       zeckathonIssuer: HANDOFF_CONFIG.issuer && HANDOFF_CONFIG.issuer !== OAUTH_CONFIG?.issuer ? HANDOFF_CONFIG.issuer : '',
     });
@@ -407,7 +445,7 @@ if (AUTH_MODE === 'oauth') {
     redis,
     oauthConfig: OAUTH_CONFIG,
     verifyIdToken,
-    mapClaimsToUser: identities.mapZethetaClaims,
+    mapClaimsToUser: (claims) => mapWithSignal(identities.mapZethetaClaims, claims),
     sessionOrigin: 'zetheta',
     sessionService,
     loginRedirect: AUTH_LOGIN_REDIRECT,
@@ -561,6 +599,7 @@ app.use('/api/events/external',
 const leaderboardLimiter = createRateLimiter({ windowMs: 60_000, max: 240 });
 app.get('/api/events/:eventId/leaderboard',
   rateLimitMiddleware(leaderboardLimiter, (req) => `lb:${req.ip}`),
+  optionalAuth, // only to mark the caller's own row
   async (req, res) => {
     if (!pool) return res.status(503).json({ success: false, error: 'Storage unavailable.' });
     try {
@@ -573,13 +612,17 @@ app.get('/api/events/:eventId/leaderboard',
       }
       const event = ev.rows[0];
       const runs = await pool.query(
-        `SELECT username, score_profile, finished_at FROM event_runs
+        `SELECT username, player_id, score_profile, finished_at FROM event_runs
           WHERE event_id = $1 AND completed = true AND score_profile IS NOT NULL`,
         [event.id]
       );
+      const me = playerIdOf(req.authUser);
+      // Handles only: never a name, username or email on a public page (§11).
       const standings = runs.rows
-        .map((row) => ({
-          username: row.username,
+        .map((row) => ({ row, owner: row.player_id ?? `u:${row.username}` }))
+        .map(({ row, owner }) => ({
+          handle: handleFor(owner, HANDLE_SECRET),
+          ...(me && me === owner ? { you: true } : {}),
           primary: row.score_profile?.primary ?? { score: 0, maxScore: 100 },
           durationSeconds: row.score_profile?.durationSeconds ?? null,
           completedAt: row.finished_at,
@@ -674,11 +717,14 @@ app.get('/auth/zeckathon',
     //    conflicts create a new account; only real DB errors fail the launch.
     let user;
     try {
-      user = await identities.mapZeckathonClaims({
+      user = await mapWithSignal(identities.mapZeckathonClaims, {
         iss: claims.iss,
         sub: claims.sub,
         email: claims.email,
         name: claims.name || claims.preferred_username,
+        age_band: claims.age_band,
+        is_minor: claims.is_minor,
+        share_employers: claims.share_employers,
       });
     } catch (err) {
       console.error(`Zeckathon launch: user provisioning failed for sub ${claims.sub}: ${err.message}`);
@@ -696,9 +742,9 @@ app.get('/auth/zeckathon',
     // 5. Open the internal run record + bind the session (launchId server-side only)
     try {
       await pool.query(
-        `INSERT INTO event_runs (event_id, username, launch_id, status)
-         VALUES ($1, $2, $3, 'IN_PROGRESS') ON CONFLICT (launch_id) DO NOTHING`,
-        [event.id, user.username, claims.jti]
+        `INSERT INTO event_runs (event_id, username, launch_id, status, player_id)
+         VALUES ($1, $2, $3, 'IN_PROGRESS', $4) ON CONFLICT (launch_id) DO NOTHING`,
+        [event.id, user.username, claims.jti, playerIdOf(user)]
       );
       await sessionService.createSession(req, res, {
         username: user.username,
@@ -729,12 +775,14 @@ app.post('/api/auth/guest', async (req, res) => {
   }
   const name = String(username).trim().slice(0, 255);
   try {
-    await sessionService.createSession(req, res, { username: name, role: 'guest' });
+    await sessionService.createSession(req, res, {
+      username: name, role: 'guest', guestId: guestIdentity.resolve(req, res, name),
+    });
   } catch (err) {
     console.error('❌ Guest session creation failed:', err.message);
     return res.status(503).json({ success: false, error: 'Session store unavailable.' });
   }
-  console.log(`👤 Guest session started for: ${name}`);
+  console.log('👤 Guest session started.');
   return res.status(200).json({ success: true, mode: pool ? 'postgres' : 'mock_postgres' });
 });
 
@@ -849,10 +897,54 @@ async function maybeReportPractice(sessionUser, { assessmentId, psychometrics, t
   }
 }
 
+// ── Consent + My data ────────────────────────────────────────────────────────
+function runView(mode, row) {
+  if (mode === 'contest') {
+    return {
+      mode, id: row.id, date: row.finished_at ?? row.started_at, event: row.event_name ?? null,
+      completed: row.completed === true, finished: row.status !== 'IN_PROGRESS',
+      durationSeconds: row.score_profile?.durationSeconds ?? null,
+    };
+  }
+  const puzzles = row.telemetry?.puzzles || {};
+  return {
+    mode, id: row.id, date: row.created_at, finished: true,
+    completed: ['puzzle1', 'puzzle2', 'puzzle3', 'puzzle4', 'puzzle5'].every((k) => puzzles[k]?.completed === true),
+    durationSeconds: row.total_time,
+  };
+}
+app.use('/api', createPrivacyRouter({
+  requireAuth,
+  consents,
+  getPool: () => pool,
+  handleSecret: HANDLE_SECRET,
+  runView,
+  onDeleted: async (req, res) => {
+    const { eventId, username, guestId } = req.authUser;
+    if (eventId) await redis?.del(`auth:event:live:${eventId}:${username}`).catch(() => {});
+    if (guestId) guestIdentity.forget(req, res, guestId);
+    await sessionService.destroySession(req, res);
+  },
+}));
+
+// Nothing is recorded before the player has agreed to the current notice.
+async function requireConsent(req, res, next) {
+  try {
+    const consent = await consents.state(playerIdOf(req.authUser));
+    if (consent.needed) {
+      return res.status(403).json({ success: false, code: 'consent_required', error: 'The notice has not been accepted yet.' });
+    }
+    req.consent = consent;
+    return next();
+  } catch (err) {
+    console.error(`Consent lookup failed: ${err.message}`);
+    return res.status(503).json({ success: false, error: 'Storage unavailable.' });
+  }
+}
+
 // ── Assessment endpoint (session-authenticated) ──────────────────────────────
-app.post('/api/assessments', requireAuth, async (req, res) => {
+app.post('/api/assessments', requireAuth, requireConsent, async (req, res) => {
   const { username, totalTime, telemetry, psychometrics } = req.body;
-  console.log(`📥 Received assessment payload for: ${username}`);
 
   if (req.authenticatedUser !== username) {
     return res.status(403).json({ success: false, error: 'Token username does not match payload username.' });
@@ -902,11 +994,11 @@ app.post('/api/assessments', requireAuth, async (req, res) => {
       let runId = upd.rows[0]?.id;
       if (runId === undefined) {
         const ins = await pool.query(
-          `INSERT INTO event_runs (event_id, username, launch_id, score_profile, status, completed, finished_at)
-           VALUES ($1, $2, $3, $4, $5, $6, CURRENT_TIMESTAMP)
+          `INSERT INTO event_runs (event_id, username, launch_id, score_profile, status, completed, finished_at, player_id)
+           VALUES ($1, $2, $3, $4, $5, $6, CURRENT_TIMESTAMP, $7)
            ON CONFLICT (launch_id) DO NOTHING
            RETURNING id`,
-          [eventId, username, launchId, JSON.stringify(profile), status, completed]
+          [eventId, username, launchId, JSON.stringify(profile), status, completed, playerIdOf(req.authUser)]
         );
         runId = ins.rows[0]?.id;
       }
@@ -967,13 +1059,14 @@ app.post('/api/assessments', requireAuth, async (req, res) => {
   if (pool) {
     try {
       const result = await pool.query(
-        `INSERT INTO assessments (username, total_time, telemetry, psychometrics)
-         VALUES ($1, $2, $3, $4) RETURNING id`,
+        `INSERT INTO assessments (username, total_time, telemetry, psychometrics, player_id)
+         VALUES ($1, $2, $3, $4, $5) RETURNING id`,
         [
           username,
           totalTime,
           JSON.stringify(normalizedTelemetry),
-          JSON.stringify(psychometrics)
+          JSON.stringify(psychometrics),
+          playerIdOf(req.authUser),
         ]
       );
 
@@ -1083,6 +1176,13 @@ app.get('/api/status', (req, res) => {
     // Allowed origin for "Back to Zeckathon" links (the client re-checks the
     // ?return= on launch-error pages against it — A5).
     zeckathon_return_origin: ZECKATHON_RETURN_ORIGIN,
+    // What the notice screen needs to show (§4.2).
+    notice: {
+      version: NOTICE_VERSION,
+      retentionDays: DATA_RETENTION_DAYS,
+      privacyPolicyUrl: PRIVACY_POLICY_URL || null,
+      contact: PRIVACY_CONTACT || null,
+    },
     endpoints: {
       auth: AUTH_MODE === 'local'
         ? {

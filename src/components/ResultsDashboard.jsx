@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { RefreshCw, Database, Star, AlertTriangle, CheckCircle2, Gamepad2, MessagesSquare, ArrowLeft } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
-export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatus, onRestart, session }) {
+export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatus, onRestart, session, onOpenMyData }) {
   const { t } = useTranslation();
   // "Back to ZeTheta" (RETURN_FLOW… A6): ZeTheta sign-in sessions only, shown
   // once the save has answered. The server gives the URL; if the save failed
@@ -124,6 +124,7 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
                 <ArrowLeft size={15} /> {t('results.practice.backButton')}
               </button>
             )}
+            <button onClick={onOpenMyData} className="cyber-button">{t('mydata.title')}</button>
             <button onClick={onRestart} className="cyber-button btn-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
               <RefreshCw size={15} /> {t('results.header.playAgain')}
             </button>
@@ -274,7 +275,7 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
           <span>
             {dbSyncStatus?.loading
               ? t('results.sync.saving')
-              : (dbSyncStatus?.mode === 'firebase' || dbSyncStatus?.mode === 'postgres')
+              : dbSyncStatus?.success
                   ? t('results.sync.cloud')
                   : t('results.sync.local')}
           </span>
