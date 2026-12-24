@@ -2,7 +2,7 @@
 
 ## What This Is
 
-A browser-based **gamified psychometric assessment platform**, branded **Escape Theta — A Zetheta Rescue Mission**. Users board a drifting ship, restore five interactive systems while the game records behavioral telemetry, then receive a cognitive/personality report with benchmark comparisons.
+A browser-based **escape-room puzzle game**, branded **Escape Theta — A Zetheta Rescue Mission**. Players board a drifting ship and restore five systems. The game records what they do and shows a summary of the session. Three of the five systems are scored. The game makes no claim about the person (`RESULT_RECORD_STANDARD.md`).
 
 > **Naming history:** the project was originally the "Psychometric Assessment Game" (files, DB, containers still carry `psychometric-ar-game` names — internal identifiers were deliberately left unchanged). In Sept 2026 the UI copy was rebranded to "Escape Theta"; see `REBRAND.md` for the full checklist and follow-ups.
 >
@@ -18,7 +18,7 @@ A browser-based **gamified psychometric assessment platform**, branded **Escape 
 | Auth | Signed HTTP-only session cookie (`auth.sid`), Redis-backed. Three strategies: **zetheta handoff** (`/auth/login?token=…`), **OAuth/OIDC** (Authorization Code + PKCE against `https://zetheta.online`, production mode since 2026-12-02, `AUTH_MODE=oauth`), username/password + guest (`AUTH_MODE=local`, dev only); plus **Zeckathon event mode** (JWT launch handoff, `GET /auth/zeckathon?token=…`, production-live since 2026-12-03). Identities: separate ZeTheta (`oidc_*`) and Zeckathon (`zeckathon_*`) slots per account, two-way email linking with guards (`server/auth/identities.js`, production since 2026-12-06) |
 | Persistence | PostgreSQL → Firebase Firestore fallback → LocalStorage (all three written from the client save pipeline); event-mode runs persist to `event_runs`/`pending_reports` and **never** touch `assessments`; event runs are server-only on the client (no LocalStorage/Firestore); practice results to ZeTheta queue in `practice_reports` (table live, sending **off** until D5) |
 | i18n | i18next + http-backend; 4 locales: `en`, `hi`, `es`, `gu` (395 leaf keys each, parity enforced by `scratch/check_locale_parity.py`; cache-bust `queryStringParams v` in `src/i18n.js`, bump when keys change) |
-| Tests | 11 node suites in `scratch/test_*.mjs` (auth 19, auth-integration 15, oauth 12, oauth-integration 19, jwt-handoff 9, event 15, score-profile 7, reporting 7, leaderboard 4, scoring fixtures, return-flow-linking 36); run all against freshly reset containers with `scratch/run_all_tests.sh` (several suites are not idempotent on a reused DB). Playwright `scratch/verify_puzzles.js`; fixture harnesses `scratch/report-harness.html`, `scratch/event-harness.html` (via vite dev). No test command in `package.json` |
+| Tests | node suites, including `scratch/test_wording.mjs` (section 8 wording rules over all four languages), in `scratch/test_*.mjs` (auth 19, auth-integration 15, oauth 12, oauth-integration 19, jwt-handoff 9, event 15, score-profile 7, reporting 7, leaderboard 4, scoring fixtures, return-flow-linking 36); run all against freshly reset containers with `scratch/run_all_tests.sh` (several suites are not idempotent on a reused DB). Playwright `scratch/verify_puzzles.js`; fixture harnesses `scratch/report-harness.html`, `scratch/event-harness.html` (via vite dev). No test command in `package.json` |
 | Live URL | https://escaperoom.zetheta.online (Cloudflare → shared GCP VM `games-hub`, asia-south1-c, project `promptwars-497703`) since 2026-12-08; OAuth + event mode + Zeckathon return flow/account linking live. The old address was `escaperoom.zetheta.me` on the VM `escaperoom` |
 | Deployment | Deploy from the **`production`** branch. `games-hub` runs this repo's `docker-compose.yml` plus the hub override (postgres + redis + backend + nginx sidecar, no host ports) behind the shared `edge-nginx`; see "Deployment" below. Local mirror via `docker-compose.local.yml` |
 | Branches | `production` = exactly what is deployed; `main` = finished, tested work (default branch). Flow: `feature/*` → `main` → `production` → deployed. History only: `chore/zetheta-online-hub`, `feat/return-flow-account-linking`, `staging` (on origin) and `phase1-scoring-rebuild` (local only, never pushed); all fully contained in `production` |
@@ -29,35 +29,13 @@ A browser-based **gamified psychometric assessment platform**, branded **Escape 
 
 Internal puzzle keys are unchanged from the original build; only display copy was rebranded. Display order is still `2 → 4 → 3 → 1 → 5` (defined by `PUZZLE_SEQUENCE` in `src/App.jsx:219`):
 
-| System (UI) | Internal Puzzle | Gameplay | Measures (claimed) |
-|-------------|-----------------|----------|--------------------|
-| 1 — Pattern Core | `puzzle2` | Shape pattern prediction, 5 fixed trials (answers hardcoded `PATTERNS` in `PuzzleHUD.jsx:7-93`) | Logic (analytical), conscientiousness |
-| 2 — Memory Vault | `puzzle4` | 12-card memory match, 10s memorize + 60s countdown (only timed puzzle; timeout → free retry, no penalty) | Conscientiousness, "digit span" |
-| 3 — Crew Comms | `puzzle3` | Dialogue with 3 NPCs (scientist/engineer/child) + rescue prioritization | EQ, empathy |
-| 4 — Trajectory Lab | `puzzle1` | Physics sandbox — build a path to roll a ball into a target; layout randomized per entry | Creativity, spatial planning |
-| 5 — Signal Tracker | `puzzle5` | Follow the ball under 6 cups — **exactly 1 trial** (`p5TotalTrials = 1`, `PuzzleHUD.jsx:1096`) | Attention, composure |
-
----
-
-## How Scoring Works
-
-- Telemetry: `src/utils/telemetry.js` — per-puzzle counters (clicks, hints, errors, attempts, resets), start/end times, completion payloads, plus a chronological `actionsLog` of micro-events.
-- Scoring: `src/utils/scoring.js` — point sums per trait (analytical, conscientiousness, stressManagement, eq, creativity) + 5 sub-metrics (logicalMapping, attentionConsistency, composureUnderPressure, empathyRigor, spatialInnovation). A puzzle contributes only if `completed && !skipped`. Final values clamped to 15–99 (0 if nothing completed).
-- Triggered on last puzzle completion in `src/App.jsx:315-333`, then saved via `saveAssessmentResult` (`src/firebase.js`).
-- Grade S/A/B/C from trait average (≥85/≥75/≥60) in `ResultsDashboard.jsx:42-59`.
-
-### Known scoring/reporting caveats (do not "fix" without user request)
-
-- **Percentile ("Top 35.4%") and cohort benchmark bars (72/70/65/68/64, "Enterprise cores") are hardcoded** in `ResultsDashboard.jsx:323,331,568-572` — no cohort data exists.
-- **Careers engine not implemented** — `top_career: "N/A"`, `careers: []` hardcoded in `firebase.js:43-44`; DB columns exist but always receive N/A.
-- The richest data — full `actionsLog` (per-trial response times, card flips, sandbox actions) — is **discarded at save time**; only `actionsCount` is sent (`firebase.js:38-41`).
-- P4 "maxDigitSpan" is actually pairs-matched capped at 6 (`GameScene2D.jsx:402,410`); `pairsMatched`/`totalMoves`/time-remaining are never sent.
-- P3 `discoveredNPCs` is never included in the completion payload, so the EQ bonus at `scoring.js:112` is unreachable.
-- `?autosolve=true` / `?bypass=true` / `?puzzle=N` URL hooks generate synthetic perfect assessments indistinguishable from real ones in the DB (`App.jsx:224-242,341-389`).
-- `/api/assessments` has no auth — any client can post arbitrary telemetry (`server/index.js:99`); server mock mode auto-accepts unknown logins (`server/index.js:191-199`).
-- Report Reference ID is cosmetic, derived from operator name + timestamp (`ResultsDashboard.jsx:219`).
-
-A full psychometric audit (mechanisms, data flow, scoring validity concerns, research questions) lives in **`GAME_MECHANISM_AND_DATA.md`** and **`PSYCHOMETRIC_RESEARCH_QUESTIONS.md`** (written 2026-09-22).
+| System (UI) | Internal puzzle | Gameplay | Scored |
+|-------------|-----------------|----------|--------|
+| 1 Pattern Core | `puzzle2` | 15 pattern items, four options each | Yes: items answered correctly |
+| 2 Memory Vault | `puzzle4` | 6 pairs of cards, 10 s look, 60 s to clear, free retry after a time-out | Yes: turns used, fewest possible is 6 |
+| 3 Crew Comms | `puzzle3` | Talk to three survivors, then choose who leaves first | No. Which reply or survivor was chosen is not recorded |
+| 4 Trajectory Lab | `puzzle1` | Build a path that rolls a ball into a target | No |
+| 5 Signal Tracker | `puzzle5` | Follow the ball under 6 cups, 10 trials | Yes: trials answered correctly |
 
 ---
 

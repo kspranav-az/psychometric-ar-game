@@ -2,31 +2,31 @@
   "welcome": {
     "badge": "A ZETHETA RESCUE MISSION",
     "title": "Escape Theta",
-    "description": "A ship called the Theta went dark near the outer belt. Its beacon patched through to you. Five systems need a human hand. No pass mark — but it is scored, and you leave with a report on how you think.",
+    "description": "A ship called the Theta went dark near the outer belt. Its beacon patched through to you. Five systems need a human hand. Three of them are scored, there is no pass mark, and you finish with a summary of your session.",
     "phases": [
       {
         "title": "SYSTEM 1: Pattern Core",
-        "tag": "LOGIC",
+        "tag": "PATTERNS",
         "description": "The lighting grid only answers to sequences. Study what's glowing, guess what comes next, and the relay holds."
       },
       {
         "title": "SYSTEM 2: Memory Vault",
-        "tag": "MEMORY",
+        "tag": "MATCHING",
         "description": "Half the ship's archive got scrambled in the jump. Flip through what's left and match the pairs before the drive gives out."
       },
       {
         "title": "SYSTEM 3: Crew Comms",
-        "tag": "EMPATHY",
+        "tag": "NOT SCORED",
         "description": "Three survivors are waiting on the line — a scientist, an engineer, and a child nobody logged. Hear all of them, then decide who leaves first."
       },
       {
         "title": "SYSTEM 4: Trajectory Lab",
-        "tag": "CREATIVITY",
+        "tag": "NOT SCORED",
         "description": "Zero gravity, one shot. Sketch the path that carries the drop exactly where it needs to land."
       },
       {
         "title": "SYSTEM 5: Signal Tracker",
-        "tag": "ATTENTION",
+        "tag": "TRACKING",
         "description": "Six containers on the scope and one live beacon. Keep your eye on it while the belt drifts."
       }
     ],
@@ -34,8 +34,8 @@
       "loginTitle": "Boarding Terminal",
       "registerTitle": "Register Account",
       "loginSubtitle": "Enter your credentials to authorize the sync.",
-      "registerSubtitle": "Create credentials to start cognitive profile logs.",
-      "meta": "5 systems • approx. 15 minutes • no right or wrong answers",
+      "registerSubtitle": "Create an account to keep your runs together.",
+      "meta": "5 systems • approx. 15 minutes • 3 systems are scored",
       "successMessage": "Account created successfully! Please log in now.",
       "loginTab": "Log In",
       "signupTab": "Sign Up",
@@ -51,7 +51,7 @@
       "submitLogin": "Launch Escape Theta",
       "submitRegister": "Register Operator",
       "guestTitle": "Quick Access",
-      "guestSubtitle": "Enter your name to board immediately. Guest reports are shown once and not saved.",
+      "guestSubtitle": "Enter a name to board immediately. Your results are saved with this name.",
       "submitGuest": "Launch Escape Theta",
       "signedInAs": "Signed in as {{name}}",
       "loginWithZetheta": "Login with Zetheta",
@@ -99,7 +99,7 @@
       "phaseLabel": "System {{num}}",
       "timeLabel": "TIME: {{time}}",
       "multiplierLabel": "MULTIPLIER: x{{multiplier}}",
-      "multiplierTooltip": "Earned by answering consecutive Pattern Core sequences correctly. Increases your score on subsequent systems.",
+      "multiplierTooltip": "Grows with each correct Pattern Core answer in a row. For show only: it does not change your score.",
       "operationalBriefing": "OPERATIONAL BRIEFING",
       "missionStatus": "MISSION STATUS",
       "overallProgress": "Overall Progress",
@@ -129,9 +129,9 @@
       "code": {
         "p1": "PHYS-01",
         "p2": "LOGC-02",
-        "p3": "EQ-03",
-        "p4": "MEM-04",
-        "p5": "ATTN-05",
+        "p3": "COMM-03",
+        "p4": "MTCH-04",
+        "p5": "TRCK-05",
         "default": "CORE"
       }
     },
@@ -147,7 +147,7 @@
       "description": {
         "p1": "Construct a trajectory path. Add Ramps, Springs, or Levers, and rotate them to drop the ball safely into the green target portal.",
         "p2": "Analyze the progression rules of the geometric shapes. Click on the option below that fits the logical sequence pattern.",
-        "p3": "Establish neural sync links to rescue crew survivors. Inspect and talk to Dr. Evelyn, Marcus, and Leo to prioritize your rescue order.",
+        "p3": "Open comms links to the trapped crew. Talk to Dr. Evelyn, Marcus, and Leo, then choose who to rescue first. This system is not scored.",
         "p4": "Match 6 pairs of geometric shape cards. Memorize shape locations during the initial 10-second look, then select matching card numbers (#01-#12) to clear the grid.",
         "p5": "Watch the ball hide under the cup. Track the cups closely as they move and shuffle, then guess which cup slot hides the target ball."
       }
@@ -169,34 +169,34 @@
     },
     "logs": {
       "initial": [
-        "Calibrating cognitive logic engine...",
-        "Ready for candidate response pattern capture...",
-        "Telemetry logging active."
+        "Restoring ship power...",
+        "Consoles ready.",
+        "Your clicks and their timing are being recorded."
       ],
       "telemetryLabel": "SYSTEM TELEMETRY LOG",
       "p1": {
-        "simulationActive": "Physics simulation engine active. Evaluating trial trajectory...",
-        "success": "Objective aligned. Analyzing planning efficiency and logic path.",
-        "failed": "Trajectory deviation detected. Measuring adjustment latency...",
-        "itemPlaced": "Spatial planning active: candidate placed sandbox component ({{count}} items total)."
+        "simulationActive": "Ball released. Following its path...",
+        "success": "The ball reached the portal.",
+        "failed": "The ball missed the portal. Adjust the path and launch again.",
+        "itemPlaced": "Tool placed ({{count}} on the board)."
       },
       "p2": {
-        "playing": "Shape pattern trial initialized. Measuring recognition speed (Trial {{current}}/{{total}}).",
-        "success": "Shape patterns finalized. Calculating reasoning accuracy index."
+        "playing": "Pattern {{current}} of {{total}} on screen.",
+        "success": "All patterns answered. Lighting grid restored."
       },
       "p3": {
-        "inspecting": "Inspecting crew profile. Logging social evaluation choices...",
-        "deciding": "Prioritization protocol active: analyzing candidate value ranking..."
+        "inspecting": "Comms link open.",
+        "deciding": "Rescue team ready. Waiting for your call."
       },
       "p4": {
-        "memorizing": "Memory matrix active. Measuring digit span retention time...",
-        "playing": "Holographic pair matched. Tracking recall rate and click efficiency ({{matched}}/{{total}} cleared).",
-        "success": "Grid decrypted. Memory retention calibration complete."
+        "memorizing": "Cards are face up. Look at where each shape is.",
+        "playing": "Pairs cleared: {{matched}} of {{total}}.",
+        "success": "All pairs found. Archive restored."
       },
       "p5": {
-        "shuffling": "Cylinder tracking: containment pods swapping. Capturing attention tracking accuracy...",
-        "guess": "Selection prompt active. Evaluating tracking focus retention...",
-        "success": "Sentinel core synced. High attention accuracy logged."
+        "shuffling": "The cups are moving. Follow the ball.",
+        "guess": "The cups have stopped. Choose one.",
+        "success": "Correct cup. Signal found."
       }
     },
     "hints": {
@@ -206,7 +206,7 @@
       "p1": "LEVEL 1: Click Ramps, Springs, or Levers to add tools. Move/rotate them. Press LAUNCH BALL to see if the ball drops into the green target portal.",
       "p2": "LEVEL 2: Check shape order, count logic, or spin rates. Click matching answer keys to proceed.",
       "p3": "LEVEL 3: Click Inspect next to all three survivors. Talk to Marcus, Evelyn, and Leo. Once scanned, pick who you prioritize to extract.",
-      "p4": "LEVEL 4: Memorize cards. Click to flip. Select twins to clear pairs. Deducts 5 points per mismatch.",
+      "p4": "LEVEL 4: Memorize cards. Click to flip. Select twins to clear pairs. Each pair of cards you turn over counts as one turn.",
       "p5": "LEVEL 5: Track hidden target nodes. Follow shuffling cylinders. Guess the correct cup slot.",
       "default": "Complete the visual interactions to bypass lockdown."
     },
@@ -256,7 +256,7 @@
         "p2": {
           "1": "Watch the shape pattern demo and click START THE GAME.",
           "2": "Look at the rotating shapes on the screen and choose the option below that fits the pattern.",
-          "3": "Answer all 5 shape patterns, then click SUBMIT ANSWERS."
+          "3": "Answer all 15 shape patterns, then click COMPLETE STAGE."
         },
         "p3": {
           "1": "Watch the scanner animation, then click START THE GAME.",
@@ -290,7 +290,7 @@
         },
         "p3": {
           "inspecting": "INSPECTING: DR. EVELYN",
-          "dialogueResponse": "DIALOGUE RESPONSE: [A] Empathic",
+          "dialogueResponse": "REPLY SENT",
           "preview": "SPATIAL LOCATOR PREVIEW",
           "npcs": {
             "scientist": "Dr. Evelyn",
@@ -299,12 +299,12 @@
           }
         },
         "p4": {
-          "matchAccrued": "QUANTUM MATCH ACCURED: +10 PTS",
-          "preview": "MEMORY GRID PREVIEW"
+          "matchAccrued": "PAIR FOUND",
+          "preview": "CARD GRID PREVIEW"
         },
         "p5": {
           "cupHint": "👇 Cup {{cup}}",
-          "preview": "ATTENTION TRACKER SHUFFLE"
+          "preview": "CUP SHUFFLE PREVIEW"
         },
         "pointingHand": "👇"
       }
@@ -323,7 +323,7 @@
       ],
       "p2": {
         "start": "Start the shape sequence",
-        "trial": "Complete pattern trial {{current}}/5",
+        "trial": "Complete pattern {{current}}/15",
         "final": "Submit final shape patterns"
       },
       "p3": {
@@ -1005,9 +1005,9 @@
   },
   "results": {
     "header": {
-      "badge": "EVALUATION DOSSIER",
-      "title": "Cognitive Assessment Report",
-      "profileLabel": "Candidate Profile:",
+      "badge": "SESSION SUMMARY",
+      "title": "Session summary",
+      "profileLabel": "Player:",
       "playAgain": "Play Again"
     },
     "phases": {
@@ -1019,31 +1019,31 @@
       "phase5": "System 5"
     },
     "status": {
-      "completeTitle": "Assessment Complete",
-      "incompleteTitle": "INCOMPLETE ASSESSMENT",
-      "incompleteDesc": "This report shows no scores until all three scored systems are completed.",
+      "completeTitle": "Run complete",
+      "incompleteTitle": "RUN NOT COMPLETE",
+      "incompleteDesc": "No scores are shown until all three scored systems are completed.",
       "missingModules": "Missing scored systems: {{modules}}"
     },
     "modules": {
-      "engagementTitle": "ENGAGEMENT MODULES",
-      "engagementNotScored": "Engagement — not scored",
+      "engagementTitle": "OTHER SYSTEMS",
+      "engagementNotScored": "Not scored",
       "patternReasoning": {
-        "label": "Pattern Reasoning",
-        "desc": "Accuracy across 15 pattern-continuation trials."
+        "label": "Pattern task",
+        "desc": "Share of the 15 pattern items answered correctly."
       },
       "memoryEfficiency": {
-        "label": "Memory Efficiency",
-        "desc": "Card-matching efficiency vs. the fewest possible moves."
+        "label": "Matching task",
+        "desc": "Turns used in the card-matching task compared with the fewest possible."
       },
       "attention": {
-        "label": "Attention",
-        "desc": "Accuracy tracking the target across 10 shuffle trials."
+        "label": "Tracking task",
+        "desc": "Share of the 10 cup-tracking trials answered correctly."
       }
     },
     "sync": {
-      "saving": "Saving assessment results...",
-      "cloud": "Your assessment results have been successfully saved.",
-      "local": "Your assessment results have been safely saved locally."
+      "saving": "Saving your results...",
+      "cloud": "Your results have been saved.",
+      "local": "The server could not be reached. This run was not saved there."
     },
     "referenceIdPrefix": "Reference ID: #",
     "event": {

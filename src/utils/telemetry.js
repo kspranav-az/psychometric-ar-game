@@ -1,6 +1,5 @@
 /**
- * Behavioral Tracking Engine
- * Records player interactions, decision speeds, hint usage, error rates, and retries.
+ * Records what the player does in each puzzle: every action and its time.
  */
 
 const detectDevice = () => {
@@ -10,60 +9,22 @@ const detectDevice = () => {
   return { input: touch ? 'touch' : 'mouse', viewport };
 };
 
-export const initTelemetry = (username) => {
-  return {
-    username,
-    startTime: Date.now(),
+const PUZZLE_IDS = ['puzzle1', 'puzzle2', 'puzzle3', 'puzzle4', 'puzzle5'];
+
+export const initTelemetry = (username) => ({
+  username,
+  startTime: Date.now(),
+  endTime: null,
+  totalTime: 0,
+  device: detectDevice(),
+  puzzles: Object.fromEntries(PUZZLE_IDS.map((id) => [id, {
+    startTime: null,
     endTime: null,
-    totalTime: 0,
-    device: detectDevice(),
-    synthetic: false,
-    puzzles: {
-      puzzle1: { // Hidden Clue Hunt (Observation)
-        startTime: null,
-        endTime: null,
-        clicks: 0,
-        hintsUsed: 0,
-        errors: 0,
-        foundClues: [], // tracked by ID
-        completed: false,
-      },
-      puzzle2: { // Memory Sequence (Working Memory)
-        startTime: null,
-        endTime: null,
-        attempts: 0, // how many times they tried the sequence
-        successAtAttempt: 0,
-        hintsUsed: 0,
-        errors: 0, // incorrect presses
-        completed: false,
-      },
-      puzzle3: { // Pattern Lock (Logical Reasoning)
-        startTime: null,
-        endTime: null,
-        resets: 0,
-        errors: 0, // failed patterns drawn
-        hintsUsed: 0,
-        completed: false,
-      },
-      puzzle4: { // Timed Escape (Stress Management)
-        startTime: null,
-        endTime: null,
-        timeLeftOnComplete: 0,
-        errors: 0, // wrong keypad codes
-        hintsUsed: 0,
-        completed: false,
-      },
-      puzzle5: { // Emotional Diagnostic Sync (EQ / Empathy)
-        startTime: null,
-        endTime: null,
-        selectedSolutions: [], // tracks ['empathic', 'analytical', 'apathetic'] chosen across stages
-        hintsUsed: 0,
-        completed: false,
-      }
-    },
-    actionsLog: [] // chronological micro-interaction logs
-  };
-};
+    hintsUsed: 0,
+    completed: false,
+  }])),
+  actionsLog: [] // every action in time order
+});
 
 export const logMicroAction = (telemetry, puzzleId, actionType, details = {}) => {
   if (!telemetry) return;

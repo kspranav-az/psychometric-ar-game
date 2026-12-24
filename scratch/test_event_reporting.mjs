@@ -81,7 +81,7 @@ function fullRunPayload(username) {
       },
       actionsLog: [],
     },
-    psychometrics: { complete: true, fluidReasoning: 14 / 15, visualSpatialMemory: 0.75, sustainedAttention: 0.9 },
+    psychometrics: { complete: true, patternTask: 14 / 15, matchingTask: 0.75, trackingTask: 0.9 },
   };
 }
 
@@ -216,7 +216,7 @@ try {
     assert.equal(req.body.activity, 'Escape Thea — Reporting Round');
     assert.equal(req.body.data.eventId, eventId);
     assert.equal(req.body.data.game, GAME_NAME);
-    assert.ok(req.body.data.facets.fluidReasoning);
+    assert.ok(req.body.data.facets.patternTask);
   });
 
   await test('5xx → stays in outbox, drain recovers and delivers on 200-duplicate', async () => {

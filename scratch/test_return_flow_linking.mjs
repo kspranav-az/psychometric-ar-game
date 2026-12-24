@@ -214,7 +214,7 @@ function runPayload(username, { complete = true } = {}) {
   return {
     username, totalTime: 321,
     telemetry: { puzzles: complete ? PUZZLES_DONE : { puzzle2: { completed: true } }, actionsCount: 0, actionsLog: [] },
-    psychometrics: { complete, fluidReasoning: 0.5 },
+    psychometrics: { complete, patternTask: 0.5 },
   };
 }
 async function postRun(cookie, username, opts) {

@@ -2,31 +2,31 @@
   "welcome": {
     "badge": "UNA MISIÓN DE RESCATE DE ZETHETA",
     "title": "Escape Theta",
-    "description": "Una nave llamada Theta se apagó cerca del cinturón exterior. Su baliza logró conectar contigo. Cinco sistemas necesitan una mano humana. No hay nota mínima de aprobación, pero está puntuado, y sales con un informe sobre cómo piensas.",
+    "description": "Una nave llamada Theta se apagó cerca del cinturón exterior. Su baliza logró conectar contigo. Cinco sistemas necesitan una mano humana. Tres de ellos se puntúan, no hay nota mínima y al final recibes un resumen de tu sesión.",
     "phases": [
       {
         "title": "SISTEMA 1: Núcleo de Patrones",
-        "tag": "LÓGICA",
+        "tag": "PATRONES",
         "description": "La cuadrícula de luces solo responde a secuencias. Estudia lo que brilla, adivina qué sigue y el relé se mantiene."
       },
       {
         "title": "SISTEMA 2: Bóveda de Memoria",
-        "tag": "MEMORIA",
+        "tag": "PAREJAS",
         "description": "La mitad del archivo de la nave se corrompió en el salto. Voltea lo que queda y encuentra los pares antes de que la unidad falle."
       },
       {
         "title": "SISTEMA 3: Comunicaciones de Tripulación",
-        "tag": "EMPATÍA",
+        "tag": "SIN PUNTUAR",
         "description": "Tres supervivientes esperan en la línea: una científica, un ingeniero y un niño que nadie registró. Escúchalos a todos y luego decide quién sale primero."
       },
       {
         "title": "SISTEMA 4: Laboratorio de Trayectorias",
-        "tag": "CREATIVIDAD",
+        "tag": "SIN PUNTUAR",
         "description": "Gravedad cero, un solo intento. Traza el camino que lleva la bola exactamente donde tiene que caer."
       },
       {
         "title": "SISTEMA 5: Rastreador de Señales",
-        "tag": "ATENCIÓN",
+        "tag": "SEGUIMIENTO",
         "description": "Seis contenedores en el visor y una sola baliza activa. No le quites el ojo mientras el cinturón se desplaza."
       }
     ],
@@ -34,8 +34,8 @@
       "loginTitle": "Terminal de embarque",
       "registerTitle": "Registrar cuenta",
       "loginSubtitle": "Ingrese sus credenciales para autorizar la sincronización.",
-      "registerSubtitle": "Cree sus credenciales para comenzar los registros del perfil cognitivo.",
-      "meta": "5 sistemas • aprox. 15 minutos • sin respuestas correctas o incorrectas",
+      "registerSubtitle": "Crea una cuenta para guardar juntas tus partidas.",
+      "meta": "5 sistemas • unos 15 minutos • 3 sistemas se puntúan",
       "successMessage": "¡Cuenta creada con éxito! Por favor, inicie sesión ahora.",
       "loginTab": "Iniciar sesión",
       "signupTab": "Registrarse",
@@ -51,7 +51,7 @@
       "submitLogin": "Lanzar Escape Theta",
       "submitRegister": "Registrar operador",
       "guestTitle": "Acceso rápido",
-      "guestSubtitle": "Ingrese su nombre para abordar de inmediato. Los informes de invitados se muestran una sola vez y no se guardan.",
+      "guestSubtitle": "Ingresa un nombre para abordar de inmediato. Tus resultados se guardan con este nombre.",
       "submitGuest": "Lanzar Escape Theta",
       "signedInAs": "Sesión iniciada como {{name}}",
       "loginWithZetheta": "Iniciar sesión con Zetheta",
@@ -99,7 +99,7 @@
       "phaseLabel": "Sistema {{num}}",
       "timeLabel": "TIEMPO: {{time}}",
       "multiplierLabel": "MULTIPLICADOR: x{{multiplier}}",
-      "multiplierTooltip": "Se obtiene al responder correctamente secuencias consecutivas del Núcleo de Patrones. Aumenta tu puntuación en los sistemas posteriores.",
+      "multiplierTooltip": "Crece con cada respuesta correcta seguida en el Núcleo de Patrones. Solo es decorativo: no cambia tu puntuación.",
       "operationalBriefing": "INFORME OPERATIVO",
       "missionStatus": "ESTADO DE LA MISIÓN",
       "overallProgress": "Progreso general",
@@ -129,9 +129,9 @@
       "code": {
         "p1": "PHYS-01",
         "p2": "LOGC-02",
-        "p3": "EQ-03",
-        "p4": "MEM-04",
-        "p5": "ATTN-05",
+        "p3": "COMM-03",
+        "p4": "MTCH-04",
+        "p5": "TRCK-05",
         "default": "CORE"
       }
     },
@@ -147,7 +147,7 @@
       "description": {
         "p1": "Construye una trayectoria. Añade rampas, muelles o palancas, y gíralos para que la bola caiga de forma segura en el portal objetivo verde.",
         "p2": "Analiza las reglas de progresión de las formas geométricas. Haz clic en la opción de abajo que encaje con el patrón de la secuencia lógica.",
-        "p3": "Establece enlaces de sincronización neuronal para rescatar a los supervivientes. Inspecciona y habla con la Dra. Evelyn, Marcus y Leo para priorizar el orden de rescate.",
+        "p3": "Abre enlaces de comunicación con la tripulación atrapada. Habla con la Dra. Evelyn, Marcus y Leo, y luego elige a quién rescatar primero. Este sistema no se puntúa.",
         "p4": "Empareja 6 pares de cartas de formas geométricas. Memoriza la ubicación de las formas durante los 10 segundos iniciales de visualización, luego selecciona los números de carta coincidentes (#01-#12) para limpiar la cuadrícula.",
         "p5": "Observa dónde se esconde la bola bajo el cubilete. Sigue los cubiletes de cerca mientras se mueven y barajan, luego adivina en qué ranura de cubilete se esconde la bola objetivo."
       }
@@ -169,34 +169,34 @@
     },
     "logs": {
       "initial": [
-        "Calibrando el motor de lógica cognitiva...",
-        "Listo para la captura de patrones de respuesta del candidato...",
-        "Registro de telemetría activo."
+        "Restaurando la energía de la nave...",
+        "Consolas listas.",
+        "Se registran tus clics y su tiempo."
       ],
       "telemetryLabel": "REGISTRO DE TELEMETRÍA DEL SISTEMA",
       "p1": {
-        "simulationActive": "Motor de simulación física activo. Evaluando trayectoria de prueba...",
-        "success": "Objetivo alineado. Analizando eficiencia de planificación y ruta lógica.",
-        "failed": "Desviación de trayectoria detectada. Midiendo latencia de ajuste...",
-        "itemPlaced": "Planificación espacial activa: el candidato ha colocado un componente en el sandbox ({{count}} elementos en total)."
+        "simulationActive": "Bola liberada. Siguiendo su trayectoria...",
+        "success": "La bola llegó al portal.",
+        "failed": "La bola no llegó al portal. Ajusta el camino y lánzala de nuevo.",
+        "itemPlaced": "Herramienta colocada ({{count}} en el tablero)."
       },
       "p2": {
-        "playing": "Prueba de patrón de formas inicializada. Midiendo velocidad de reconocimiento (Prueba {{current}}/{{total}}).",
-        "success": "Patrones de formas finalizados. Calculando índice de precisión de razonamiento."
+        "playing": "Patrón {{current}} de {{total}} en pantalla.",
+        "success": "Todos los patrones respondidos. Red de luces restaurada."
       },
       "p3": {
-        "inspecting": "Inspeccionando perfil de la tripulación. Registrando elecciones de evaluación social...",
-        "deciding": "Protocolo de priorización activo: analizando clasificación de valores del candidato..."
+        "inspecting": "Enlace de comunicación abierto.",
+        "deciding": "Equipo de rescate listo. Esperando tu decisión."
       },
       "p4": {
-        "memorizing": "Matriz de memoria activa. Midiendo tiempo de retención de amplitud de dígitos...",
-        "playing": "Par holográfico emparejado. Rastreando tasa de recuerdo y eficiencia de clic ({{matched}}/{{total}} despejados).",
-        "success": "Cuadrícula descifrada. Calibración de retención de memoria completa."
+        "memorizing": "Las cartas están boca arriba. Mira dónde está cada forma.",
+        "playing": "Parejas despejadas: {{matched}} de {{total}}.",
+        "success": "Todas las parejas encontradas. Archivo restaurado."
       },
       "p5": {
-        "shuffling": "Rastreo de cilindros: pods de contención intercambiándose. Capturando precisión de seguimiento de atención...",
-        "guess": "Indicador de selección activo. Evaluando retención de enfoque de rastreo...",
-        "success": "Núcleo centinela sincronizado. Precisión de atención alta registrada."
+        "shuffling": "Los vasos se mueven. Sigue la bola.",
+        "guess": "Los vasos se detuvieron. Elige uno.",
+        "success": "Vaso correcto. Señal encontrada."
       }
     },
     "hints": {
@@ -206,7 +206,7 @@
       "p1": "NIVEL 1: Haz clic en rampas, muelles o palancas para añadir herramientas. Muévelas o rótalas. Pulsa LANZAR BOLA para ver si la bola cae en el portal objetivo verde.",
       "p2": "NIVEL 2: Comprueba el orden de las formas, la lógica de conteo o las tasas de giro. Haz clic en las teclas de respuesta correctas para continuar.",
       "p3": "NIVEL 3: Haz clic en Inspeccionar junto a los tres supervivientes. Habla con Marcus, Evelyn y Leo. Una vez escaneados, elige a quién darás prioridad para extraer.",
-      "p4": "NIVEL 4: Memoriza las cartas. Haz clic para girarlas. Selecciona los gemelos para despejar parejas. Se deducen 5 puntos por cada error.",
+      "p4": "NIVEL 4: Memoriza las cartas. Haz clic para girarlas. Selecciona las iguales para despejar parejas. Cada dos cartas que giras cuentan como un turno.",
       "p5": "NIVEL 5: Rastrea los nodos objetivo ocultos. Sigue los cilindros que se barajan. Adivina la ranura correcta del recipiente.",
       "default": "Completa las interacciones visuales para eludir el bloqueo."
     },
@@ -256,7 +256,7 @@
         "p2": {
           "1": "Mira la demostración del patrón de formas y haz clic en INICIAR EL JUEGO.",
           "2": "Observa las formas giratorias en la pantalla y elige la opción de abajo que encaje con el patrón.",
-          "3": "Responde a los 5 patrones de formas, luego haz clic en ENVIAR RESPUESTAS."
+          "3": "Responde a los 15 patrones de formas y luego haz clic en el botón para completar la etapa."
         },
         "p3": {
           "1": "Mira la animación del escáner, luego haz clic en INICIAR EL JUEGO.",
@@ -290,7 +290,7 @@
         },
         "p3": {
           "inspecting": "INSPECCIONANDO: DRA. EVELYN",
-          "dialogueResponse": "RESPUESTA DE DIÁLOGO: [A] Empática",
+          "dialogueResponse": "RESPUESTA ENVIADA",
           "preview": "VISTA PREVIA DEL LOCALIZADOR ESPACIAL",
           "npcs": {
             "scientist": "Dra. Evelyn",
@@ -299,12 +299,12 @@
           }
         },
         "p4": {
-          "matchAccrued": "EMPAREJAMIENTO CUÁNTICO OBTENIDO: +10 PTS",
-          "preview": "VISTA PREVIA DE CUADRÍCULA DE MEMORIA"
+          "matchAccrued": "PAREJA ENCONTRADA",
+          "preview": "VISTA PREVIA DE LAS CARTAS"
         },
         "p5": {
           "cupHint": "👇 Cubilete {{cup}}",
-          "preview": "VISTA PREVIA DEL RASTREADOR DE ATENCIÓN"
+          "preview": "VISTA PREVIA DE LOS VASOS"
         },
         "pointingHand": "👇"
       }
@@ -323,7 +323,7 @@
       ],
       "p2": {
         "start": "Comenzar la secuencia de formas",
-        "trial": "Completar la prueba de patrón {{current}}/5",
+        "trial": "Completar el patrón {{current}}/15",
         "final": "Enviar los patrones de formas finales"
       },
       "p3": {
@@ -1005,9 +1005,9 @@
   },
   "results": {
     "header": {
-      "badge": "DOSIER DE EVALUACIÓN",
-      "title": "Informe de Evaluación Cognitiva",
-      "profileLabel": "Perfil del candidato:",
+      "badge": "RESUMEN DE LA SESIÓN",
+      "title": "Resumen de la sesión",
+      "profileLabel": "Jugador:",
       "playAgain": "Jugar de nuevo"
     },
     "phases": {
@@ -1019,31 +1019,31 @@
       "phase5": "Sistema 5"
     },
     "status": {
-      "completeTitle": "Evaluación Completada",
-      "incompleteTitle": "EVALUACIÓN INCOMPLETA",
-      "incompleteDesc": "Este informe no muestra puntuaciones hasta que se completen los tres sistemas evaluados.",
+      "completeTitle": "Partida completada",
+      "incompleteTitle": "PARTIDA INCOMPLETA",
+      "incompleteDesc": "No se muestran puntuaciones hasta completar los tres sistemas que se puntúan.",
       "missingModules": "Sistemas evaluados faltantes: {{modules}}"
     },
     "modules": {
-      "engagementTitle": "MÓDULOS DE PARTICIPACIÓN",
-      "engagementNotScored": "Participación — no evaluado",
+      "engagementTitle": "OTROS SISTEMAS",
+      "engagementNotScored": "Sin puntuar",
       "patternReasoning": {
-        "label": "Razonamiento de Patrones",
-        "desc": "Precisión en 15 pruebas de continuación de patrones."
+        "label": "Tarea de patrones",
+        "desc": "Proporción de los 15 patrones respondidos correctamente."
       },
       "memoryEfficiency": {
-        "label": "Eficiencia de Memoria",
-        "desc": "Eficiencia en el juego de cartas respecto al mínimo de movimientos posibles."
+        "label": "Tarea de parejas",
+        "desc": "Turnos usados en la tarea de parejas frente al mínimo posible."
       },
       "attention": {
-        "label": "Atención",
-        "desc": "Precisión siguiendo el objetivo a lo largo de 10 pruebas de barajado."
+        "label": "Tarea de seguimiento",
+        "desc": "Proporción de las 10 pruebas de seguimiento respondidas correctamente."
       }
     },
     "sync": {
-      "saving": "Guardando resultados de la evaluación...",
-      "cloud": "Tus resultados se han guardado correctamente.",
-      "local": "Tus resultados se han guardado localmente."
+      "saving": "Guardando tus resultados...",
+      "cloud": "Tus resultados se han guardado.",
+      "local": "No se pudo contactar con el servidor. Esta partida no se guardó allí."
     },
     "referenceIdPrefix": "ID de Referencia: #",
     "event": {

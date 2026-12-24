@@ -306,8 +306,6 @@ export default function GameScene2D({
           };
         });
       } else if (action === 'select_choice') {
-        const { type } = val;
-        onMicroActionRef.current('puzzle3', 'dialogue_choice', { type });
         setPuzzleState(prev => {
           const currentNPC = prev.p3SelectedNPC;
           const discovered = prev.p3DiscoveredNPCs || [];
@@ -316,10 +314,9 @@ export default function GameScene2D({
             : discovered;
           return {
             ...prev,
-            p3DialogueChoices: [...(prev.p3DialogueChoices || []), type],
             p3DiscoveredNPCs: nextDiscovered,
             p3SelectedNPC: null,
-            p3HelpCount: (prev.p3HelpCount || 0) + 1
+            p3RepliesSent: (prev.p3RepliesSent || 0) + 1
           };
         });
       }
@@ -1675,9 +1672,6 @@ export default function GameScene2D({
                     p3SelectedNPC: npc.id
                   };
                 });
-                if (puzzleState.p3InputHandler) {
-                  puzzleState.p3InputHandler('inspect', { id: npc.id });
-                }
               };
 
               return (
@@ -1815,7 +1809,7 @@ export default function GameScene2D({
                           key={i}
                           onClick={(e) => {
                             e.stopPropagation();
-                            onMicroActionRef.current('puzzle3', 'dialogue_choice', { type: c.type });
+                            // Which reply was chosen is not recorded.
                             setPuzzleState(prev => {
                               const currentNPC = prev.p3SelectedNPC;
                               const discovered = prev.p3DiscoveredNPCs || [];
@@ -1824,15 +1818,11 @@ export default function GameScene2D({
                                 : discovered;
                               return {
                                 ...prev,
-                                p3DialogueChoices: [...(prev.p3DialogueChoices || []), c.type],
                                 p3DiscoveredNPCs: nextDiscovered,
                                 p3SelectedNPC: null,
-                                p3HelpCount: (prev.p3HelpCount || 0) + 1
+                                p3RepliesSent: (prev.p3RepliesSent || 0) + 1
                               };
                             });
-                            if (puzzleState.p3InputHandler) {
-                              puzzleState.p3InputHandler('select_choice', { type: c.type });
-                            }
                           }}
                           className="cyber-button outline-hover-cyan"
                           style={{

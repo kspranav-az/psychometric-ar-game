@@ -57,7 +57,7 @@ function runPayload(username, totalTime) {
       },
       actionsLog: [],
     },
-    psychometrics: { complete: true, fluidReasoning: 1, visualSpatialMemory: 1, sustainedAttention: 1 },
+    psychometrics: { complete: true, patternTask: 1, matchingTask: 1, trackingTask: 1 },
   };
 }
 

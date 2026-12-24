@@ -14,7 +14,7 @@
 //   ✓ deterministic per payload; telemetry kept internal-only (spec §7.2)
 //
 // Audited score inventory (src/utils/scoring.js + PuzzleHUD completion payloads):
-//   psychometrics: fluidReasoning | visualSpatialMemory | sustainedAttention
+//   psychometrics: patternTask | matchingTask | trackingTask
 //     (ratio [0,1], null when module unscored), complete (bool — not a facet)
 //   puzzle2 (15 trials): correctAnswers, totalTrials, incorrectAnswers,
 //     averageResponseTime, maxStreak, trialResults[{correct, responseTime(ms)}]
@@ -73,24 +73,24 @@ export function buildScoreProfile({ psychometrics = {}, telemetry = {}, totalTim
     .filter((key) => puzzles[key]?.completed === true).length;
 
   const facets = {
-    // Dimension scores (psychometrics, verbatim — never re-normalized)
-    fluidReasoning: { score: psychometrics.fluidReasoning ?? null, scale: 'ratio' },
-    visualSpatialMemory: { score: psychometrics.visualSpatialMemory ?? null, scale: 'ratio' },
-    sustainedAttention: { score: psychometrics.sustainedAttention ?? null, scale: 'ratio' },
+    // Task results
+    patternTask: { score: psychometrics.patternTask ?? null, scale: 'ratio' },
+    matchingTask: { score: psychometrics.matchingTask ?? null, scale: 'ratio' },
+    trackingTask: { score: psychometrics.trackingTask ?? null, scale: 'ratio' },
 
-    // P2 — Pattern Core / Fluid Reasoning task performance
+    // P2 — Pattern Core
     p2Accuracy: { score: p2TotalTrials > 0 ? round4(p2Correct / p2TotalTrials) : null, scale: 'ratio' },
     p2AverageResponseTimeMs: { score: typeof p2.averageResponseTime === 'number' ? Math.round(p2.averageResponseTime) : null, scale: 'raw' },
     p2ResponseTimeMsP50: { score: percentile(p2Latencies, 0.5), scale: 'raw' },
     p2ResponseTimeMsP90: { score: percentile(p2Latencies, 0.9), scale: 'raw' },
     p2MaxStreak: { score: typeof p2.maxStreak === 'number' ? p2.maxStreak : null, scale: 'raw' },
 
-    // P4 — Memory Vault / Visual-Spatial Working Memory task performance
+    // P4 — Memory Vault
     p4TotalMoves: { score: typeof p4.totalMoves === 'number' ? p4.totalMoves : null, scale: 'raw' },
     p4PairsMatched: { score: typeof p4.pairsMatched === 'number' ? p4.pairsMatched : null, scale: 'raw' },
     p4TimeRemainingSeconds: { score: typeof p4.timeRemaining === 'number' ? Math.round(p4.timeRemaining) : null, scale: 'raw' },
 
-    // P5 — Signal Tracker / Sustained Attention task performance
+    // P5 — Signal Tracker
     p5Accuracy: { score: typeof p5.accuracy === 'number' ? round4(p5.accuracy) : (p5Trials > 0 ? round4(p5Successes / p5Trials) : null), scale: 'ratio' },
     p5Successes: { score: p5Trials > 0 || typeof p5.successes === 'number' ? p5Successes : null, scale: 'raw' },
     p5Errors: { score: typeof p5.totalErrors === 'number' ? p5.totalErrors : null, scale: 'raw' },
