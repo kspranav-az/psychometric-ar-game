@@ -15,7 +15,7 @@ createRoot(document.getElementById('root-complete')).render(
     telemetry={telemetry}
     dbSyncStatus={dbSync}
     session={session}
-    psychometrics={{ complete: true, fluidReasoning: 0.8, visualSpatialMemory: 0.5, sustainedAttention: 0.9 }}
+    psychometrics={{ complete: true, patternTask: 0.8, matchingTask: 0.5, trackingTask: 0.9 }}
     onRestart={() => {}}
   />
 );
@@ -24,7 +24,7 @@ createRoot(document.getElementById('root-incomplete')).render(
   <ResultsDashboard
     telemetry={telemetry}
     dbSyncStatus={null}
-    psychometrics={{ complete: false, fluidReasoning: null, visualSpatialMemory: 0.5, sustainedAttention: null }}
+    psychometrics={{ complete: false, patternTask: null, matchingTask: 0.5, trackingTask: null }}
     onRestart={() => {}}
   />
 );

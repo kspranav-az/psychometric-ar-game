@@ -74,7 +74,6 @@ export const saveAssessmentResult = async (telemetry, psychometrics, { eventRun 
     timestamp: new Date().toISOString(),
     totalTime: telemetry.totalTime,
     device: telemetry.device || null,
-    synthetic: telemetry.synthetic === true,
     telemetry: {
       puzzles: telemetry.puzzles,
       actionsCount: telemetry.actionsLog.length,

@@ -77,7 +77,7 @@ function fullRunPayload(username, totalTime = 420) {
       },
       actionsLog: [{ timestamp: 1, puzzleId: 'puzzle1', actionType: 'start' }],
     },
-    psychometrics: { complete: true, fluidReasoning: 0.9231, visualSpatialMemory: 0.6667, sustainedAttention: 0.8 },
+    psychometrics: { complete: true, patternTask: 0.9231, matchingTask: 0.6667, trackingTask: 0.8 },
   };
 }
 
@@ -126,7 +126,7 @@ try {
   await test('unit: facet inventory — every audited score type present, P1/P3 never fabricated', () => {
     const { psychometrics, telemetry, totalTime } = fullRunPayload('u');
     const p = buildScoreProfile({ psychometrics, telemetry, totalTime, event: { name: 'R' } });
-    for (const k of ['fluidReasoning', 'visualSpatialMemory', 'sustainedAttention',
+    for (const k of ['patternTask', 'matchingTask', 'trackingTask',
       'p2Accuracy', 'p2AverageResponseTimeMs', 'p2ResponseTimeMsP50', 'p2ResponseTimeMsP90', 'p2MaxStreak',
       'p4TotalMoves', 'p4PairsMatched', 'p4TimeRemainingSeconds',
       'p5Accuracy', 'p5Successes', 'p5Errors', 'completion']) {
@@ -135,9 +135,9 @@ try {
     }
     assert.ok(!('p1Score' in p.facets) && !('puzzle1' in p.facets) && !('p3Score' in p.facets));
     // dimension scores flow verbatim
-    assert.equal(p.facets.fluidReasoning.score, 0.9231);
-    assert.equal(p.facets.visualSpatialMemory.score, 0.6667);
-    assert.equal(p.facets.sustainedAttention.score, 0.8);
+    assert.equal(p.facets.patternTask.score, 0.9231);
+    assert.equal(p.facets.matchingTask.score, 0.6667);
+    assert.equal(p.facets.trackingTask.score, 0.8);
     // latency percentiles exclude the anticipatory 150ms trial
     assert.ok(p.facets.p2ResponseTimeMsP50.score > 300);
     assert.equal(p.facets.completion.score, 1);
@@ -150,7 +150,7 @@ try {
     assert.equal(p.durationSeconds, 604800);
     const q = buildScoreProfile({ psychometrics: {}, telemetry: {}, totalTime: -5, event: {} });
     assert.equal(q.durationSeconds, 0);
-    assert.equal(p.facets.fluidReasoning.score, null);
+    assert.equal(p.facets.patternTask.score, null);
   });
 
   await test('unit: isRunCompleted requires complete=true AND all five puzzles', () => {
@@ -223,7 +223,7 @@ try {
     const payload = fullRunPayload(username);
     delete payload.telemetry.puzzles.puzzle4;
     delete payload.telemetry.puzzles.puzzle5;
-    payload.psychometrics = { complete: false, fluidReasoning: 0.5, visualSpatialMemory: null, sustainedAttention: null };
+    payload.psychometrics = { complete: false, patternTask: 0.5, matchingTask: null, trackingTask: null };
 
     const res = await fetch(`http://localhost:${BACKEND_PORT}/api/assessments`, {
       method: 'POST', headers: { 'content-type': 'application/json', cookie }, body: JSON.stringify(payload),

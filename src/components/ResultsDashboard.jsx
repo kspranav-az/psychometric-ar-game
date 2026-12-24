@@ -37,36 +37,36 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
   }, [complete]);
 
   const moduleDisplayNames = {
-    fluidReasoning: t('results.phases.phase1'),      // P2 Pattern Core
-    visualSpatialMemory: t('results.phases.phase2'), // P4 Memory Vault
-    sustainedAttention: t('results.phases.phase5')   // P5 Signal Tracker
+    patternTask: t('results.phases.phase1'),      // P2 Pattern Core
+    matchingTask: t('results.phases.phase2'), // P4 Memory Vault
+    trackingTask: t('results.phases.phase5')   // P5 Signal Tracker
   };
 
   const missingModules = complete ? [] : [
-    psychometrics?.fluidReasoning === null && moduleDisplayNames.fluidReasoning,
-    psychometrics?.visualSpatialMemory === null && moduleDisplayNames.visualSpatialMemory,
-    psychometrics?.sustainedAttention === null && moduleDisplayNames.sustainedAttention
+    psychometrics?.patternTask === null && moduleDisplayNames.patternTask,
+    psychometrics?.matchingTask === null && moduleDisplayNames.matchingTask,
+    psychometrics?.trackingTask === null && moduleDisplayNames.trackingTask
   ].filter(Boolean);
 
   const scoreCards = [
     {
       key: 'patternReasoning',
       icon: <Star size={22} style={{ color: 'var(--accent-cyan)' }} />,
-      score: psychometrics?.fluidReasoning,
+      score: psychometrics?.patternTask,
       label: t('results.modules.patternReasoning.label'),
       desc: t('results.modules.patternReasoning.desc')
     },
     {
       key: 'memoryEfficiency',
       icon: <Database size={22} style={{ color: 'var(--accent-green)' }} />,
-      score: psychometrics?.visualSpatialMemory,
+      score: psychometrics?.matchingTask,
       label: t('results.modules.memoryEfficiency.label'),
       desc: t('results.modules.memoryEfficiency.desc')
     },
     {
       key: 'attention',
       icon: <CheckCircle2 size={22} style={{ color: 'var(--accent-purple)' }} />,
-      score: psychometrics?.sustainedAttention,
+      score: psychometrics?.trackingTask,
       label: t('results.modules.attention.label'),
       desc: t('results.modules.attention.desc')
     }

@@ -21,7 +21,7 @@ check('perfect run', calculatePsychometrics({
     puzzle4: { completed: true, totalMoves: 12 },
     puzzle5: { completed: true, trialResults: Array(10).fill({ success: true }) }
   }
-}), { complete: true, fluidReasoning: 1, visualSpatialMemory: 1, sustainedAttention: 1 });
+}), { complete: true, patternTask: 1, matchingTask: 1, trackingTask: 1 });
 
 // 2. All-wrong run
 check('all-wrong run', calculatePsychometrics({
@@ -30,7 +30,7 @@ check('all-wrong run', calculatePsychometrics({
     puzzle4: { completed: true, totalMoves: 48 },
     puzzle5: { completed: true, trialResults: Array(10).fill({ success: false }) }
   }
-}), { complete: true, fluidReasoning: 0, visualSpatialMemory: 0.25, sustainedAttention: 0 });
+}), { complete: true, patternTask: 0, matchingTask: 0.25, trackingTask: 0 });
 
 // 3. Mixed P2 (10/15 correct), P4 24 flips (0.5), P5 7/10
 check('mixed run', calculatePsychometrics({
@@ -44,7 +44,7 @@ check('mixed run', calculatePsychometrics({
       ...Array(7).fill({ success: true }), ...Array(3).fill({ success: false })
     ] }
   }
-}), { complete: true, fluidReasoning: 10 / 15, visualSpatialMemory: 0.5, sustainedAttention: 0.7 });
+}), { complete: true, patternTask: 10 / 15, matchingTask: 0.5, trackingTask: 0.7 });
 
 // 4. Missing module → incomplete
 {
@@ -55,11 +55,11 @@ check('mixed run', calculatePsychometrics({
       // puzzle5 missing
     }
   });
-  check('missing module → incomplete', { complete: r.complete, sa: r.sustainedAttention },
+  check('missing module → incomplete', { complete: r.complete, sa: r.trackingTask },
     { complete: false, sa: null });
 }
 
-// 5. All P2 latencies < 300 ms → fluidReasoning null → incomplete
+// 5. All P2 latencies < 300 ms → patternTask null → incomplete
 {
   const r = calculatePsychometrics({
     puzzles: {
@@ -68,7 +68,7 @@ check('mixed run', calculatePsychometrics({
       puzzle5: { completed: true, trialResults: Array(10).fill({ success: true }) }
     }
   });
-  check('anticipatory-only P2 → null Gf, incomplete', { complete: r.complete, gf: r.fluidReasoning },
+  check('anticipatory-only P2 → null Gf, incomplete', { complete: r.complete, gf: r.patternTask },
     { complete: false, gf: null });
 }
 
@@ -83,7 +83,7 @@ check('partial anticipatory discard', calculatePsychometrics({
     puzzle4: { completed: true, totalMoves: 12 },
     puzzle5: { completed: true, trialResults: Array(10).fill({ success: true }) }
   }
-}).fluidReasoning, 9 / 12);
+}).patternTask, 9 / 12);
 
 // 7. P4 perfect (12 flips) → 1.0 (no division by zero)
 check('P4 perfect flips', calculatePsychometrics({
@@ -92,7 +92,7 @@ check('P4 perfect flips', calculatePsychometrics({
     puzzle4: { completed: true, totalMoves: 12 },
     puzzle5: { completed: true, trialResults: Array(10).fill({ success: true }) }
   }
-}).visualSpatialMemory, 1);
+}).matchingTask, 1);
 
 // 8. Skipped/false completed flags → nulls
 {
@@ -103,13 +103,13 @@ check('P4 perfect flips', calculatePsychometrics({
       puzzle5: { completed: true, trialResults: Array(10).fill({ success: true }) }
     }
   });
-  check('uncompleted P2 ignored', { complete: r.complete, gf: r.fluidReasoning },
+  check('uncompleted P2 ignored', { complete: r.complete, gf: r.patternTask },
     { complete: false, gf: null });
 }
 
 // 9. Empty telemetry
 check('empty telemetry', calculatePsychometrics({ puzzles: {} }),
-  { complete: false, fluidReasoning: null, visualSpatialMemory: null, sustainedAttention: null });
+  { complete: false, patternTask: null, matchingTask: null, trackingTask: null });
 
 if (failures > 0) {
   console.log(`\n${failures} test(s) FAILED`);

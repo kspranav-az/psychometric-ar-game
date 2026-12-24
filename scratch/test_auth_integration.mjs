@@ -135,7 +135,7 @@ const ASSESSMENT = (username) => ({
   device: { input: 'mouse', viewport: 'large' },
   synthetic: false,
   telemetry: { puzzles: {}, actionsCount: 0, actionsLog: [] },
-  psychometrics: { complete: false, fluidReasoning: null, visualSpatialMemory: null, sustainedAttention: null },
+  psychometrics: { complete: false, patternTask: null, matchingTask: null, trackingTask: null },
 });
 
 // ── Boot infrastructure ──────────────────────────────────────────────────────
