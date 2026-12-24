@@ -1,0 +1,134 @@
+# Result Record plan: Escape Room
+
+Date: 26 December 2026. For the agent working on this repo.
+
+Goal: make this game's results presentable to employers. That means consent, trustworthy numbers, one standard document per run (the Result Record), and a way to send it to ZeTheta and Zeckathon.
+
+**Read first, in this order:**
+1. `RESULT_RECORD_STANDARD.md` in this folder. It defines the consent screen, the record format, the wording rules, the hosted page and the payload rules. This plan only adds what is specific to this game.
+2. This file.
+
+File and line references below come from a code read on 25 December 2026 at commit `5e3cbce`. Confirm each one before changing it; the code may have moved.
+
+Work phase by phase. After each phase run the checks (`npm run build` in the repo root. This repo has no tests; Phase 2 adds the first ones for scoring) and report to the owner before starting the next. Rules for commits, branches and pushes are in section 13 of the standard.
+
+## Where this game stands
+
+| | |
+|---|---|
+| Report today | An on-screen "Evaluation Dossier" (`src/components/ResultsDashboard.jsx`). No download. |
+| Evidence level today | 0 |
+| Level after this plan | 1, once scoring runs on the server |
+| Score sent to ZeTheta and Zeckathon | Fixed at 0 out of 100 for every player (`server/events/scoreProfile.js:103`), plus the three task values and timings |
+| Consent today | None |
+
+## Phase 0: stop the harm
+
+Small changes that remove untrue statements, unsupported claims and data leaving the game without a basis. Do these first, as one or two small pull requests.
+
+- [ ] Rename "EVALUATION DOSSIER", "Cognitive Assessment Report" and "Candidate Profile:" (`public/locales/en/translation.json` and hi, es, gu) to "Session summary" and "Player".
+- [ ] Remove the EMPATHY and CREATIVITY tags from the welcome screen and "you leave with a report on how you think". Those two modules are not scored.
+- [ ] Remove in-play text "analyzing candidate value ranking" and "Logging social evaluation choices".
+- [ ] The guest screen says "Guest reports are shown once and not saved". They are saved to Postgres and to the browser (`server/index.js:970`; `src/firebase.js:88-92`). Correct the text, or stop saving guest runs.
+- [ ] The welcome form says "no right or wrong answers" while the description says "it is scored". Keep one true statement.
+- [ ] Stop storing the rescue choice (child, scientist, engineer) and dialogue choices from puzzle 3; nothing uses them.
+- [ ] Rename the internal facet names `fluidReasoning`, `visualSpatialMemory`, `sustainedAttention` (`src/utils/scoring.js:18-25`) to `patternTask`, `matchingTask`, `trackingTask` before they are sent anywhere else.
+
+## Phase 1: consent, age and the player's data
+
+Build exactly what sections 4, 5 and 6 of the standard describe:
+
+- [ ] Notice screen before the first run, with the two choices and the age question.
+- [ ] Consent table (additive migration) with the fields in section 4.3.
+- [ ] "My data": view, download, change sharing, delete.
+- [ ] `DATA_RETENTION_DAYS` setting (default 365) and a scheduled purge.
+- [ ] Privacy policy link and contact on the notice screen (ask the owner for the address and contact).
+
+Specific to this game:
+
+- [ ] Game-specific line for the notice: "Every click and its timing in each puzzle."
+- [ ] Runs are also copied to browser localStorage and, if configured, Firestore (`src/firebase.js:88-133`). Find out whether Firestore is configured in production; remove the fallback or cover it in delete and retention.
+- [ ] The event leaderboard is public and shows usernames (`server/index.js:562-586`). Show handles.
+
+## Phase 2: trustworthy numbers
+
+Nothing enters the record until it is computed on the server from raw actions (rule 4 of the standard).
+
+- [ ] **Score on the server.** `POST /api/assessments` stores `psychometrics` exactly as the browser sends it (`server/index.js:970-977`). Move the formulas in `src/utils/scoring.js:27-47` to the server and compute from the stored action log and per-trial data. Ignore any score the browser sends.
+- [ ] **Check the log.** Reject or flag a run whose log is impossible: fewer events than the puzzles need, trials faster than the animation allows, times out of order.
+- [ ] **Matching formula.** Memory = min(1, 12 ÷ totalMoves), but `totalMoves` counts pair-turns (`src/components/GameScene2D.jsx:342-346`), so the fewest possible is 6 and anyone under 12 gets 100%. Use 6 as the minimum, and count turns across retries (`src/components/PuzzleHUD.jsx:1634-1646` resets them).
+- [ ] **Pattern task replays.** 15 fixed items, and the right option is revealed after an error. Record the attempt number; shuffle item order and option positions per run.
+- [ ] **Tracking task difficulty.** Swap count and speed per trial are not stored (`GameScene2D.jsx:485-506`). Store them so the 10 trials can be described.
+- [ ] **Touch.** Puzzle 1 has mouse handlers only (`GameScene2D.jsx:1482-1485`) and is required to complete. Add touch handlers.
+- [ ] The `synthetic` flag is client-supplied (`server/index.js:864`). Remove it or set it on the server.
+- [ ] **Contest score.** Replace the fixed 0 with the mean of the three task results as a percentage, out of 100 (owner decision: a plain score, no ranking claim).
+
+## Phase 3: the Result Record
+
+Build the record described in section 7 of the standard, with this content. Write the facts and statement rules into a rule sheet in the repo (`docs/RESULT_RECORD_RULES.md`), with `rulesVersion: 1`.
+
+**Task text**
+
+> The player completed five short puzzles. Three were scored: a pattern task with 15 items, a card-matching task with 6 pairs, and a tracking task with 10 trials.
+
+**Facts**
+
+| id | Label | Value | Out of |
+|---|---|---|---|
+| `pattern_correct` | Pattern items answered correctly | count | 15 |
+| `pairs_found` | Card pairs found | count | 6 |
+| `matching_turns` | Turns used in the matching task (fewest possible is 6) | count | |
+| `tracking_correct` | Tracking trials answered correctly | count | 10 |
+| `puzzles_completed` | Puzzles completed | count | 5 |
+| `hints_used` | Hints used | count | |
+| `timeouts` | Puzzles that ran out of time | count | 5 |
+
+**Session statements**
+
+| id | Condition | Minimum data | Text |
+|---|---|---|---|
+| `matching_turns` | all 6 pairs found | task completed | "Completed the matching task in {n} turns; the fewest possible is 6." |
+| `pattern_streak` | longest run of correct answers ≥ 5 | 15 items | "Answered {n} pattern items in a row correctly." |
+| `hints` | hints ≥ 1 | any | "Used {n} hints." |
+| `retries` | a puzzle was retried after a time-out | any | "{n} puzzles were retried after running out of time." |
+
+**Conditions to record:** Touch or mouse, language, hints, time-outs, retries, attempt number.
+
+**Removed from the record, the payloads and anything an employer can open**
+
+- The three percentages shown as "Pattern Reasoning", "Memory Efficiency" and "Attention": show the counts above with task names.
+- Any wording about thinking, reasoning ability, memory capacity or attention as properties of the person.
+- Puzzle 3 choices are not recorded and not shown.
+
+**How to read this (fixed text):** what the record shows is the task text plus "the counts above are taken from the server's record of the run". What it does not show: "how the player would perform on a different task, on another day, or in a job". Then the standard caution.
+
+## Phase 4: the hosted page
+
+Build section 9 of the standard: `/r/<token>`, `/verify/<recordId>`, the "My data" list with copy-link and PDF, and the withdrawn page.
+
+- [ ] `ResultsDashboard.jsx` becomes the player's view of the stored record. Add the PDF through the print stylesheet.
+
+## Phase 5: sending it out
+
+Apply section 10 of the standard to both reporters:
+
+- [ ] `server/practice/report.js:30-43` and `server/events/report.js:27-45`: apply the three cases.
+- [ ] Contest score: mean of the three task percentages, out of 100, computed on the server.
+- [ ] Allowed keys in `data.facets`: patternTask, matchingTask, trackingTask, their counts, hints, completion. Remove the P50 and P90 response times and maximum streak.
+- [ ] Add `RESULT_RECORD_REPORTING` (default off) and `DATA_RETENTION_DAYS` to `.env.example`, and list them for the deployment session.
+- [ ] Tests assert the exact payload for the three cases in section 10: adult with consent, adult without, minor or unknown.
+
+## Done when
+
+- [ ] Every box in section 12 of the standard is ticked, with a test for each.
+- [ ] Every box in this plan is ticked.
+- [ ] A request that posts a perfect `psychometrics` object with an empty log is rejected or scored from the log.
+- [ ] Puzzle 1 can be completed on a phone.
+- [ ] Scoring has unit tests.
+- [ ] The repo's own docs describe the consent step, the record and the new settings.
+
+## Questions to put to the owner before or during the work
+
+1. Confirm the contest score: mean of the three task percentages.
+2. Should guest runs be saved at all? If not, the simplest fix is to stop storing them.
+3. Is Firestore configured in production?
