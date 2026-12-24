@@ -26,13 +26,21 @@ Work phase by phase. After each phase run the checks (`npm run build` in the rep
 
 Small changes that remove untrue statements, unsupported claims and data leaving the game without a basis. Do these first, as one or two small pull requests.
 
-- [ ] Rename "EVALUATION DOSSIER", "Cognitive Assessment Report" and "Candidate Profile:" (`public/locales/en/translation.json` and hi, es, gu) to "Session summary" and "Player".
-- [ ] Remove the EMPATHY and CREATIVITY tags from the welcome screen and "you leave with a report on how you think". Those two modules are not scored.
-- [ ] Remove in-play text "analyzing candidate value ranking" and "Logging social evaluation choices".
-- [ ] The guest screen says "Guest reports are shown once and not saved". They are saved to Postgres and to the browser (`server/index.js:970`; `src/firebase.js:88-92`). Correct the text, or stop saving guest runs.
-- [ ] The welcome form says "no right or wrong answers" while the description says "it is scored". Keep one true statement.
-- [ ] Stop storing the rescue choice (child, scientist, engineer) and dialogue choices from puzzle 3; nothing uses them.
-- [ ] Rename the internal facet names `fluidReasoning`, `visualSpatialMemory`, `sustainedAttention` (`src/utils/scoring.js:18-25`) to `patternTask`, `matchingTask`, `trackingTask` before they are sent anywhere else.
+- [x] Rename "EVALUATION DOSSIER", "Cognitive Assessment Report" and "Candidate Profile:" (`public/locales/en/translation.json` and hi, es, gu) to "Session summary" and "Player".
+- [x] Remove the EMPATHY and CREATIVITY tags from the welcome screen and "you leave with a report on how you think". Those two modules are not scored.
+- [x] Remove in-play text "analyzing candidate value ranking" and "Logging social evaluation choices".
+- [x] The guest screen says "Guest reports are shown once and not saved". They are saved to Postgres and to the browser (`server/index.js:970`; `src/firebase.js:88-92`). Correct the text, or stop saving guest runs.
+- [x] The welcome form says "no right or wrong answers" while the description says "it is scored". Keep one true statement.
+- [x] Stop storing the rescue choice (child, scientist, engineer) and dialogue choices from puzzle 3; nothing uses them.
+- [x] Rename the internal facet names `fluidReasoning`, `visualSpatialMemory`, `sustainedAttention` (`src/utils/scoring.js:18-25`) to `patternTask`, `matchingTask`, `trackingTask` before they are sent anywhere else.
+
+Notes on phase 0 (26 December 2026):
+
+- The guest text was corrected and guest runs are still saved (owner question 2).
+- Other untrue statements found and removed: "Increases your score on subsequent systems", "Deducts 5 points per mismatch", "+10 PTS", "Answer all 5 shape patterns" (there are 15), and the telemetry-style log lines about measuring the player.
+- The two unscored systems now carry the tag NOT SCORED.
+- `scratch/test_wording.mjs` checks every string in all four languages.
+- Correction to this plan: the repo does have tests, 11 suites in `scratch/`, run by `scratch/run_all_tests.sh`.
 
 ## Phase 1: consent, age and the player's data
 
