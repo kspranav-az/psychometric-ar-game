@@ -8,7 +8,10 @@ import EventLeaveControl from './components/EventLeaveControl';
 import { loadSession } from './session';
 import { initTelemetry, logMicroAction, finalizeTelemetry } from './utils/telemetry';
 import { calculatePsychometrics } from './utils/scoring';
-import { saveAssessmentResult } from './firebase';
+import { saveRun, expireOldCopies } from './saveRun';
+import { loadConsent, loadNoticeInfo } from './consent';
+import NoticeScreen from './components/NoticeScreen';
+import MyData from './components/MyData';
 
 const CARD_TYPES = [
   { shape: 'sphere', color: '#00e5ff' },
@@ -237,7 +240,7 @@ const initializePuzzleState = () => {
 export const PUZZLE_SEQUENCE = [2, 4, 3, 1, 5];
 
 export default function App() {
-  const [screen, setScreen] = useState('welcome'); // 'welcome' | 'playing' | 'results'
+  const [screen, setScreen] = useState('welcome'); // 'welcome' | 'notice' | 'playing' | 'results' | 'mydata'
   const [username, setUsername] = useState('');
   const [playMode, setPlayMode] = useState('sandbox');
   const [activePuzzle, setActivePuzzle] = useState(PUZZLE_SEQUENCE[0]);
@@ -260,6 +263,11 @@ export default function App() {
     loadSession().then((user) => { sessionRef.current = user; setSession(user); });
   }, []);
   const isEventSession = session?.origin === 'zeckathon';
+  const pendingStart = useRef(null); // { username, playMode } while the notice is open
+  const [startError, setStartError] = useState(false);
+  useEffect(() => {
+    loadNoticeInfo().then((n) => expireOldCopies(n.retentionDays)).catch(() => {});
+  }, []);
 
   useEffect(() => {
     window.puzzleState = puzzleState;
@@ -288,9 +296,28 @@ export default function App() {
     }
   }, [activePuzzle]);
 
-  const handleStartGame = ({ username, playMode }) => {
+  // Every start goes through the consent check: the notice opens before the
+  // first run and again when its wording version changes.
+  const handleStartGame = async (start) => {
+    setStartError(false);
     // The player may have just signed in (guest/local) — refresh the session view.
-    loadSession({ refresh: true }).then((user) => { sessionRef.current = user; setSession(user); });
+    const user = await loadSession({ refresh: true });
+    sessionRef.current = user;
+    setSession(user);
+    try {
+      const { consent } = await loadConsent();
+      if (consent.needed) {
+        pendingStart.current = start;
+        setScreen('notice');
+        return;
+      }
+      beginRun(start);
+    } catch {
+      setStartError(true);
+    }
+  };
+
+  const beginRun = ({ username, playMode }) => {
     setUsername(username);
     setPlayMode(playMode);
     
@@ -337,14 +364,12 @@ export default function App() {
         setScreen('results');
 
         setDbSyncStatus({ loading: true });
-        saveAssessmentResult(completedTelemetry, computedTraits, {
-          eventRun: sessionRef.current?.origin === 'zeckathon',
-        })
+        saveRun(completedTelemetry, computedTraits)
           .then(status => {
             setDbSyncStatus(status);
           })
           .catch(err => {
-            setDbSyncStatus({ success: false, mode: 'local', error: err.message });
+            setDbSyncStatus({ success: false, report: 'failed', error: err.message });
           });
       }, 3000);
     }
@@ -365,7 +390,31 @@ export default function App() {
   return (
     <>
       {screen === 'welcome' && (
-        <WelcomeScreen onStart={handleStartGame} />
+        <WelcomeScreen onStart={handleStartGame} startError={startError} onOpenMyData={() => setScreen('mydata')} />
+      )}
+
+      {screen === 'notice' && (
+        <NoticeScreen
+          onAccepted={() => {
+            const start = pendingStart.current;
+            pendingStart.current = null;
+            if (start) beginRun(start);
+            else setScreen('mydata'); // opened from My data to answer again
+          }}
+          onCancel={() => { setScreen(pendingStart.current ? 'welcome' : 'mydata'); pendingStart.current = null; }}
+        />
+      )}
+
+      {screen === 'mydata' && (
+        <MyData
+          onBack={() => setScreen('welcome')}
+          onAnswerAgain={() => { pendingStart.current = null; setScreen('notice'); }}
+          onDeleted={async () => {
+            sessionRef.current = await loadSession({ refresh: true });
+            setSession(sessionRef.current);
+            handleRestart();
+          }}
+        />
       )}
       
       {screen === 'playing' && (
@@ -405,6 +454,7 @@ export default function App() {
           psychometrics={psychometrics}
           dbSyncStatus={dbSyncStatus}
           onRestart={handleRestart}
+          onOpenMyData={() => setScreen('mydata')}
           session={session}
         />
       )}

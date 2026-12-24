@@ -51,7 +51,7 @@
       "submitLogin": "Lanzar Escape Theta",
       "submitRegister": "Registrar operador",
       "guestTitle": "Acceso rápido",
-      "guestSubtitle": "Ingresa un nombre para abordar de inmediato. Tus resultados se guardan con este nombre.",
+      "guestSubtitle": "Ingresa un nombre para abordar de inmediato. Tus resultados se guardan con este nombre; puedes verlos, descargarlos o borrarlos en \"Mis datos\".",
       "submitGuest": "Lanzar Escape Theta",
       "signedInAs": "Sesión iniciada como {{name}}",
       "loginWithZetheta": "Iniciar sesión con Zetheta",
@@ -72,7 +72,8 @@
       "zeckathon_run_in_progress": "Ya tienes una partida en curso en este evento. Termínala o vuelve a entrar desde la página de Zeckathon.",
       "zeckathon_auth_failed": "Error de inicio de sesión. Vuelve a entrar desde la página de Zeckathon.",
       "zeckathon_generic": "Error de inicio de sesión. Vuelve a entrar desde la página de Zeckathon.",
-      "backToZeckathon": "Volver a Zeckathon"
+      "backToZeckathon": "Volver a Zeckathon",
+      "start": "El juego no pudo empezar porque el servidor no respondió. Inténtalo de nuevo."
     },
     "language": {
       "label": "Cambiar idioma",
@@ -89,7 +90,8 @@
       "colPlayer": "Jugador",
       "colScore": "Puntuación",
       "colTime": "Tiempo",
-      "empty": "Aún no hay rondas completadas. ¡Sé el primero!"
+      "empty": "Aún no hay rondas completadas. ¡Sé el primero!",
+      "you": "(tú)"
     }
   },
   "hud": {
@@ -1062,5 +1064,74 @@
       "recorded": "Tu intento está guardado en ZeTheta.",
       "pending": "Tu intento aparecerá en ZeTheta en breve."
     }
+  },
+  "notice": {
+    "title": "Qué registra este juego",
+    "records": "Tus elecciones y respuestas, cuánto tardaste y el tipo de dispositivo que usaste. Si inicias sesión, tu nombre y tu correo se guardan con tus resultados.",
+    "gameSpecific": "Cada clic y su momento en cada puzle. También el idioma en que juegas y, si juegas como invitado, el nombre que escribes.",
+    "whoTitle": "Quién recibe tus resultados",
+    "who": "Si vienes de ZeTheta o Zeckathon, tu puntuación de esta partida se envía a esa plataforma.",
+    "ageQuestion": "¿Tienes 18 años o más?",
+    "yes": "Sí",
+    "no": "No",
+    "choicesTitle": "Tus opciones",
+    "recordingLabel": "Acepto que este juego registre mi partida como se describe arriba.",
+    "recordingNeeded": "(necesario para jugar)",
+    "shareLabel": "Acepto que mi registro de resultados se muestre a empresas y reclutadores a través de ZeTheta, Zeckathon o un enlace que yo comparta.",
+    "optional": "(opcional)",
+    "shareUnavailable": "Solo los jugadores de 18 años o más pueden elegir mostrar su registro a empresas.",
+    "rights": "Puedes ver, descargar o borrar tus datos, o cambiar estas opciones, en cualquier momento en \"Mis datos\".",
+    "keptYear": "Los resultados se guardan durante un año.",
+    "keptDays": "Los resultados se guardan durante {{days}} días.",
+    "questions": "Preguntas o quejas:",
+    "contactMissing": "[contacto aún sin definir]",
+    "privacyPolicy": "Política de privacidad",
+    "policyMissing": "[dirección de la política de privacidad aún sin definir]",
+    "continue": "Continuar",
+    "back": "Volver",
+    "error": "No se pudo guardar tu respuesta. Recarga la página e inténtalo de nuevo."
+  },
+  "mydata": {
+    "title": "Mis datos",
+    "back": "Volver",
+    "loading": "Cargando...",
+    "error": "No ha funcionado. Inténtalo de nuevo.",
+    "name": "Nombre:",
+    "email": "Correo:",
+    "handle": "Nombre que ven los demás en la clasificación:",
+    "sharingTitle": "Mostrar mi registro a empresas",
+    "sharingOn": "Activado. Tus registros de resultados pueden mostrarse a empresas y reclutadores a través de ZeTheta, Zeckathon o un enlace que compartas.",
+    "sharingOff": "Desactivado. Tus registros de resultados no se muestran a empresas y ningún enlace funciona.",
+    "turnOn": "Activar",
+    "turnOff": "Desactivar",
+    "answerAgain": "Abrir el aviso de nuevo",
+    "historyTitle": "Lo que acepté",
+    "noHistory": "No hay respuestas guardadas.",
+    "version": "aviso",
+    "age": {
+      "adult": "18 años o más",
+      "minor": "menor de 18",
+      "unknown": "edad sin responder"
+    },
+    "sharedYes": "mostrar a empresas: sí",
+    "sharedNo": "mostrar a empresas: no",
+    "source": {
+      "game": "respondido en este juego",
+      "platform": "enviado por la plataforma"
+    },
+    "runsTitle": "Mis partidas",
+    "noRuns": "Aún no hay partidas guardadas.",
+    "practice": "Partida de práctica",
+    "contest": "Partida de concurso",
+    "completed": "completada",
+    "notCompleted": "sin completar",
+    "copyTitle": "Descargar o borrar",
+    "download": "Descargar mis datos",
+    "delete": "Borrar mis datos",
+    "confirmGuest": "Esto borra de este juego tus partidas, registros y respuestas al aviso. No se puede deshacer.",
+    "confirmAccount": "Esto borra tus partidas, registros, respuestas al aviso y tu cuenta en este juego, con su nombre y correo. No se puede deshacer.",
+    "confirmPlatforms": "Las puntuaciones ya enviadas a ZeTheta o Zeckathon siguen en esa plataforma.",
+    "confirmDelete": "Borrar todo",
+    "keep": "Conservar mis datos"
   }
 }

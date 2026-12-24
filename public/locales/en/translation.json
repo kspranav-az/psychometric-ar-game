@@ -51,7 +51,7 @@
       "submitLogin": "Launch Escape Theta",
       "submitRegister": "Register Operator",
       "guestTitle": "Quick Access",
-      "guestSubtitle": "Enter a name to board immediately. Your results are saved with this name.",
+      "guestSubtitle": "Enter a name to board immediately. Your results are saved with this name; you can see, download or delete them under \"My data\".",
       "submitGuest": "Launch Escape Theta",
       "signedInAs": "Signed in as {{name}}",
       "loginWithZetheta": "Login with Zetheta",
@@ -72,7 +72,8 @@
       "zeckathon_run_in_progress": "You already have a run in progress for this event. Finish it or rejoin from the Zeckathon page.",
       "zeckathon_auth_failed": "Login failed. Please rejoin from the Zeckathon page.",
       "zeckathon_generic": "Login failed. Please rejoin from the Zeckathon page.",
-      "backToZeckathon": "Back to Zeckathon"
+      "backToZeckathon": "Back to Zeckathon",
+      "start": "The game could not start because the server did not answer. Please try again."
     },
     "language": {
       "label": "Change language",
@@ -89,7 +90,8 @@
       "colPlayer": "Player",
       "colScore": "Score",
       "colTime": "Time",
-      "empty": "No completed runs yet — be the first!"
+      "empty": "No completed runs yet — be the first!",
+      "you": "(you)"
     }
   },
   "hud": {
@@ -1062,5 +1064,74 @@
       "recorded": "Your attempt is saved on ZeTheta.",
       "pending": "Your attempt will appear on ZeTheta shortly."
     }
+  },
+  "notice": {
+    "title": "What this game records",
+    "records": "Your choices and answers, how long you took, and the kind of device you used. If you sign in, your name and email are kept with your results.",
+    "gameSpecific": "Every click and its timing in each puzzle. Also the language you play in and, if you play as a guest, the name you type.",
+    "whoTitle": "Who receives your results",
+    "who": "If you came from ZeTheta or Zeckathon, your score for this run is sent back to that platform.",
+    "ageQuestion": "Are you 18 or older?",
+    "yes": "Yes",
+    "no": "No",
+    "choicesTitle": "Your choices",
+    "recordingLabel": "I agree to this game recording my play as described above.",
+    "recordingNeeded": "(needed to play)",
+    "shareLabel": "I agree to my Result Record being shown to employers and recruiters through ZeTheta, Zeckathon or a link I share.",
+    "optional": "(optional)",
+    "shareUnavailable": "Showing your record to employers can only be chosen by players who are 18 or older.",
+    "rights": "You can see, download or delete your data, or change these choices, at any time under \"My data\".",
+    "keptYear": "Results are kept for one year.",
+    "keptDays": "Results are kept for {{days}} days.",
+    "questions": "Questions or complaints:",
+    "contactMissing": "[contact not set yet]",
+    "privacyPolicy": "Privacy policy",
+    "policyMissing": "[privacy policy address not set yet]",
+    "continue": "Continue",
+    "back": "Back",
+    "error": "Your answer could not be saved. Please reload the page and try again."
+  },
+  "mydata": {
+    "title": "My data",
+    "back": "Back",
+    "loading": "Loading...",
+    "error": "That did not work. Please try again.",
+    "name": "Name:",
+    "email": "Email:",
+    "handle": "Name shown to others in contest standings:",
+    "sharingTitle": "Showing my record to employers",
+    "sharingOn": "On. Your Result Records can be shown to employers and recruiters through ZeTheta, Zeckathon or a link you share.",
+    "sharingOff": "Off. Your Result Records are not shown to employers and no record link works.",
+    "turnOn": "Turn on",
+    "turnOff": "Turn off",
+    "answerAgain": "Open the notice again",
+    "historyTitle": "What I agreed to",
+    "noHistory": "No answers stored.",
+    "version": "notice",
+    "age": {
+      "adult": "18 or older",
+      "minor": "under 18",
+      "unknown": "age not answered"
+    },
+    "sharedYes": "shown to employers: yes",
+    "sharedNo": "shown to employers: no",
+    "source": {
+      "game": "answered in this game",
+      "platform": "sent by the platform"
+    },
+    "runsTitle": "My runs",
+    "noRuns": "No runs saved yet.",
+    "practice": "Practice run",
+    "contest": "Contest run",
+    "completed": "completed",
+    "notCompleted": "not completed",
+    "copyTitle": "Download or delete",
+    "download": "Download my data",
+    "delete": "Delete my data",
+    "confirmGuest": "This deletes your runs, records and answers to the notice from this game. It cannot be undone.",
+    "confirmAccount": "This deletes your runs, records, answers to the notice, and your account in this game with its name and email. It cannot be undone.",
+    "confirmPlatforms": "Scores already sent to ZeTheta or Zeckathon stay with that platform.",
+    "confirmDelete": "Delete everything",
+    "keep": "Keep my data"
   }
 }
