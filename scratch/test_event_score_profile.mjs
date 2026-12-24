@@ -12,6 +12,7 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
+import { giveConsent } from './lib/player.mjs';
 
 const require = createRequire(new URL('../server/package.json', import.meta.url));
 const jwt = require('jsonwebtoken');
@@ -105,7 +106,7 @@ server.stderr.on('data', (d) => process.stderr.write(`[srv] ${d}`));
 
 async function waitFor(url, tries = 60) {
   for (let i = 0; i < tries; i++) {
-    try { const r = await fetch(url); if (r.ok) return; } catch {}
+    try { const r = await fetch(url); if (r.ok && (await r.json()).database_connected) return; } catch {}
     await new Promise((r) => setTimeout(r, 500));
   }
   throw new Error(`server did not start: ${url}`);
@@ -181,6 +182,7 @@ try {
     const res = await fetch(`http://localhost:${BACKEND_PORT}/auth/zeckathon?token=${encodeURIComponent(token)}`, { redirect: 'manual' });
     assert.equal(res.status, 302);
     const raw = res.headers.getSetCookie().find((c) => c.startsWith('auth.sid='));
+    await giveConsent(`http://localhost:${BACKEND_PORT}`, cookieHeader(raw));
     return { cookie: cookieHeader(raw), jti: payload.jti, username: null };
   }
 

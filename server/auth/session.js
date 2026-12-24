@@ -214,7 +214,11 @@ export class SessionService {
   // Returns the authenticated user from the current session, or null.
   async getUser(req, res) {
     const session = await this.readSession(req, res);
-    return session?.user ?? null;
+    const user = session?.user ?? null;
+    // Guest sessions from before guest ids have no owner for consent or data:
+    // the guest simply enters a name again.
+    if (user?.role === 'guest' && !user.guestId) return null;
+    return user;
   }
 
   writeCookie(res, value) {

@@ -42,5 +42,6 @@ extracted_*
 # Environment variables
 .env
 .env.*
+!.env.example
 server/.env
 

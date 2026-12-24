@@ -128,7 +128,7 @@ await test('requireAuth: valid cookie -> next() + req.authenticatedUser', async 
   const { svc } = makeService();
   const { requireAuth } = createAuthMiddleware(svc, { logger: { warn() {}, error() {} } });
   const res = fakeRes();
-  await svc.createSession({ headers: {} }, res, { username: 'bob', role: 'guest' });
+  await svc.createSession({ headers: {} }, res, { username: 'bob', role: 'guest', guestId: 'g-1' });
   const cookie = res.getHeader('set-cookie').split(';')[0];
   const req = { headers: { cookie } };
   const res2 = fakeRes();

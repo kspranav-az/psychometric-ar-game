@@ -17,6 +17,7 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
+import { giveConsent } from './lib/player.mjs';
 
 const require = createRequire(new URL('../server/package.json', import.meta.url));
 const jwt = require('jsonwebtoken');
@@ -218,6 +219,7 @@ function runPayload(username, { complete = true } = {}) {
   };
 }
 async function postRun(cookie, username, opts) {
+  await giveConsent(BASE, cookie);
   const res = await fetch(`${BASE}/api/assessments`, {
     method: 'POST', headers: { cookie, 'content-type': 'application/json' },
     body: JSON.stringify(runPayload(username, opts)),

@@ -9,6 +9,7 @@
 import { spawn, execFileSync } from 'node:child_process';
 import http from 'node:http';
 import assert from 'node:assert/strict';
+import { giveConsent } from './lib/player.mjs';
 
 const REDIS_CONTAINER = 'psy-auth-test-redis';
 const PG_CONTAINER = 'psy-auth-test-pg';
@@ -206,6 +207,7 @@ try {
     assert.equal(body.success, true);
     assert.ok(!('token' in body), 'guest response must not contain a token');
     const cookie = cookieHeader(sessionCookie(res));
+    await giveConsent(`http://localhost:${Z_PORT}`, cookie);
 
     const save = await fetch(`http://localhost:${Z_PORT}/api/assessments`, {
       method: 'POST',
@@ -223,6 +225,7 @@ try {
       body: JSON.stringify({ username: 'Real User' }),
     });
     const cookie = cookieHeader(sessionCookie(g));
+    await giveConsent(`http://localhost:${Z_PORT}`, cookie);
     const res = await fetch(`http://localhost:${Z_PORT}/api/assessments`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', cookie },
@@ -374,6 +377,7 @@ try {
       const body = await res.json();
       assert.ok(!('token' in body), 'login response must not contain a token');
       const cookie = cookieHeader(sessionCookie(res));
+      await giveConsent(`http://localhost:${L_PORT}`, cookie);
 
       const save = await fetch(`http://localhost:${L_PORT}/api/assessments`, {
         method: 'POST',

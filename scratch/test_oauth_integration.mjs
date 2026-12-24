@@ -12,6 +12,7 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
+import { giveConsent } from './lib/player.mjs';
 
 const require = createRequire(new URL('../server/package.json', import.meta.url));
 const jwt = require('jsonwebtoken');
@@ -324,6 +325,7 @@ try {
     });
     assert.equal(g.status, 200);
     const raw = g.headers.getSetCookie().find((c) => c.startsWith('auth.sid='));
+    await giveConsent(`http://localhost:${BACKEND_PORT}`, cookieHeader(raw));
     const res = await fetch(`http://localhost:${BACKEND_PORT}/api/assessments`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', cookie: cookieHeader(raw) },
@@ -335,6 +337,7 @@ try {
   await test('assessment with an oauth session cookie attributes to the oauth user (E2E)', async () => {
     const { cbRes } = await driveLoginFlow();
     const raw = cbRes.headers.getSetCookie().find((c) => c.startsWith('auth.sid='));
+    await giveConsent(`http://localhost:${BACKEND_PORT}`, cookieHeader(raw));
     const res = await fetch(`http://localhost:${BACKEND_PORT}/api/assessments`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', cookie: cookieHeader(raw) },
