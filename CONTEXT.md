@@ -19,9 +19,9 @@ A browser-based **gamified psychometric assessment platform**, branded **Escape 
 | Persistence | PostgreSQL → Firebase Firestore fallback → LocalStorage (all three written from the client save pipeline); event-mode runs persist to `event_runs`/`pending_reports` and **never** touch `assessments`; event runs are server-only on the client (no LocalStorage/Firestore); practice results to ZeTheta queue in `practice_reports` (table live, sending **off** until D5) |
 | i18n | i18next + http-backend; 4 locales: `en`, `hi`, `es`, `gu` (395 leaf keys each, parity enforced by `scratch/check_locale_parity.py`; cache-bust `queryStringParams v` in `src/i18n.js`, bump when keys change) |
 | Tests | 11 node suites in `scratch/test_*.mjs` (auth 19, auth-integration 15, oauth 12, oauth-integration 19, jwt-handoff 9, event 15, score-profile 7, reporting 7, leaderboard 4, scoring fixtures, return-flow-linking 36); run all against freshly reset containers with `scratch/run_all_tests.sh` (several suites are not idempotent on a reused DB). Playwright `scratch/verify_puzzles.js`; fixture harnesses `scratch/report-harness.html`, `scratch/event-harness.html` (via vite dev). No test command in `package.json` |
-| Live URL | https://escaperoom.zetheta.me (Cloudflare flexible → GCP VM `escaperoom`, asia-south1-c, project `promptwars-497703`); OAuth + event mode + Zeckathon return flow/account linking live; Zeckathon contract loop closed 2026-12-03 |
-| Deployment | VM runs `docker compose up --build -d` (postgres + redis + backend + nginx sidecar on :80); edge is Cloudflare → VM :80; local mirror via `docker-compose.local.yml` |
-| Branches | `main` = production line, matches the VM (last merge: `feat/return-flow-account-linking` 2026-12-06, `915e24f`, pushed); `phase1-scoring-rebuild` and `feat/return-flow-account-linking` = preserved feature history (on origin); `staging` exists on origin (stale, pre-auth) |
+| Live URL | https://escaperoom.zetheta.online (Cloudflare → shared GCP VM `games-hub`, asia-south1-c, project `promptwars-497703`) since 2026-12-08; OAuth + event mode + Zeckathon return flow/account linking live. The old address was `escaperoom.zetheta.me` on the VM `escaperoom` |
+| Deployment | Deploy from the **`production`** branch. `games-hub` runs this repo's `docker-compose.yml` plus the hub override (postgres + redis + backend + nginx sidecar, no host ports) behind the shared `edge-nginx`; see "Deployment" below. Local mirror via `docker-compose.local.yml` |
+| Branches | `production` = exactly what is deployed; `main` = finished, tested work (default branch). Flow: `feature/*` → `main` → `production` → deployed. History only: `chore/zetheta-online-hub`, `feat/return-flow-account-linking`, `staging` (on origin) and `phase1-scoring-rebuild` (local only, never pushed); all fully contained in `production` |
 
 ---
 
@@ -109,11 +109,38 @@ Frontend dev server proxies `/api` and `/auth` to `localhost:5001` (`vite.config
 
 ---
 
-## Deployment to the VM
+## Deployment
 
-Target: GCP VM `escaperoom` (asia-south1-c, project `promptwars-497703`), app dir `~/psychometric-ar-game` (rsync mirror, **no `.git`**). Edge: Cloudflare terminates TLS → origin VM `:80` (the compose sidecar). The VM's `.env` (survives rsync; `--exclude '.env*'`) holds `NGINX_PORT`, `POSTGRES_USER/PASSWORD/DB`, and since 2026-11-22 `SESSION_SECRET`.
+### Branch rule (since 2026-12-24)
 
-**Deploy log:**
+```
+feature/*  ->  main  ->  production  ->  deployed
+```
+
+- `main` holds finished, tested work. `production` holds exactly what is deployed; every push or merge to it is a deploy request and needs the owner's go-ahead.
+- `production` only moves forward by merging `main` into it (fast-forward where possible). Never commit directly on it, and never force-push `production` or `main`.
+- Deploys are still started by hand; there is no CI/CD yet. Rollout status: `PRODUCTION_BRANCH_PLAN.md`.
+
+### Deploying to games-hub
+
+The checkout is `/opt/games/psychometric-ar-game` on the VM `games-hub`; the hub's game name is `escaperoom`. The scripts live in the separate `games-hub/` folder (`README.md` there is the runbook) and are owned by the deployment session.
+
+```bash
+# on origin: production must already contain the commit to deploy (owner approval first)
+gcloud compute ssh games-hub --zone asia-south1-c --command \
+  "sg docker -c '/opt/games/_hub/scripts/deploy-game.sh escaperoom origin/production'"
+
+# basic checks, run from the folder that contains games-hub/
+games-hub/scripts/smoke.sh escaperoom
+```
+
+Always pass `origin/production`: as of 2026-12-24 the script's default is still `origin/main`. It fetches, checks out the ref, builds, restarts and appends to `/opt/games/_hub/deploy.log`. The VM's `.env` holds all secrets and is never committed or printed.
+
+**Old setup (until 2026-12-08, history only):** GCP VM `escaperoom` (asia-south1-c, project `promptwars-497703`), app dir `~/psychometric-ar-game` (rsync mirror, **no `.git`**). Edge: Cloudflare terminates TLS → origin VM `:80` (the compose sidecar). The VM's `.env` (survives rsync; `--exclude '.env*'`) holds `NGINX_PORT`, `POSTGRES_USER/PASSWORD/DB`, and since 2026-11-22 `SESSION_SECRET`.
+
+**Deploy log** (entries before 2026-12-08 are about the old VM; its backups are there, not on `games-hub`):
+- **2026-12-24** — repo only, no redeploy: `production` created at `e180415` and `main` fast-forwarded to the same commit.
+- **2026-12-08** — moved to `games-hub` and `escaperoom.zetheta.online` (`e180415`): sidecar takes the client IP from the edge proxy, Express `trust proxy` = 1, default `PUBLIC_BASE_URL` on the new host. Details: `games-hub/DOMAIN_MIGRATION.md`.
 - **2026-12-06** — Return flow + account linking deployed (`main` @ merge of `feat/return-flow-account-linking`). Pre-deploy: B4 read-only audit clean (IMPLEMENTATION_PLAN_RETURN_FLOW.md §4); backups `~/db-backup-20261206-1042-pre-returnflow.sql` and `.env.bak-20261206-1042-returnflow` on the VM. No `.env` change (practice reporting stays off — D5 open). Boot log: `✅ Identity slots: moved 3 Zeckathon identities out of the oidc slot.` — Escape Theta Tester/zk:385, Test Admin/zk:386, test/zk:6 now in `zeckathon_*`; `Harsh_Company` keeps its ZeTheta identity in `oidc_*`. Live verified: bundle hash matches local build, `/api/status` has `zeckathon_return_origin`, `/auth/login` → zetheta.online with PKCE, launch error → `/login?error=missing_token&src=zeckathon`, `/api/events/run-status` + `/leave` 401 unauthenticated, locales v=4 served with the new keys, `practice_reports` table created (empty).
 - **2026-12-04 (later)** — OAuth IdP moved to the official address: the four `OAUTH_ISSUER/AUTHORIZATION_URL/TOKEN_URL/JWKS_URL` vars in the VM `.env` switched from `https://34.100.229.153.sslip.io` (cert lapsed — login was a browser connection error) to `https://zetheta.online` (`/oauth/authorize`, `/oauth/token`, `/oauth/jwks`; matches its discovery doc). Client id/secret/redirect/audience unchanged; backup at `.env.bak-20261204-oauth-sslip`; backend recreated only (no rebuild). Live verified: `/auth/login` → 302 to `zetheta.online/oauth/authorize` with PKCE, IdP accepts client, site + `/api/status` OK, event launch gate unchanged. The single pre-existing OAuth user row (`Harsh_Company`) had `oidc_issuer` updated from the sslip address to `https://zetheta.online` (same `sub`) so it relinks instead of hitting the "already linked" guard.
 - **2026-12-04** — repo state, no VM change: `phase1-scoring-rebuild` merged into `main` (`350cb13`, `--no-ff`, 69 commits: auth integration + OAuth + Zeckathon event mode + all docs/playbooks) and pushed to `origin/main`. Production VM unchanged (rsync mirror already runs this code). `main` is now the production line going forward.
@@ -122,36 +149,18 @@ Target: GCP VM `escaperoom` (asia-south1-c, project `promptwars-497703`), app di
 - **2026-12-02** — OAuth mode deployed and switched live: `AUTH_MODE=oauth` with the Zetheta IdP (`34.100.229.153.sslip.io`, replaced by `zetheta.online` on 2026-12-04), 8 `OAUTH_*` vars in the VM `.env`, compose passthrough for those vars added (commit `1df2de0` — first boot fail-fasted as designed until the passthrough landed), welcome-screen "Login with Zetheta" button (renders when `/api/status` reports `auth_mode=oauth`). Live verified: `/auth/login` → 302 to IdP with PKCE S256, callback route up, zetheta `?token=` handoff now 404, guest flow still works. **Note:** the platform-token entry is off in oauth mode; flip `AUTH_MODE` in the VM `.env` back to `zetheta` to restore it.
 - **2026-11-22** — auth integration deployed (working tree of branch `phase1-scoring-rebuild`, last commit `95a617f`). Prior live build was the 2026-09-18 rebrand. `SESSION_SECRET` generated on the VM, redis container added, DB migration self-applied (postgres volume preserved, no data loss). All five verification steps below passed live. **Pending on the Zetheta platform side:** point the school-platform post-login redirect at `https://escaperoom.zetheta.me/auth/login?token=…` — until then real platform logins end at `?error=invalid_token` (verified correct fail path) and only guest play is reachable.
 
-**Prerequisite since the auth integration (2026-11):** `docker-compose.yml` requires `SESSION_SECRET` (min 32 chars) — compose refuses to start without it. (Done on the VM 2026-11-22; command kept for any fresh box:)
+**Requirements:** `docker-compose.yml` refuses to start without `SESSION_SECRET` (min 32 chars; `openssl rand -hex 32`). The backend runs with `NODE_ENV=production` and fails fast on missing required auth vars; cookies are `Secure`. DB migrations apply themselves when the backend starts.
 
-```bash
-ssh pranav@escaperoom.asia-south1-c.promptwars-497703 \
-  'echo "SESSION_SECRET=$(openssl rand -hex 32)" >> ~/psychometric-ar-game/.env'
-```
-
-The same compose change added the **Redis** container (sessions) and runs the backend with `NODE_ENV=production` (fail-fast on missing `SESSION_SECRET`/`REDIS_URL`/`ZETHETA_API_URL`; `Secure` cookies — fine, browsers see HTTPS at the Cloudflare edge). The DB migration (auth columns on `users`) self-applies at backend boot; it is additive and idempotent, so rollback to the pre-auth image is safe even after it runs.
-
-```bash
-# from project root — mirror source (excludes node_modules/dist/.git/.env*)
-rsync -az --delete --exclude node_modules --exclude dist --exclude .git \
-  --exclude '.env*' --exclude 'scratch/*.png' -e ssh ./ \
-  pranav@escaperoom.asia-south1-c.promptwars-497703:~/psychometric-ar-game/
-
-# rebuild + restart on the VM (rebuilds backend + sidecar, creates redis container)
-ssh pranav@escaperoom.asia-south1-c.promptwars-497703 \
-  'cd ~/psychometric-ar-game && docker compose up --build -d --remove-orphans'
-```
-
-The SSH alias works because of `gcloud compute config-ssh --project promptwars-497703`. Git remote is SSH: `git@github.com:kspranav-az/psychometric-ar-game.git` (HTTPS credential was removed from the macOS keychain; branch `staging`).
+Git remote is SSH: `git@github.com:kspranav-az/psychometric-ar-game.git`.
 
 **Verification after deploy:**
 1. `docker compose ps` — all four containers up; backend + postgres + redis `healthy`
 2. `docker compose logs psychometric-ar-game-backend` — `✅ Connected to Redis session store`, `✅ Database schema initialized`
-3. `https://escaperoom.zetheta.me/` → 200 (served locale JSONs, JS bundle hash matches local build; locales are runtime-loaded so locale-only edits don't change the bundle hash — expected)
-4. `https://escaperoom.zetheta.me/auth/status` → JSON (on pre-auth deploys this returns `200 text/html` — the old sidecar's SPA fallback — so JSON confirms the new sidecar conf is live)
-5. `/auth/login?token=fake` → 302 to `/login?error=invalid_token` (proves sidecar `/auth/` proxy + backend → Zetheta API reachability); real login completes only once the platform redirect targets `https://escaperoom.zetheta.me/auth/login?token=…`
+3. `https://escaperoom.zetheta.online/` → 200 (served locale JSONs, JS bundle hash matches local build; locales are runtime-loaded so locale-only edits don't change the bundle hash — expected)
+4. `https://escaperoom.zetheta.online/auth/status` → JSON (on pre-auth deploys this returns `200 text/html` — the old sidecar's SPA fallback — so JSON confirms the new sidecar conf is live)
+5. `/auth/login` → 302 to `https://zetheta.online/oauth/authorize` with `redirect_uri` on `escaperoom.zetheta.online`; `/auth/me` signed out → 401
 
-**Rollback:** old images stay on the VM; restore the previous `docker-compose.yml` from git and `docker compose up -d` (migrations are additive, old code ignores the new columns). **Exception — identity slots (2026-12-06):** code older than the return-flow merge reads Zeckathon logins from `oidc_*`, so rolling back past `915e24f` also needs the rollback SQL in `IMPLEMENTATION_PLAN_RETURN_FLOW.md` §4, deploy checklist step 6 (moves `zeckathon_*` back); a full DB dump from just before that deploy is at `~/db-backup-20261206-1042-pre-returnflow.sql` on the VM.
+**Rollback:** with the owner's approval, run `deploy-game.sh escaperoom <last good commit>` on the hub, then revert the bad change on `main` and merge that into `production` so the branch matches what runs again (migrations are additive, old code ignores the new columns). **Exception — identity slots (2026-12-06):** code older than the return-flow merge reads Zeckathon logins from `oidc_*`, so rolling back past `915e24f` also needs the rollback SQL in `IMPLEMENTATION_PLAN_RETURN_FLOW.md` §4, deploy checklist step 6 (moves `zeckathon_*` back); a full DB dump from just before that deploy is at `~/db-backup-20261206-1042-pre-returnflow.sql` on the old `escaperoom` VM (it predates the move, so it lacks newer data).
 
 **Verification for the return-flow features:** `/api/status` includes `zeckathon_return_origin`; `/auth/zeckathon` with no token → 302 `/login?error=missing_token&src=zeckathon`; `/api/events/run-status` and `POST /api/events/leave` → 401 when signed out. A `return_url` is honoured only from inside a verified launch token (query-string values are ignored by design).
 
@@ -180,7 +189,7 @@ Backend (`server/index.js`):
   - `JWT_HANDOFF_JWKS_URL`, `JWT_HANDOFF_ISSUER`, `JWT_HANDOFF_AUDIENCE` — RS256 launch-token verification (third auth strategy, `server/auth/jwtHandoff.js`)
   - `EVENT_PROVISIONING_API_KEYS` — comma-separated **sha256 hashes** of provisioning keys
   - `ZECKATHON_RESULTS_URL` (default `https://www.zeckathon.com/api/games/round-results`), `ZECKATHON_API_KEY` — completion-time score report (server-side only, never logged)
-  - `PUBLIC_BASE_URL` (default `https://escaperoom.zetheta.me`) — used to build the `launchUrl` returned by provisioning
+  - `PUBLIC_BASE_URL` (default `https://escaperoom.zetheta.online`) — used to build the `launchUrl` returned by provisioning
   - `ZECKATHON_RETURN_ORIGIN` (default `https://www.zeckathon.com`) — the only origin a launch token's `return_url` may use; also the "Back to Zeckathon" fallback
   - `REPORT_DRAIN_INTERVAL_MS` (default 30000) — drain tick for both outboxes (tests use 1000)
 - **Practice reporting to ZeTheta (oauth mode only; not set on the VM):**
@@ -206,8 +215,9 @@ Backend (`server/index.js`):
 
 ---
 
-## Open Items (as of 2026-12-07)
+## Open Items (as of 2026-12-24)
 
+- **Old address is down** (checked 2026-12-24): `https://escaperoom.zetheta.me` times out instead of redirecting to `.zetheta.online`, so old links and any Zeckathon launch URL still on it fail. `ZECKATHON_INTEGRATION.md`, `EVENT_VERIFICATION.md` and `AUTH_VERIFICATION.md` still show the old address.
 - **D5 — practice score mapping** (`IMPLEMENTATION_DECISIONS.md` §8): until ratified, `ZETHETA_PRACTICE_REPORTING` stays unset and normal runs are not sent to ZeTheta (the "Back to ZeTheta" button on the report is live regardless).
 - **First real Zeckathon round on the new code**: end screen → "Back to Zeckathon", leave-mid-run and launch-error return are covered by `scratch/test_return_flow_linking.mjs` but not yet exercised by a live Zeckathon launch.
 - **Stale test runs in prod**: `Escape Theta Tester` and `test` each hold one abandoned `IN_PROGRESS` event run (no outbox rows; harmless).
