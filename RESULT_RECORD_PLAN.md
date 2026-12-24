@@ -46,17 +46,19 @@ Notes on phase 0 (26 December 2026):
 
 Build exactly what sections 4, 5 and 6 of the standard describe:
 
-- [ ] Notice screen before the first run, with the two choices and the age question.
-- [ ] Consent table (additive migration) with the fields in section 4.3.
-- [ ] "My data": view, download, change sharing, delete.
-- [ ] `DATA_RETENTION_DAYS` setting (default 365) and a scheduled purge.
-- [ ] Privacy policy link and contact on the notice screen (ask the owner for the address and contact).
+- [x] Notice screen before the first run, with the two choices and the age question.
+- [x] Consent table (additive migration) with the fields in section 4.3.
+- [x] "My data": view, download, change sharing, delete.
+- [x] `DATA_RETENTION_DAYS` setting (default 365) and a scheduled purge.
+- [x] Privacy policy link and contact on the notice screen (ask the owner for the address and contact).
 
 Specific to this game:
 
-- [ ] Game-specific line for the notice: "Every click and its timing in each puzzle."
-- [ ] Runs are also copied to browser localStorage and, if configured, Firestore (`src/firebase.js:88-133`). Find out whether Firestore is configured in production; remove the fallback or cover it in delete and retention.
-- [ ] The event leaderboard is public and shows usernames (`server/index.js:562-586`). Show handles.
+- [x] Game-specific line for the notice: "Every click and its timing in each puzzle."
+- [x] Runs are also copied to browser localStorage and, if configured, Firestore (`src/firebase.js:88-133`). Find out whether Firestore is configured in production; remove the fallback or cover it in delete and retention.
+- [x] The event leaderboard is public and shows usernames (`server/index.js:562-586`). Show handles.
+
+Notes (2026-12-25): Firestore is not configured in production (checked in the live bundle), so the Firestore and localStorage copies were removed. Copies that older versions left in the browser are deleted after the retention period, or at once with "Delete my data". The privacy policy address and contact are the settings `PRIVACY_POLICY_URL` and `PRIVACY_CONTACT`, with a visible placeholder until the owner supplies them. Tests: `scratch/test_consent_and_data.mjs`, `scratch/ui_notice.mjs`.
 
 ## Phase 2: trustworthy numbers
 
