@@ -32,7 +32,8 @@ function send(res, { status, lang, title, body, print = '' }) {
   res.status(status);
   res.set({
     'Content-Type': 'text/html; charset=utf-8',
-    'Cache-Control': 'no-store',
+    // no-transform: Cloudflare would otherwise add its analytics script to the page.
+    'Cache-Control': 'no-store, no-transform',
     'X-Robots-Tag': 'noindex, nofollow, noarchive',
     'Referrer-Policy': 'no-referrer',
     'X-Content-Type-Options': 'nosniff',
