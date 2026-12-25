@@ -10,6 +10,8 @@ const { test } = t;
 const h = await startHarness({ port: 5636, stubPort: 5666, env: { PUBLIC_BASE_URL: 'http://localhost:5636', PRIVACY_CONTACT: 'Contact desk' } });
 const get = async (url, lang = 'en') => {
   const res = await fetch(url.startsWith('http') ? url : `${h.base}${url}`, { headers: { 'accept-language': lang, connection: 'close' } });
+  // Every page, also "withdrawn" and "not found": never cached, and nothing added on the way (Cloudflare).
+  assert.equal(res.headers.get('cache-control'), 'no-store, no-transform');
   return { status: res.status, headers: res.headers, html: await res.text() };
 };
 const player = async (name, consent = { share: true }) => { const d = h.device(); await d.guest(`${name} ${RUN}`); await d.consent(consent); return d; };
@@ -40,7 +42,6 @@ try {
     for (const f of record.facts) assert.ok(seen.includes(f.label), f.label);
     assert.match(headers.get('x-robots-tag'), /noindex/);
     assert.match(html, /<meta name="robots" content="noindex/);
-    assert.equal(headers.get('cache-control'), 'no-store');
     assert.equal(headers.get('set-cookie'), null);
     assert.equal(headers.get('referrer-policy'), 'no-referrer');
     assert.ok(!/<(img|link|iframe)\b|src=/i.test(html), 'nothing loaded from elsewhere');

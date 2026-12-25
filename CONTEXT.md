@@ -220,6 +220,7 @@ Backend (`server/index.js`):
 
 ## Open Items (as of 2026-12-25)
 
+- **Cloudflare Web Analytics** adds its script to every page of the site. The record pages (`/r/`, `/verify/`) must have no tracking and refuse it with `Cache-Control: no-transform`; after a deploy, check that `cloudflareinsights` is not in their HTML. The game pages still get it: turn it off in the Cloudflare dashboard or name it in the privacy policy (owner).
 - **`PRIVACY_POLICY_URL` and `PRIVACY_CONTACT` are not set on the live site** (checked 2026-12-25): the notice shows "not set yet". The owner has to supply both.
 - **Owner decisions:** confirm the contest score (mean of the three tasks); keep saving guest runs or not; show the score on the contest end screen or not (D4, shows none today).
 - **To settle with ZeTheta and Zeckathon:** how they treat `data.report`; that facet names changed and facets are now often absent; whether the game id `psychometric-ar-game` can change, since it contains a word the standard forbids. The contest activity label also still reads "Escape Thea".
