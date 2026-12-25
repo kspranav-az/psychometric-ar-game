@@ -1,6 +1,6 @@
 # Project Context
 
-> **State on 2026-12-25:** the Result Record version with the practice save fix (`20ff576`) is live, and a real practice run was saved with its record. See the deploy log.
+> **State on 2026-12-25:** `16f055e` is live: the Result Record version with the practice save fix, the new record design and no analytics script on the record pages. A real practice run was saved with its record on `20ff576`. See the deploy log.
 
 ## What This Is
 
@@ -133,6 +133,8 @@ Always pass `origin/production`: as of 2026-12-24 the script's default is still 
 **Old setup (until 2026-12-08, history only):** GCP VM `escaperoom` (asia-south1-c, project `promptwars-497703`), app dir `~/psychometric-ar-game` (rsync mirror, **no `.git`**). Edge: Cloudflare terminates TLS → origin VM `:80` (the compose sidecar). The VM's `.env` (survives rsync; `--exclude '.env*'`) holds `NGINX_PORT`, `POSTGRES_USER/PASSWORD/DB`, and since 2026-11-22 `SESSION_SECRET`.
 
 **Deploy log** (entries before 2026-12-08 are about the old VM; its backups are there, not on `games-hub`):
+- **2026-12-25 (record pages without analytics)** — `16f055e` deployed by the owner. `b5cd942` sends `Cache-Control: no-store, no-transform` on the record pages, so Cloudflare no longer adds its script. Checked live: no script in `/verify/…` and `/r/…` (made-up links, "not found" pages), header present, database connected, sign-in and Zeckathon launch addresses redirect. Not checked: a real player's record page (needs a sign-in). The game page still has the script (see Open Items).
+- **2026-12-25 (record design)** — `a52242a` deployed by the owner: one design for the Result Record in the player's view, the hosted pages and both PDFs. Checked live: script, style and text files identical to the local build, new design on `/verify/…`. This check found the Cloudflare script on the record pages; their security policy kept it from sending anything.
 - **2026-12-25 (later)** — Result Record version deployed by the deployment session; `/api/status` has the `notice` block and `/verify/rr_x` answers 404. **Fault found:** the live `assessments` table was made by the first version and still required `top_career` and `careers`, which the code stopped filling on 2026-09-28, so every practice save failed (confirmed in the backend log). Earlier versions hid this with a browser copy. Fix `2cf98c2` makes the two columns optional at start and keeps their contents; test: `scratch/test_original_database.mjs`. Redeployed the same day (`20ff576`); a signed-in practice run was saved and showed its record.
 - **2026-12-25** — repo only: the Result Record work (phases 0 to 5) merged into `main`, and `production` fast-forwarded `e180415` → `ace7f05` with the owner's approval. Checked the same day: the live `/api/status` has no `notice` block, so the old version is still running.
 - **2026-12-24** — repo only, no redeploy: `production` created at `e180415` and `main` fast-forwarded to the same commit.
