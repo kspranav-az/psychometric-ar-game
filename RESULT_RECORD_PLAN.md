@@ -118,7 +118,8 @@ Build the record described in section 7 of the standard, with this content. Writ
 
 Build section 9 of the standard: `/r/<token>`, `/verify/<recordId>`, the "My data" list with copy-link and PDF, and the withdrawn page.
 
-- [ ] `ResultsDashboard.jsx` becomes the player's view of the stored record. Add the PDF through the print stylesheet.
+- [x] `/r/<token>`, `/verify/<recordId>`, the withdrawn page (`server/records/pages.js`, `links.js`) and the "My data" list with copy-link and PDF. Tests: `scratch/test_record_pages.mjs`, `scratch/ui_record.mjs`. _A record that could never be shared (under 18, or age not given) shows as "not found" on the verify page, so its existence is not confirmed. After a delete nothing is kept, so verify says "not found" while the old link says "withdrawn"._
+- [x] `ResultsDashboard.jsx` becomes the player's view of the stored record. Add the PDF through the print stylesheet.
 
 ## Phase 5: sending it out
 

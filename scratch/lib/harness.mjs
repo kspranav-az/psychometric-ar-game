@@ -64,6 +64,8 @@ export class Device {
   }
 }
 
+const SECRET = 'result-record-suite-secret-0123456789';
+
 export async function startHarness({ port, stubPort, env = {} }) {
   const base = `http://localhost:${port}`;
   const stub = `http://localhost:${stubPort}`;
@@ -107,7 +109,7 @@ export async function startHarness({ port, stubPort, env = {} }) {
       env: {
         ...process.env, PORT: String(port),
         POSTGRES_HOST: 'localhost', POSTGRES_PORT: '5435', POSTGRES_USER: 'psytest', POSTGRES_PASSWORD: 'psytest', POSTGRES_DB: 'psytest',
-        REDIS_URL: 'redis://localhost:6390', SESSION_SECRET: 'result-record-suite-secret-0123456789', PUBLIC_BASE_URL: base,
+        REDIS_URL: 'redis://localhost:6390', SESSION_SECRET: SECRET, PUBLIC_BASE_URL: base,
         AUTH_MODE: 'oauth', OAUTH_CLIENT_ID: 'client', OAUTH_CLIENT_SECRET: 'secret',
         OAUTH_AUTHORIZATION_URL: `${stub}/authorize`, OAUTH_TOKEN_URL: `${stub}/token`, OAUTH_JWKS_URL: `${stub}/jwks`,
         OAUTH_REDIRECT_URI: `${base}/auth/callback`, OAUTH_ISSUER: 'https://zetheta.test', OAUTH_AUDIENCE: 'client',
@@ -139,6 +141,7 @@ export async function startHarness({ port, stubPort, env = {} }) {
 
   const device = () => new Device(base);
   return {
+    secret: SECRET,
     base, received, device,
     get log() { return log; },
     async restart(extra) { await halt(); log = ''; await boot(extra); },

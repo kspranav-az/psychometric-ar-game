@@ -1013,35 +1013,9 @@
       "profileLabel": "Jugador:",
       "playAgain": "Jugar de nuevo"
     },
-    "phases": {
-      "prefix": "Sistema ",
-      "phase1": "Sistema 1",
-      "phase2": "Sistema 2",
-      "phase3": "Sistema 3",
-      "phase4": "Sistema 4",
-      "phase5": "Sistema 5"
-    },
     "status": {
-      "completeTitle": "Partida completada",
       "incompleteTitle": "PARTIDA INCOMPLETA",
-      "incompleteDesc": "No se muestran puntuaciones hasta completar los tres sistemas que se puntúan.",
-      "missingModules": "Sistemas evaluados faltantes: {{modules}}"
-    },
-    "modules": {
-      "engagementTitle": "OTROS SISTEMAS",
-      "engagementNotScored": "Sin puntuar",
-      "patternReasoning": {
-        "label": "Tarea de patrones",
-        "desc": "Proporción de los 15 patrones respondidos correctamente."
-      },
-      "memoryEfficiency": {
-        "label": "Tarea de parejas",
-        "desc": "Turnos usados en la tarea de parejas frente al mínimo posible."
-      },
-      "attention": {
-        "label": "Tarea de seguimiento",
-        "desc": "Proporción de las 10 pruebas de seguimiento respondidas correctamente."
-      }
+      "incompleteDesc": "El registro de resultados se crea al completar los cinco sistemas."
     },
     "sync": {
       "saving": "Guardando tus resultados...",
@@ -1058,7 +1032,8 @@
       "sending": "Enviando tu resultado a Zeckathon…",
       "recorded": "Tu resultado está registrado en Zeckathon.",
       "pending": "Tu puntuación aparecerá en Zeckathon en breve.",
-      "backButton": "Volver a Zeckathon"
+      "backButton": "Volver a Zeckathon",
+      "myRecord": "Ver mi registro"
     },
     "practice": {
       "backButton": "Volver a ZeTheta",
@@ -1133,6 +1108,10 @@
     "confirmAccount": "Esto borra tus partidas, registros, respuestas al aviso y tu cuenta en este juego, con su nombre y correo. No se puede deshacer.",
     "confirmPlatforms": "Las puntuaciones ya enviadas a ZeTheta o Zeckathon siguen en esa plataforma.",
     "confirmDelete": "Borrar todo",
-    "keep": "Conservar mis datos"
+    "keep": "Conservar mis datos",
+    "openRecord": "Abrir registro / PDF",
+    "copyLink": "Copiar enlace",
+    "linkCopied": "Enlace copiado.",
+    "linkOff": "Sin enlace: mostrar registros a empleadores está desactivado."
   }
 }

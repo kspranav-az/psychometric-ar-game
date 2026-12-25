@@ -14,7 +14,7 @@ import { formatDuration } from '../session';
 const POLL_MS = 5000;
 const POLL_MAX = 24; // ≈2 minutes
 
-export default function EventEndScreen({ telemetry, syncStatus, fallbackReturnUrl }) {
+export default function EventEndScreen({ telemetry, syncStatus, fallbackReturnUrl, onOpenMyData }) {
   const { t } = useTranslation();
   const loading = !syncStatus || syncStatus.loading;
   const [report, setReport] = useState(null);
@@ -105,6 +105,9 @@ export default function EventEndScreen({ telemetry, syncStatus, fallbackReturnUr
           >
             <ArrowLeft size={16} /> {t('results.event.backButton')}
           </button>
+        )}
+        {!loading && syncStatus?.success && (
+          <button type="button" className="cyber-button" style={{ minHeight: '44px' }} onClick={onOpenMyData}>{t('results.event.myRecord')}</button>
         )}
       </div>
     </div>
