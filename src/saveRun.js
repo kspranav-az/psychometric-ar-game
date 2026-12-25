@@ -4,19 +4,24 @@
 const ATTEMPTS = 3;
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-export async function saveRun(telemetry, psychometrics) {
+// Starts a run on the server: { runId, plan }. The plan holds everything random.
+export async function startRun() {
+  const res = await fetch('/api/runs/start', { method: 'POST', credentials: 'include' });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(data.error || `HTTP ${res.status}`), { code: data.code });
+  return data;
+}
+
+export async function saveRun(telemetry, language) {
   const payload = {
     username: telemetry.username,
-    totalTime: telemetry.totalTime,
-    device: telemetry.device || null,
-    telemetry: {
-      puzzles: telemetry.puzzles,
-      actionsLog: telemetry.actionsLog,
-    },
-    psychometrics,
+    runId: telemetry.runId,
+    device: telemetry.device,
+    language,
+    log: telemetry.log,
   };
   // Network errors and 5xx are retried; the server answers a repeat of a
-  // finished contest run with the stored outcome.
+  // finished run with the stored outcome.
   for (let attempt = 1; attempt <= ATTEMPTS; attempt += 1) {
     try {
       const response = await fetch('/api/assessments', {

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import WelcomeScreen from './components/WelcomeScreen';
 import GameScene2D from './components/GameScene2D';
 import PuzzleHUD from './components/PuzzleHUD';
@@ -6,9 +7,8 @@ import ResultsDashboard from './components/ResultsDashboard';
 import EventEndScreen from './components/EventEndScreen';
 import EventLeaveControl from './components/EventLeaveControl';
 import { loadSession } from './session';
-import { initTelemetry, logMicroAction, finalizeTelemetry } from './utils/telemetry';
-import { calculatePsychometrics } from './utils/scoring';
-import { saveRun, expireOldCopies } from './saveRun';
+import { initTelemetry, logAction } from './utils/telemetry';
+import { saveRun, startRun, expireOldCopies } from './saveRun';
 import { loadConsent, loadNoticeInfo } from './consent';
 import NoticeScreen from './components/NoticeScreen';
 import MyData from './components/MyData';
@@ -31,7 +31,8 @@ const mulberry32 = (seed) => () => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
 
-export const generateP4Cards = (seed = Date.now()) => {
+// Deck n of a run (n counts up with every retry) comes from the server's seed.
+export const generateP4Cards = (seed) => {
   const rand = mulberry32(seed);
   const cards = [];
 
@@ -73,16 +74,9 @@ export const generateP4Cards = (seed = Date.now()) => {
   return cards;
 };
 
-export const generateP5Cones = () => {
+export const generateP5Cones = (ballSlot) => {
   const cones = [];
   const conesCount = 6;
-  const ballsCount = 1;
-
-  // Choose exactly 2 random indices to contain the balls
-  const ballIndices = new Set();
-  while (ballIndices.size < ballsCount) {
-    ballIndices.add(Math.floor(Math.random() * conesCount));
-  }
 
   // Pre-calculate semicircle slots in 3D space
   for (let i = 0; i < conesCount; i++) {
@@ -97,7 +91,7 @@ export const generateP5Cones = () => {
       x: x,
       y: 1.5, // raised initially to show the balls
       z: z,
-      hasBall: ballIndices.has(i),
+      hasBall: i === ballSlot,
       isSelected: false
     });
   }
@@ -158,11 +152,12 @@ export const generateP1Layout = (seed = Date.now()) => {
   };
 };
 
-const initializePuzzleState = () => {
+const initializePuzzleState = (plan) => {
   const p1Seed = Math.floor(Math.random() * 2147483647);
-  const p4Seed = Math.floor(Math.random() * 2147483647);
   const layout = generateP1Layout(p1Seed);
   return {
+    plan, // from the server: item order, option positions, card seed, tracking trials
+
     // Phase 1 (Physics Sandbox Challenge)
     p1Items: [], // { id, type, x, y, rotation, angle, omega }
     p1SelectedItem: null,
@@ -173,9 +168,6 @@ const initializePuzzleState = () => {
     p1Obstacles: layout.obstacles,
     p1LayoutSeed: p1Seed,
     p1Attempts: 0,
-    p1StartTime: Date.now(),
-    p1FirstSimTime: null,
-    p1AdjustmentsCount: 0,
 
     // Phase 2 (Pattern Core)
     p2CurrentTrialIndex: 0,
@@ -183,12 +175,8 @@ const initializePuzzleState = () => {
     p2IncorrectCount: 0,
     p2Streak: 0,
     p2MaxStreak: 0,
-    p2ResponseTimes: [],
     p2Status: 'briefing', // 'briefing' | 'playing' | 'success'
-    p2StartTime: null,
-    p2TrialStartTime: null,
     p2TotalTrials: 15,
-    p2TrialResults: [], // [{ correct, responseTime }] per trial
 
     // Phase 3 (Crew Comms story scene, not scored)
     p3NPCs: [
@@ -198,35 +186,29 @@ const initializePuzzleState = () => {
     ],
     p3DiscoveredNPCs: [],
     p3SelectedNPC: null,
-    p3StartTime: null,
     p3RepliesSent: 0, // count only; which reply or rescue was chosen is never stored
     p3Status: 'briefing',
 
     // Phase 4 (Holographic Memory Match)
-    p4Cards: generateP4Cards(p4Seed),
-    p4ShuffleSeed: p4Seed,
+    p4Deck: 1, // goes up with every retry
+    p4Cards: generateP4Cards(plan.matchingSeed + 1),
     p4SelectedCards: [],
     p4State: 'briefing', // 'briefing' | 'playing' | 'success' | 'failed'
     p4MemorizeTimeRemaining: 10,
     p4TimeRemaining: 60,
     p4IncorrectAttempts: 0,
     p4PairsMatched: 0,
-    p4TotalMoves: 0,
-    p4MismatchesSinceShuffle: 0,
-    p4ShuffleNotification: false,
+    p4TotalMoves: 0, // over all decks: a retry does not reset it
 
     // Phase 5 (Follow the Ball)
     p5State: 'briefing', // 'briefing' | 'lowering' | 'shuffling' | 'guess' | 'reveal' | 'success' | 'failed'
-    p5Cones: generateP5Cones(),
+    p5Cones: generateP5Cones(plan.tracking[0].ball),
     p5TrialIndex: 1,
     p5TotalTrials: 10,
-    p5TrialConfig: null, // { swaps, speed } randomized per trial
     p5SelectedCones: [], // Selected cone IDs
     p5IncorrectAttempts: 0, // In current trial
     p5TotalErrors: 0, // Total across all trials
     p5Successes: 0,
-    p5TrialResults: [], // [{ trial, success }] — one guess per trial
-    p5History: [],
 
     // Virtual input handlers for testing/sandbox mode injection
     p1InputHandler: null,
@@ -240,6 +222,7 @@ const initializePuzzleState = () => {
 export const PUZZLE_SEQUENCE = [2, 4, 3, 1, 5];
 
 export default function App() {
+  const { i18n } = useTranslation();
   const [screen, setScreen] = useState('welcome'); // 'welcome' | 'notice' | 'playing' | 'results' | 'mydata'
   const [username, setUsername] = useState('');
   const [playMode, setPlayMode] = useState('sandbox');
@@ -249,11 +232,10 @@ export default function App() {
   const [doorStatus, setDoorStatus] = useState('closed'); // 'closed' | 'opening' | 'open'
   
   // Results details
-  const [psychometrics, setPsychometrics] = useState(null);
   const [dbSyncStatus, setDbSyncStatus] = useState(null);
 
   // Dynamic communication state for A-Frame entities
-  const [puzzleState, setPuzzleState] = useState(() => initializePuzzleState());
+  const [puzzleState, setPuzzleState] = useState(null);
 
   // Server session view (GET /auth/me): origin decides the end screen and the
   // "back" button — 'zeckathon' contest run, 'zetheta' practice, 'other'.
@@ -264,14 +246,10 @@ export default function App() {
   }, []);
   const isEventSession = session?.origin === 'zeckathon';
   const pendingStart = useRef(null); // { username, playMode } while the notice is open
-  const [startError, setStartError] = useState(false);
+  const [startError, setStartError] = useState(null); // 'start' | 'finished'
   useEffect(() => {
     loadNoticeInfo().then((n) => expireOldCopies(n.retentionDays)).catch(() => {});
   }, []);
-
-  useEffect(() => {
-    window.puzzleState = puzzleState;
-  }, [puzzleState]);
 
   // Re-generate a fresh, dynamic path layout every time player enters or switches to Puzzle 1
   useEffect(() => {
@@ -288,10 +266,7 @@ export default function App() {
         p1Items: [],
         p1SelectedItem: null,
         p1BallTrail: [],
-        p1Attempts: 0,
-        p1StartTime: Date.now(),
-        p1FirstSimTime: null,
-        p1AdjustmentsCount: 0
+        p1Attempts: 0
       }));
     }
   }, [activePuzzle]);
@@ -299,7 +274,7 @@ export default function App() {
   // Every start goes through the consent check: the notice opens before the
   // first run and again when its wording version changes.
   const handleStartGame = async (start) => {
-    setStartError(false);
+    setStartError(null);
     // The player may have just signed in (guest/local) — refresh the session view.
     const user = await loadSession({ refresh: true });
     sessionRef.current = user;
@@ -311,79 +286,63 @@ export default function App() {
         setScreen('notice');
         return;
       }
-      beginRun(start);
-    } catch {
-      setStartError(true);
+      await beginRun(start);
+    } catch (err) {
+      setStartError(err.code === 'run_finished' ? 'finished' : 'start');
+      setScreen('welcome');
     }
   };
 
-  const beginRun = ({ username, playMode }) => {
+  const beginRun = async ({ username, playMode }) => {
+    const { runId, plan } = await startRun();
     setUsername(username);
     setPlayMode(playMode);
-    
-    const initialTelemetry = initTelemetry(username);
-    logMicroAction(initialTelemetry, `puzzle${PUZZLE_SEQUENCE[0]}`, 'start');
+
+    const initialTelemetry = initTelemetry(username, runId);
+    logAction(initialTelemetry, PUZZLE_SEQUENCE[0], 'start');
     setTelemetry(initialTelemetry);
-    
-    setPuzzleState(initializePuzzleState());
+    completedRef.current = new Set();
+
+    setPuzzleState(initializePuzzleState(plan));
     setDoorStatus('closed');
     setActivePuzzle(PUZZLE_SEQUENCE[0]);
     setScreen('playing');
   };
 
-  const handlePuzzleComplete = (puzzleId, completionDetails = {}) => {
-    if (telemetry) {
-      logMicroAction(telemetry, puzzleId, 'complete', completionDetails);
-    }
-    
-    const currentNum = parseInt(puzzleId.replace('puzzle', ''));
-    const currentIndex = PUZZLE_SEQUENCE.indexOf(currentNum);
-    
-    if (currentIndex < PUZZLE_SEQUENCE.length - 1) {
-      setDoorStatus('opening');
-      
+  const completedRef = useRef(new Set());
+  const handlePuzzleComplete = (puzzle) => {
+    // Once per puzzle, however often the button is pressed.
+    if (!telemetry || completedRef.current.has(puzzle)) return;
+    completedRef.current.add(puzzle);
+    logAction(telemetry, puzzle, 'complete');
+    setDoorStatus('opening');
+
+    const next = PUZZLE_SEQUENCE[PUZZLE_SEQUENCE.indexOf(puzzle) + 1];
+    if (next) {
       setTimeout(() => {
-        const nextPuzzleNum = PUZZLE_SEQUENCE[currentIndex + 1];
-        const nextPuzzleId = `puzzle${nextPuzzleNum}`;
-        logMicroAction(telemetry, nextPuzzleId, 'start');
-        
+        logAction(telemetry, next, 'start');
         setDoorStatus('closed');
-        setActivePuzzle(nextPuzzleNum);
+        setActivePuzzle(next);
       }, 2500);
-      
-    } else {
-      setDoorStatus('opening');
-      
-      setTimeout(() => {
-        const completedTelemetry = finalizeTelemetry({ ...telemetry });
-        const computedTraits = calculatePsychometrics(completedTelemetry);
-
-        setTelemetry(completedTelemetry);
-        setPsychometrics(computedTraits);
-        setDoorStatus('closed');
-        setScreen('results');
-
-        setDbSyncStatus({ loading: true });
-        saveRun(completedTelemetry, computedTraits)
-          .then(status => {
-            setDbSyncStatus(status);
-          })
-          .catch(err => {
-            setDbSyncStatus({ success: false, report: 'failed', error: err.message });
-          });
-      }, 3000);
+      return;
     }
+    setTimeout(() => {
+      setDoorStatus('closed');
+      setScreen('results');
+      setDbSyncStatus({ loading: true });
+      saveRun(telemetry, i18n.language)
+        .then(setDbSyncStatus)
+        .catch((err) => setDbSyncStatus({ success: false, report: 'failed', error: err.message }));
+    }, 3000);
   };
 
-  const handleMicroAction = (puzzleId, actionType, details = {}) => {
-    if (!telemetry) return;
-    logMicroAction(telemetry, puzzleId, actionType, details);
+  const handleAction = (puzzle, action, details) => {
+    if (telemetry) logAction(telemetry, puzzle, action, details);
   };
 
   const handleRestart = () => {
     setScreen('welcome');
     setTelemetry(null);
-    setPsychometrics(null);
     setDbSyncStatus(null);
   };
 
@@ -398,7 +357,7 @@ export default function App() {
           onAccepted={() => {
             const start = pendingStart.current;
             pendingStart.current = null;
-            if (start) beginRun(start);
+            if (start) handleStartGame(start);
             else setScreen('mydata'); // opened from My data to answer again
           }}
           onCancel={() => { setScreen(pendingStart.current ? 'welcome' : 'mydata'); pendingStart.current = null; }}
@@ -421,7 +380,7 @@ export default function App() {
         <PuzzleHUD
           activePuzzle={activePuzzle}
           onPuzzleComplete={handlePuzzleComplete}
-          onMicroAction={handleMicroAction}
+          onAction={handleAction}
           puzzleState={puzzleState}
           setPuzzleState={setPuzzleState}
           doorStatus={doorStatus}
@@ -431,7 +390,7 @@ export default function App() {
           <GameScene2D
             activePuzzle={activePuzzle}
             onPuzzleComplete={handlePuzzleComplete}
-            onMicroAction={handleMicroAction}
+            onAction={handleAction}
             playMode={playMode}
             puzzleState={puzzleState}
             setPuzzleState={setPuzzleState}
@@ -451,7 +410,7 @@ export default function App() {
       {screen === 'results' && !isEventSession && (
         <ResultsDashboard
           telemetry={telemetry}
-          psychometrics={psychometrics}
+          result={dbSyncStatus?.result ?? null}
           dbSyncStatus={dbSyncStatus}
           onRestart={handleRestart}
           onOpenMyData={() => setScreen('mydata')}

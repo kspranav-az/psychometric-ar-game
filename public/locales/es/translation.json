@@ -73,7 +73,8 @@
       "zeckathon_auth_failed": "Error de inicio de sesión. Vuelve a entrar desde la página de Zeckathon.",
       "zeckathon_generic": "Error de inicio de sesión. Vuelve a entrar desde la página de Zeckathon.",
       "backToZeckathon": "Volver a Zeckathon",
-      "start": "El juego no pudo empezar porque el servidor no respondió. Inténtalo de nuevo."
+      "start": "El juego no pudo empezar porque el servidor no respondió. Inténtalo de nuevo.",
+      "finished": "Esta partida del concurso ya ha terminado. Empieza de nuevo desde Zeckathon."
     },
     "language": {
       "label": "Cambiar idioma",

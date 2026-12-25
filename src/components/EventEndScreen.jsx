@@ -111,13 +111,9 @@ export default function EventEndScreen({ telemetry, syncStatus, fallbackReturnUr
   );
 }
 
+// Shown while the save is on its way: this screen is only reached after the
+// fifth system.
 function fallbackSummary(telemetry) {
-  const puzzles = telemetry?.puzzles || {};
-  const done = ['puzzle1', 'puzzle2', 'puzzle3', 'puzzle4', 'puzzle5'].filter((k) => puzzles[k]?.completed === true).length;
-  return {
-    completed: done === 5,
-    systemsRestored: done,
-    systemsTotal: 5,
-    durationSeconds: typeof telemetry?.totalTime === 'number' ? telemetry.totalTime : null,
-  };
+  const log = telemetry?.log || [];
+  return { completed: true, systemsRestored: 5, systemsTotal: 5, durationSeconds: log.length ? Math.round(log.at(-1).t / 1000) : null };
 }

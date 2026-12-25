@@ -28,7 +28,7 @@ export default function WelcomeScreen({ onStart, startError, onOpenMyData }) {
   const [launchError, setLaunchError] = useState(null); // { returnParam } when a Zeckathon launch failed (?src=zeckathon)
 
   const canvasRef = useRef(null);
-  useEffect(() => { if (startError) setError(t('welcome.errors.start')); }, [startError, t]);
+  useEffect(() => { if (startError) setError(t(`welcome.errors.${startError}`)); }, [startError, t]);
   const langDropdownRef = useRef(null);
 
   // Session restore: show the logged-in name when a valid session cookie exists.

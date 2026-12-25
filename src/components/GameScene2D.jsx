@@ -82,10 +82,34 @@ const P5_SLOT_POSITIONS = [
 
 
 
+// Turning one card (Memory Vault). Returns the same state when the card cannot
+// be turned; two different cards stay in p4SelectedCards until they turn back.
+const flipCard = (state, cardId) => {
+  if (state.p4State !== 'playing' || state.p4SelectedCards.length >= 2) return state;
+  const card = state.p4Cards.find(c => c.id === cardId);
+  if (!card || card.isMatched || card.isFlipped) return state;
+  const opened = { ...state, p4Cards: state.p4Cards.map(c => (c.id === cardId ? { ...c, isFlipped: true } : c)) };
+  if (state.p4SelectedCards.length === 0) return { ...opened, p4SelectedCards: [cardId] };
+
+  const first = state.p4Cards.find(c => c.id === state.p4SelectedCards[0]);
+  const turned = { ...opened, p4TotalMoves: state.p4TotalMoves + 1 };
+  if (first.pairId !== card.pairId) {
+    return { ...turned, p4SelectedCards: [first.id, cardId], p4IncorrectAttempts: state.p4IncorrectAttempts + 1 };
+  }
+  const matched = state.p4PairsMatched + 1;
+  return {
+    ...turned,
+    p4Cards: turned.p4Cards.map(c => (c.pairId === card.pairId ? { ...c, isMatched: true, isFlipped: false } : c)),
+    p4SelectedCards: [],
+    p4PairsMatched: matched,
+    ...(matched === 6 ? { p4State: 'success' } : {})
+  };
+};
+
 export default function GameScene2D({
   activePuzzle,
   onPuzzleComplete,
-  onMicroAction,
+  onAction,
   playMode,
   puzzleState,
   setPuzzleState,
@@ -93,16 +117,14 @@ export default function GameScene2D({
 }) {
   const { t } = useTranslation();
   const onPuzzleCompleteRef = useRef(onPuzzleComplete);
-  const onMicroActionRef = useRef(onMicroAction);
+  const onActionRef = useRef(onAction);
   useEffect(() => {
     onPuzzleCompleteRef.current = onPuzzleComplete;
-    onMicroActionRef.current = onMicroAction;
-  }, [onPuzzleComplete, onMicroAction]);
+    onActionRef.current = onAction;
+  }, [onPuzzleComplete, onAction]);
 
   // Phase 5 shuffling states
   const [p5ActiveSwapIndex, setP5ActiveSwapIndex] = useState(0);
-  const [p5Swaps, setP5Swaps] = useState([]);
-  const [p5SwapCounter, setP5SwapCounter] = useState(0);
 
   // Phase 3 Story Guide Modal state
   const [showP3StoryGuide, setShowP3StoryGuide] = useState(false);
@@ -129,15 +151,17 @@ export default function GameScene2D({
   // Set up Sandbox Input Handlers (simulators)
   useEffect(() => {
     const handleP1Sandbox = (action, val) => {
-      onMicroActionRef.current('puzzle1', `sandbox_${action}`, val || {});
+      // One entry per step; a drag is logged once, when the tool is put down.
+      if (action === 'add') onActionRef.current(1, 'add', { tool: val.type });
+      else if (action === 'adjust') onActionRef.current(1, 'adjust', { field: val.field });
+      else if (action === 'end_drag') onActionRef.current(1, 'move');
+      else if (action !== 'drag') onActionRef.current(1, action);
       
       setPuzzleState(prev => {
         let items = [...(prev.p1Items || [])];
         let selectedId = prev.p1SelectedItem;
         let ball = { ...prev.p1Ball };
         let attempts = prev.p1Attempts;
-        let firstSimTime = prev.p1FirstSimTime;
-        let adjustments = prev.p1AdjustmentsCount;
 
         if (action === 'add') {
           const type = val.type;
@@ -181,7 +205,6 @@ export default function GameScene2D({
             items.push(item);
             selectedId = newId;
           }
-          adjustments++;
         }
         else if (action === 'select') {
           selectedId = val.id;
@@ -199,17 +222,15 @@ export default function GameScene2D({
             return item;
           });
         }
-        else if (action === 'end_drag') {
-          adjustments++;
-        }
         else if (action === 'adjust') {
           const { id, field, change } = val;
           items = items.map(item => {
             if (item.id === id) {
-              adjustments++;
               if (field === 'rotation') {
                 return { ...item, rotation: (item.rotation + change + 360) % 360 };
               }
+              if (field === 'x') return { ...item, x: Math.max(-1.3, Math.min(1.3, item.x + change)) };
+              if (field === 'y') return { ...item, y: Math.max(0.2, Math.min(2.3, item.y + change)) };
             }
             return item;
           });
@@ -224,14 +245,10 @@ export default function GameScene2D({
           if (selectedId === val.id || (itemToDelete && items.every(it => it.id !== selectedId))) {
             selectedId = null;
           }
-          adjustments++;
         }
         else if (action === 'launch') {
           if (!ball.active) {
             attempts++;
-            if (firstSimTime === null) {
-              firstSimTime = Date.now() - prev.p1StartTime;
-            }
             ball = {
               x: prev.p1SpawnPoint.x,
               y: prev.p1SpawnPoint.y,
@@ -283,9 +300,7 @@ export default function GameScene2D({
           p1SelectedItem: selectedId,
           p1Ball: ball,
           p1BallTrail: [],
-          p1Attempts: attempts,
-          p1FirstSimTime: firstSimTime,
-          p1AdjustmentsCount: adjustments
+          p1Attempts: attempts
         };
       });
     };
@@ -293,7 +308,7 @@ export default function GameScene2D({
     const handleP3Sandbox = (action, val) => {
       if (action === 'inspect') {
         const { id } = val;
-        onMicroActionRef.current('puzzle3', 'inspect_npc', { id });
+        onActionRef.current(3, 'inspect', { who: id });
         
         setPuzzleState(prev => {
           const discovered = prev.p3DiscoveredNPCs || [];
@@ -322,141 +337,24 @@ export default function GameScene2D({
       }
     };
 
-    const handleP4Sandbox = (action, val) => {
-      if (action === 'flip') {
-        const cardId = val;
-        setPuzzleState(prev => {
-          if (prev.p4State !== 'playing') return prev;
-          const card = prev.p4Cards.find(c => c.id === cardId);
-          if (!card || card.isMatched || card.isFlipped) return prev;
-          if (prev.p4SelectedCards.length >= 2) return prev;
-
-          const updatedCards = prev.p4Cards.map(c => c.id === cardId ? { ...c, isFlipped: true } : c);
-          const nextSelected = [...prev.p4SelectedCards, cardId];
-
-          onMicroActionRef.current('puzzle4', 'card_flip', { cardId, shape: card.shape });
-
-          if (nextSelected.length === 2) {
-            const card1 = prev.p4Cards.find(c => c.id === nextSelected[0]);
-            const card2 = card;
-            const isMatch = card1.pairId === card2.pairId;
-            const nextMoves = prev.p4TotalMoves + 1;
-
-            if (isMatch) {
-              onMicroActionRef.current('puzzle4', 'card_match', { card1Id: card1.id, card2Id: card2.id, shape: card.shape });
-              const matchedCards = updatedCards.map(c => 
-                (c.id === card1.id || c.id === card2.id) ? { ...c, isMatched: true, isFlipped: false } : c
-              );
-              const nextMatchedCount = prev.p4PairsMatched + 1;
-
-              if (nextMatchedCount === 6) {
-                return {
-                  ...prev,
-                  p4Cards: matchedCards,
-                  p4SelectedCards: [],
-                  p4PairsMatched: nextMatchedCount,
-                  p4TotalMoves: nextMoves,
-                  p4State: 'success'
-                };
-              }
-
-              return {
-                ...prev,
-                p4Cards: matchedCards,
-                p4SelectedCards: [],
-                p4PairsMatched: nextMatchedCount,
-                p4TotalMoves: nextMoves,
-                p4MismatchesSinceShuffle: 0
-              };
-            } else {
-              onMicroActionRef.current('puzzle4', 'card_mismatch', { card1Id: card1.id, card2Id: card2.id });
-              const nextIncorrect = prev.p4IncorrectAttempts + 1;
-
-              setTimeout(() => {
-                setPuzzleState(p => {
-                  if (p.p4State !== 'playing') return p;
-                  const finalCards = p.p4Cards.map(c => 
-                    (c.id === card1.id || c.id === card2.id) ? { ...c, isFlipped: false } : c
-                  );
-
-                  return {
-                    ...p,
-                    p4Cards: finalCards,
-                    p4SelectedCards: []
-                  };
-                });
-              }, 1200);
-
-              return {
-                ...prev,
-                p4Cards: updatedCards,
-                p4SelectedCards: nextSelected,
-                p4IncorrectAttempts: nextIncorrect,
-                p4TotalMoves: nextMoves,
-                p4MismatchesSinceShuffle: 0
-              };
-            }
-          }
-
-          return {
-            ...prev,
-            p4Cards: updatedCards,
-            p4SelectedCards: nextSelected
-          };
-        });
-      } else if (action === 'reset') {
-        const resetSeed = Math.floor(Math.random() * 2147483647);
-        setPuzzleState(prev => ({
-          ...prev,
-          p4Cards: generateP4Cards(resetSeed),
-          p4ShuffleSeed: resetSeed,
-          p4SelectedCards: [],
-          p4State: 'briefing',
-          p4MemorizeTimeRemaining: 10,
-          p4TimeRemaining: 60,
-          p4IncorrectAttempts: 0,
-          p4PairsMatched: 0,
-          p4TotalMoves: 0,
-          p4MismatchesSinceShuffle: 0,
-          p4ShuffleNotification: false
-        }));
-      }
-    };
-
-    const handleP5Sandbox = (action, val) => {
-      if (action === 'select_cone') {
-        const coneId = val;
-        setPuzzleState(prev => {
-          if (prev.p5State !== 'guess') return prev;
-
-          const cones = prev.p5Cones;
-          const cone = cones.find(c => c.id === coneId);
-          if (!cone) return prev;
-
-          const wasSelected = cone.isSelected;
-          const selectedCones = prev.p5SelectedCones;
-
-          let nextSelectedCones;
-          if (wasSelected) {
-            nextSelectedCones = selectedCones.filter(id => id !== coneId);
-          } else {
-            if (selectedCones.length >= 1) {
-              return prev; // Limit of 1 cone
-            }
-            nextSelectedCones = [...selectedCones, coneId];
-          }
-
-          return {
-            ...prev,
-            p5SelectedCones: nextSelectedCones,
-            p5Cones: cones.map(c => {
-              if (c.id === coneId) {
-                return { ...c, isSelected: !wasSelected };
-              }
-              return c;
-            })
-          };
-        });
+    const handleP4Sandbox = (action, cardId) => {
+      if (action !== 'flip') return;
+      const before = puzzleStateRef.current;
+      const after = flipCard(before, cardId);
+      if (after === before) return; // not possible right now: nothing happened
+      puzzleStateRef.current = after; // so a very fast second click sees this one
+      onActionRef.current(4, 'flip', { card: cardId });
+      setPuzzleState(prev => flipCard(prev, cardId));
+      if (after.p4SelectedCards.length === 2) {
+        const pair = after.p4SelectedCards;
+        const deck = after.p4Deck;
+        setTimeout(() => {
+          setPuzzleState(p => (p.p4State !== 'playing' || p.p4Deck !== deck ? p : {
+            ...p,
+            p4Cards: p.p4Cards.map(c => (pair.includes(c.id) ? { ...c, isFlipped: false } : c)),
+            p4SelectedCards: []
+          }));
+        }, 1200);
       }
     };
 
@@ -466,7 +364,6 @@ export default function GameScene2D({
       p2InputHandler: null,
       p3InputHandler: handleP3Sandbox,
       p4InputHandler: handleP4Sandbox,
-      p5InputHandler: handleP5Sandbox,
     }));
   }, [setPuzzleState]);
 
@@ -476,31 +373,10 @@ export default function GameScene2D({
 
     if (puzzleState.p5State === 'lowering') {
       const timer = setTimeout(() => {
-        // Per-trial randomized shuffle config: 5-8 swaps, speed ramps down
-        // across the 10 trials (~750ms → ~350ms) with ±60ms jitter, floor 280ms
-        const trialNum = puzzleState.p5TrialIndex || 1;
-        const swapsCount = 5 + Math.floor(Math.random() * 4);
-        const trialSpeed = Math.max(280, Math.round(750 - (trialNum - 1) * 45 + (Math.random() * 120 - 60)));
-        const generated = [];
-        let lastSwapped = [];
-        for (let i = 0; i < swapsCount; i++) {
-          let a, b;
-          do {
-            a = Math.floor(Math.random() * 6);
-            b = Math.floor(Math.random() * 6);
-          } while (a === b || (lastSwapped.includes(a) && lastSwapped.includes(b)));
-          generated.push([a, b]);
-          lastSwapped = [a, b];
-        }
-
-        setP5Swaps(generated);
         setP5ActiveSwapIndex(0);
-        setP5SwapCounter(c => c + 1);
-
         setPuzzleState(prev => ({
           ...prev,
           p5State: 'shuffling',
-          p5TrialConfig: { swaps: swapsCount, speed: trialSpeed },
           p5Cones: prev.p5Cones.map(cone => ({
             ...cone,
             y: 1.1,
@@ -514,10 +390,10 @@ export default function GameScene2D({
     }
 
     if (puzzleState.p5State === 'shuffling') {
-      if (p5ActiveSwapIndex < p5Swaps.length) {
-        const [slotA, slotB] = p5Swaps[p5ActiveSwapIndex];
-        const swapSpeed = puzzleState.p5TrialConfig?.speed
-          ?? (puzzleState.p5TrialIndex === 1 ? 700 : puzzleState.p5TrialIndex === 2 ? 550 : 400);
+      // Swaps and speed of this trial were chosen by the server.
+      const { swaps, speedMs: swapSpeed } = puzzleState.plan.tracking[puzzleState.p5TrialIndex - 1];
+      if (p5ActiveSwapIndex < swaps.length) {
+        const [slotA, slotB] = swaps[p5ActiveSwapIndex];
 
         setPuzzleState(prev => {
           const cones = prev.p5Cones;
@@ -573,7 +449,6 @@ export default function GameScene2D({
 
         const timer = setTimeout(() => {
           setP5ActiveSwapIndex(idx => idx + 1);
-          setP5SwapCounter(c => c + 1);
         }, swapSpeed + 50);
 
         return () => clearTimeout(timer);
@@ -601,7 +476,7 @@ export default function GameScene2D({
         }))
       }));
     }
-  }, [activePuzzle, puzzleState.p5State, puzzleState.p5TrialIndex, p5ActiveSwapIndex, p5Swaps, setPuzzleState]);
+  }, [activePuzzle, puzzleState.p5State, puzzleState.p5TrialIndex, p5ActiveSwapIndex, puzzleState.plan, setPuzzleState]);
 
   // Phase 1 Physics Simulation Loop (running inside 2D Workspace)
   useEffect(() => {
@@ -848,15 +723,7 @@ export default function GameScene2D({
         if (targetDist <= prev.p1Target.radius) {
           active = false;
           setTimeout(() => {
-            onPuzzleCompleteRef.current('puzzle1', {
-              attempts: prev.p1Attempts,
-              itemsCount: prev.p1Items.length,
-              itemTypesUsedCount: new Set(prev.p1Items.map(it => it.type)).size,
-              planningTime: prev.p1FirstSimTime || (Date.now() - prev.p1StartTime),
-              adjustments: prev.p1AdjustmentsCount,
-              layoutSeed: prev.p1LayoutSeed,
-              completed: true
-            });
+            onPuzzleCompleteRef.current(1);
           }, 300);
 
           return {
@@ -1209,14 +1076,15 @@ export default function GameScene2D({
   }, [activePuzzle, puzzleState.p1Items, puzzleState.p1SelectedItem, puzzleState.p1Ball, puzzleState.p1BallTrail, t]);
 
   // Handle clicking items in the 2D canvas workspace
-  const handleCanvasMouseDown = (e) => {
+  const handleCanvasPointerDown = (e) => {
     if (activePuzzle !== 1 || puzzleState.p1Ball.active) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
 
     const rect = canvas.getBoundingClientRect();
-    const cx = e.clientX - rect.left;
-    const cy = e.clientY - rect.top;
+    // The canvas is drawn at 880 x 560 and shown at any size.
+    const cx = (e.clientX - rect.left) * (cw / rect.width);
+    const cy = (e.clientY - rect.top) * (ch / rect.height);
 
     const wx = toWorldX(cx);
     const wy = toWorldY(cy);
@@ -1224,7 +1092,8 @@ export default function GameScene2D({
     // Find if clicked near an item
     const items = puzzleState.p1Items || [];
     let clickedItem = null;
-    let minDist = 0.22; // threshold distance in world coordinates
+    // How near counts as "on" the tool, in world units: wider for a finger.
+    let minDist = Math.max(0.22, e.pointerType === 'touch' ? (26 / rect.width) * 3 : 0);
 
     items.forEach(item => {
       const dist = Math.hypot(wx - item.x, wy - item.y);
@@ -1238,6 +1107,7 @@ export default function GameScene2D({
       if (puzzleState.p1SelectedItem !== clickedItem.id) {
         puzzleState.p1InputHandler('select', { id: clickedItem.id });
       }
+      canvas.setPointerCapture?.(e.pointerId); // keep the drag when the finger leaves the board
       dragRef.current = {
         id: clickedItem.id,
         lastX: wx,
@@ -1251,14 +1121,15 @@ export default function GameScene2D({
     }
   };
 
-  const handleCanvasMouseMove = (e) => {
+  const handleCanvasPointerMove = (e) => {
     if (!dragRef.current || activePuzzle !== 1 || puzzleState.p1Ball.active) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
 
     const rect = canvas.getBoundingClientRect();
-    const cx = e.clientX - rect.left;
-    const cy = e.clientY - rect.top;
+    // The canvas is drawn at 880 x 560 and shown at any size.
+    const cx = (e.clientX - rect.left) * (cw / rect.width);
+    const cy = (e.clientY - rect.top) * (ch / rect.height);
 
     const wx = toWorldX(cx);
     const wy = toWorldY(cy);
@@ -1274,7 +1145,7 @@ export default function GameScene2D({
     }
   };
 
-  const handleCanvasMouseUp = () => {
+  const handleCanvasPointerUp = () => {
     if (dragRef.current && dragRef.current.hasDragged) {
       puzzleState.p1InputHandler('end_drag');
     }
@@ -1427,10 +1298,10 @@ export default function GameScene2D({
     }));
   }, [t]);
 
-  const currentTrial = PATTERNS[puzzleState.p2CurrentTrialIndex] || PATTERNS[0];
+  const currentTrial = PATTERNS.find(p => p.id === puzzleState.plan.patterns[puzzleState.p2CurrentTrialIndex].id);
 
   return (
-    <div style={{
+    <div className="scene" style={{
       position: 'relative',
       width: '100%',
       height: '100%',
@@ -1458,13 +1329,12 @@ export default function GameScene2D({
       {/* PUZZLE 1: PHYSICS SANDBOX CHALLENGE */}
       {/* ======================================================== */}
       {activePuzzle === 1 && (
-        <div style={{ zIndex: 2, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '15px' }}>
+        <div style={{ zIndex: 2, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '15px', width: '100%' }}>
 
-          
-          <div style={{
+          <div className="scene-board" style={{
             position: 'relative',
-            width: `${cw}px`,
-            height: `${ch}px`,
+            maxWidth: `${cw}px`,
+            aspectRatio: `${cw} / ${ch}`,
             border: '1px solid #27272a',
             borderRadius: '12px',
             background: '#18181b',
@@ -1476,15 +1346,15 @@ export default function GameScene2D({
               ref={canvasRef}
               width={cw}
               height={ch}
-              onMouseDown={handleCanvasMouseDown}
-              onMouseMove={handleCanvasMouseMove}
-              onMouseUp={handleCanvasMouseUp}
-              onMouseLeave={handleCanvasMouseUp}
-              style={{ display: 'block', width: '100%', height: '100%' }}
+              onPointerDown={handleCanvasPointerDown}
+              onPointerMove={handleCanvasPointerMove}
+              onPointerUp={handleCanvasPointerUp}
+              onPointerCancel={handleCanvasPointerUp}
+              style={{ display: 'block', width: '100%', height: '100%', touchAction: 'none' }}
             />
           </div>
 
-          <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', display: 'flex', gap: '15px' }}>
+          <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '6px 15px' }}>
             <span>{t('game.p1.controls.click')}</span>
             <span>{t('game.p1.controls.drag')}</span>
             <span>{t('game.p1.controls.rotate')}</span>
@@ -1501,7 +1371,7 @@ export default function GameScene2D({
 
 
           {/* Sequence Carousel */}
-          <div style={{
+          <div className="scene-sequence" style={{
             display: 'flex',
             gap: '28px',
             alignItems: 'center',
@@ -1630,7 +1500,7 @@ export default function GameScene2D({
                 {t('game.p3.briefingText')}<strong>{t('game.p3.briefingTeam')}</strong>{t('game.p3.briefingTextEnd')}
               </p>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
+              <div className="scene-survivors" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
                 {P3_NPCS.map(npc => (
                   <div key={npc.id} style={{ background: '#18181b', border: `1px solid ${npc.color}`, borderRadius: '8px', padding: '10px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
@@ -1647,7 +1517,7 @@ export default function GameScene2D({
           )}
 
           {/* Survivor Cards Grid */}
-          <div style={{
+          <div className="scene-survivors" style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(3, 1fr)',
             gap: '20px',
@@ -1661,7 +1531,7 @@ export default function GameScene2D({
 
               const triggerInspect = (e) => {
                 if (e) e.stopPropagation();
-                onMicroActionRef.current('puzzle3', 'inspect_npc', { id: npc.id });
+                onActionRef.current(3, 'inspect', { who: npc.id });
                 setPuzzleState(prev => {
                   const discovered = prev.p3DiscoveredNPCs || [];
                   const nextDiscovered = !discovered.includes(npc.id) ? [...discovered, npc.id] : discovered;
@@ -1809,7 +1679,8 @@ export default function GameScene2D({
                           key={i}
                           onClick={(e) => {
                             e.stopPropagation();
-                            // Which reply was chosen is not recorded.
+                            // Only that a reply was sent is recorded, never which one.
+                            onActionRef.current(3, 'reply');
                             setPuzzleState(prev => {
                               const currentNPC = prev.p3SelectedNPC;
                               const discovered = prev.p3DiscoveredNPCs || [];
@@ -1924,7 +1795,7 @@ export default function GameScene2D({
           </div>
 
           {/* Cards Grid */}
-          <div style={{
+          <div className="scene-cards" style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(4, 1fr)',
             gap: '14px',
@@ -2088,7 +1959,7 @@ export default function GameScene2D({
                         {renderShapeIcon(card.shape, card.color, '1.4')}
                       </div>
 
-                      <span style={{ fontSize: '0.62rem', fontWeight: 700, color: card.color, marginTop: '2px', letterSpacing: '0.5px' }}>
+                      <span className="p4-card-name" style={{ fontSize: '0.62rem', fontWeight: 700, color: card.color, marginTop: '2px', letterSpacing: '0.5px' }}>
                         {card.shape.toUpperCase()}
                       </span>
                     </div>
@@ -2108,7 +1979,7 @@ export default function GameScene2D({
 
 
           {/* Table Container */}
-          <div style={{
+          <div className="scene-cups" style={{
             position: 'relative',
             width: '100%',
             height: '320px',
@@ -2144,8 +2015,8 @@ export default function GameScene2D({
                 puzzleState.p5State === 'failed'
               );
 
-              // Shuffling speed
-              const speed = puzzleState.p5TrialIndex === 1 ? 0.7 : puzzleState.p5TrialIndex === 2 ? 0.55 : 0.4;
+              // Shuffling speed: the one stored with the trial
+              const speed = (cone.animDur || 400) / 1000;
               
               // Lift state animations
               const isRaised = cone.y > 1.2;
@@ -2153,6 +2024,7 @@ export default function GameScene2D({
               return (
                 <div
                   key={cone.id}
+                  className="scene-cup"
                   onClick={() => {
                     if (puzzleState.p5State !== 'guess') return;
                     if (puzzleState.p5InputHandler) {
