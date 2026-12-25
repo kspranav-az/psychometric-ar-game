@@ -35,6 +35,7 @@ import { createRunRepository, RUNS_DDL } from './scoring/runs.js';
 import { createRecord, recordOfRun, withTransaction, RECORDS_DDL } from './records/store.js';
 import { textFor } from './records/text.js';
 import { createRecordPages } from './records/pages.js';
+import { resultData } from './records/payload.js';
 import { createRetentionJob, retentionDays } from './privacy/retention.js';
 
 dotenv.config();
@@ -862,7 +863,7 @@ async function applyInlineReportOutcome(outcome, { pendingId, runId }) {
 // the SESSION: only ZeTheta sign-in sessions get returnUrl (A7).
 // Returns null (no practice block) or { report, returnUrl? } where report is
 // recorded | pending | failed | disabled | not_applicable.
-async function maybeReportPractice(sessionUser, { assessmentId, result }) {
+async function maybeReportPractice(sessionUser, { assessmentId, result, record, consent }) {
   const origin = sessionOrigin(sessionUser);
   if (origin === 'zeckathon' || sessionUser.role === 'guest') return null;
   const withReturn = (report) => ({ report, ...(origin === 'zetheta' ? { returnUrl: ZETHETA_GAMES_URL } : {}) });
@@ -879,7 +880,7 @@ async function maybeReportPractice(sessionUser, { assessmentId, result }) {
   const profile = buildScoreProfile({ result, event: { name: 'Practice' } });
   const { completed } = result;
   const launchId = `practice-${crypto.randomUUID()}`;
-  const body = assemblePracticeReport({ sub: target.sub, launchId, profile, completed, occurredAt: new Date() });
+  const body = assemblePracticeReport({ sub: target.sub, launchId, profile, completed, occurredAt: new Date(), data: reportData({ consent, profile, record }) });
   let row;
   try {
     // Internal record (assessments) already written; outbox row next, its
@@ -910,6 +911,13 @@ const recordPages = createRecordPages({
   getPool: () => pool, consents, secret: HANDLE_SECRET, retentionDays: DATA_RETENTION_DAYS, contact: PRIVACY_CONTACT, baseUrl: PUBLIC_BASE_URL,
 });
 app.use(recordPages.router);
+
+// Sends the full record along with a result (section 10). Off until both
+// platforms have confirmed how they treat data.report.
+const RESULT_RECORD_REPORTING = process.env.RESULT_RECORD_REPORTING === 'true';
+const reportData = ({ consent, profile, record, eventId }) => resultData({
+  consent, eventId, record, facets: profile.facets, links: recordPages.links, reporting: RESULT_RECORD_REPORTING,
+});
 
 // A stored record for the player's own screens: headings in its language, and
 // the link only while it would work.
@@ -1056,7 +1064,7 @@ app.post('/api/assessments', requireAuth, requireConsent, async (req, res) => {
       // finishes exactly once: only an IN_PROGRESS row is updated, and the
       // fallback insert never overwrites — a repeat finish returns the stored
       // outcome instead of re-scoring or re-reporting.
-      const runId = await withTransaction(pool, async (client) => {
+      const saved = await withTransaction(pool, async (client) => {
       const upd = await client.query(
         `UPDATE event_runs
             SET score_profile = $1, status = $2, completed = $3, finished_at = CURRENT_TIMESTAMP, run_id = $5
@@ -1075,9 +1083,9 @@ app.post('/api/assessments', requireAuth, requireConsent, async (req, res) => {
         );
         id = ins.rows[0]?.id;
       }
-      if (id !== undefined) await recordFor(client, 'contest');
-      return id;
+      return { id, record: id === undefined ? null : await recordFor(client, 'contest') };
       });
+      const runId = saved.id;
       if (runId === undefined) {
         const prior = await pool.query(
           'SELECT id, completed, report_status, score_profile FROM event_runs WHERE launch_id = $1',
@@ -1101,7 +1109,10 @@ app.post('/api/assessments', requireAuth, requireConsent, async (req, res) => {
       //    once, a crash mid-attempt leaves it for the drain), then make ONE awaited attempt
       //    bounded at ≈5 s so the end screen knows the outcome (A2). Anything
       //    retryable stays in pending_reports for the drain worker.
-      const reportBody = assembleReport({ launchId, profile, completed, eventId, occurredAt: new Date() });
+      const reportBody = assembleReport({
+        launchId, profile, completed, occurredAt: new Date(),
+        data: reportData({ consent: req.consent, profile, record: saved.record, eventId }),
+      });
       let pendingId = null;
       try {
         const q = await pool.query(
@@ -1153,7 +1164,7 @@ app.post('/api/assessments', requireAuth, requireConsent, async (req, res) => {
 
       const { id, record } = saved;
       console.log(`✅ Assessment saved. Assigned Postgres ID: ${id}`);
-      const practice = await maybeReportPractice(req.authUser, { assessmentId: id, result });
+      const practice = await maybeReportPractice(req.authUser, { assessmentId: id, result, record, consent: req.consent });
       return res.status(201).json({ success: true, mode: 'postgres', id, result, record: recordView(record, req.consent), ...(practice ? { practice } : {}) });
     } catch (error) {
       console.error('❌ Error inserting record into PostgreSQL:', error.message);

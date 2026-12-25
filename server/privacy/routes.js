@@ -4,6 +4,7 @@ import { NOTICE_VERSION } from './consent.js';
 import { listRuns, exportPlayer, deletePlayer } from './playerData.js';
 import { playerIdOf, handleFor } from './players.js';
 import { recordsByRun } from '../records/store.js';
+import { stripPending } from '../records/payload.js';
 
 export function createPrivacyRouter({
   requireAuth, consents, getPool, handleSecret, onDeleted, runView, logger = console,
@@ -28,6 +29,12 @@ export function createPrivacyRouter({
     return pool;
   };
 
+  // Turning sharing off also covers results that have not been sent yet.
+  const applyChoice = async (req, consent) => {
+    const pool = getPool();
+    if (pool && !consent.shareEmployers) await stripPending(pool, playerOf(req));
+  };
+
   router.get('/consent', requireAuth, guard(async (req, res) => {
     res.json({ success: true, currentVersion: NOTICE_VERSION, consent: await consents.state(playerIdOf(req.authUser)) });
   }));
@@ -38,6 +45,7 @@ export function createPrivacyRouter({
     // The player must have seen the wording that is stored with the answer.
     if (noticeVersion !== NOTICE_VERSION) return res.status(409).json({ success: false, error: 'The notice has changed. Reload the page.' });
     const consent = await consents.saveAnswer(playerIdOf(req.authUser), { adult, shareEmployers, locale });
+    await applyChoice(req, consent);
     return res.status(201).json({ success: true, currentVersion: NOTICE_VERSION, consent });
   }));
 
@@ -79,6 +87,7 @@ export function createPrivacyRouter({
     if (typeof req.body?.share !== 'boolean') return res.status(400).json({ success: false, error: 'share must be true or false.' });
     const consent = await consents.setSharing(playerIdOf(req.authUser), req.body.share, req.body.locale);
     if (!consent) return res.status(409).json({ success: false, error: 'Sharing is not available.' });
+    await applyChoice(req, consent);
     return res.json({ success: true, consent });
   }));
 
