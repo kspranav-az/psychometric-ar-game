@@ -1,6 +1,6 @@
 # Project Context
 
-> **State on 2026-12-25:** the Result Record version is live, but **practice runs are not saved** on the live database until the fix `2cf98c2` (on `main` and `production`) is deployed. Contest runs use another table and are not affected by this fault. See the deploy log.
+> **State on 2026-12-25:** the Result Record version with the practice save fix (`20ff576`) is live, and a real practice run was saved with its record. See the deploy log.
 
 ## What This Is
 
@@ -70,7 +70,7 @@ One submission counts per run; a repeat gets the stored result. Pages opened bef
 | `server/auth/` | `jwtHandoff.js` (Zeckathon launch tokens), `oauth.js` + `oauthVerify.js` (OIDC + PKCE), `zetheta.js` (platform handoff), `session.js` (Redis sessions), `middleware.js`, `routes.js`, `identities.js` (external identity → account, two slots + linking rules, boot migration `migrateIdentitySlots`) |
 | `server/events/` | `provisioning.js` (event CRUD), `scoreProfile.js` (frozen facets), `report.js` (§8.1 body + outbox drain), `rateLimit.js`, `returnUrl.js` (validate Zeckathon `return_url`) |
 | `server/privacy/` | `players.js` (player ids, guest cookie, public handles), `consent.js` (append-only consent rows), `playerData.js` (view, download, delete), `retention.js` (purge), `routes.js` |
-| `server/records/` | The Result Record: `build.js` (rules), `text.js` (all wording, four languages), `store.js` (`result_records` table), `links.js` + `pages.js` (hosted pages `/r/<token>` and `/verify/<recordId>`, server-rendered; consent is read on every request), `payload.js` (what a result sent to a platform may contain). Rule sheet: `docs/RESULT_RECORD_RULES.md` |
+| `server/records/` | The Result Record: `build.js` (rules), `text.js` (all wording, four languages), `store.js` (`result_records` table), `links.js` + `pages.js` (hosted pages `/r/<token>` and `/verify/<recordId>`, server-rendered; consent is read on every request), `payload.js` (what a result sent to a platform may contain), `record.css` + `logo.svg` (the look of the record: one stylesheet for the hosted page, the player's view and both PDFs; `src/components/RecordView.jsx` imports it, so a layout change goes in `pages.js` and `RecordView.jsx` together. A record prints on one A4 page; `ui_record.mjs` checks it). Rule sheet: `docs/RESULT_RECORD_RULES.md` |
 | `server/practice/report.js` | ZeTheta practice-results outbox + drain (off unless `ZETHETA_PRACTICE_REPORTING=true`) |
 | `src/components/EventEndScreen.jsx` / `EventLeaveControl.jsx`, `src/session.js` | Zeckathon end screen + "Back to Zeckathon", leave-mid-run control, `/auth/me` loader |
 | `sidecar.conf` | nginx config for static + `/api`, `/auth/`, `/r/` and `/verify/` proxy (single exposed port in compose) |
@@ -133,7 +133,7 @@ Always pass `origin/production`: as of 2026-12-24 the script's default is still 
 **Old setup (until 2026-12-08, history only):** GCP VM `escaperoom` (asia-south1-c, project `promptwars-497703`), app dir `~/psychometric-ar-game` (rsync mirror, **no `.git`**). Edge: Cloudflare terminates TLS → origin VM `:80` (the compose sidecar). The VM's `.env` (survives rsync; `--exclude '.env*'`) holds `NGINX_PORT`, `POSTGRES_USER/PASSWORD/DB`, and since 2026-11-22 `SESSION_SECRET`.
 
 **Deploy log** (entries before 2026-12-08 are about the old VM; its backups are there, not on `games-hub`):
-- **2026-12-25 (later)** — Result Record version deployed by the deployment session; `/api/status` has the `notice` block and `/verify/rr_x` answers 404. **Fault found:** the live `assessments` table was made by the first version and still required `top_career` and `careers`, which the code stopped filling on 2026-09-28, so every practice save failed (confirmed in the backend log). Earlier versions hid this with a browser copy. Fix `2cf98c2` makes the two columns optional at start and keeps their contents; test: `scratch/test_original_database.mjs`. **Needs a redeploy.**
+- **2026-12-25 (later)** — Result Record version deployed by the deployment session; `/api/status` has the `notice` block and `/verify/rr_x` answers 404. **Fault found:** the live `assessments` table was made by the first version and still required `top_career` and `careers`, which the code stopped filling on 2026-09-28, so every practice save failed (confirmed in the backend log). Earlier versions hid this with a browser copy. Fix `2cf98c2` makes the two columns optional at start and keeps their contents; test: `scratch/test_original_database.mjs`. Redeployed the same day (`20ff576`); a signed-in practice run was saved and showed its record.
 - **2026-12-25** — repo only: the Result Record work (phases 0 to 5) merged into `main`, and `production` fast-forwarded `e180415` → `ace7f05` with the owner's approval. Checked the same day: the live `/api/status` has no `notice` block, so the old version is still running.
 - **2026-12-24** — repo only, no redeploy: `production` created at `e180415` and `main` fast-forwarded to the same commit.
 - **2026-12-08** — moved to `games-hub` and `escaperoom.zetheta.online` (`e180415`): sidecar takes the client IP from the edge proxy, Express `trust proxy` = 1, default `PUBLIC_BASE_URL` on the new host. Details: `games-hub/DOMAIN_MIGRATION.md`.
@@ -201,7 +201,7 @@ Backend (`server/index.js`):
 ## Testing & Debugging
 
 - All server suites: `bash scratch/run_all_tests.sh` (needs the two test containers; slow or busy machines can make the 2 s database connection limit fail, so rerun when idle)
-- Browser checks, after `npm run build`: `node scratch/ui_notice.mjs`, `ui_record.mjs`, `ui_play.mjs` (each takes an optional screenshot folder)
+- Browser checks, after `npm run build`: `node scratch/ui_notice.mjs`, `ui_record.mjs`, `ui_play.mjs` (each takes an optional screenshot folder). `TEST_PG_CONTAINER`, `TEST_PG_PORT` and `TEST_REDIS_PORT` point the suites that use `scratch/lib/harness.mjs` at other containers, so groups can run side by side
 - The old `?autosolve`, `?bypass` and `?puzzle=N` shortcuts no longer exist, so `scratch/verify_puzzles.js`, which used them, does not work.
 
 ---
@@ -220,9 +220,7 @@ Backend (`server/index.js`):
 
 ## Open Items (as of 2026-12-25)
 
-- **Redeploy `production`** for the practice save fix, then play one full practice run and check that the record appears.
 - **`PRIVACY_POLICY_URL` and `PRIVACY_CONTACT` are not set on the live site** (checked 2026-12-25): the notice shows "not set yet". The owner has to supply both.
-- **Misleading message:** the results page says "The server could not be reached" for every failed save, also when the server answered with an error.
 - **Owner decisions:** confirm the contest score (mean of the three tasks); keep saving guest runs or not; show the score on the contest end screen or not (D4, shows none today).
 - **To settle with ZeTheta and Zeckathon:** how they treat `data.report`; that facet names changed and facets are now often absent; whether the game id `psychometric-ar-game` can change, since it contains a word the standard forbids. The contest activity label also still reads "Escape Thea".
 - **Translations:** the Hindi, Spanish and Gujarati texts of the notice, My data and the record still need a check by a native speaker.
@@ -236,7 +234,7 @@ Backend (`server/index.js`):
 
 ## Before deploying the Result Record version
 
-Deployed 2026-12-25; kept as the checklist for the settings and for the redeploy.
+Deployed 2026-12-25; kept as the checklist for the settings.
 
 - New settings for the VM `.env`: `PRIVACY_POLICY_URL`, `PRIVACY_CONTACT`; optional `DATA_RETENTION_DAYS` (365), `PUBLIC_BASE_URL` (record links; defaults to `https://escaperoom.zetheta.online`). Leave `RESULT_RECORD_REPORTING` unset.
 - Deploy while no contest round is live: open pages of the old version cannot submit, and older runs in a round have score 0 while new ones have a real score.
