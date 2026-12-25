@@ -414,6 +414,17 @@ async function initDb() {
       CREATE INDEX IF NOT EXISTS assessments_player_idx ON assessments (player_id);
       CREATE INDEX IF NOT EXISTS event_runs_player_idx ON event_runs (player_id);
     `);
+    // Databases made before 2026-09-28 still have two required columns that the
+    // code no longer fills, so every practice save failed there. The columns and
+    // what is in them stay; they are only no longer required.
+    await pool.query(`
+      DO $$ DECLARE col TEXT; BEGIN
+        FOR col IN SELECT column_name FROM information_schema.columns
+          WHERE table_schema = current_schema() AND table_name = 'assessments'
+            AND column_name IN ('top_career', 'careers') AND is_nullable = 'NO'
+        LOOP EXECUTE format('ALTER TABLE assessments ALTER COLUMN %I DROP NOT NULL', col); END LOOP;
+      END $$;
+    `);
     await pool.query(RUNS_DDL); // Result Record phase 2: runs started by the server
     await pool.query(RECORDS_DDL); // phase 3: the stored records
     await migrateIdentitySlots(pool, {
