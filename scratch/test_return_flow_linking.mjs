@@ -17,7 +17,7 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
-import { giveConsent } from './lib/player.mjs';
+import { giveConsent, playRun } from './lib/player.mjs';
 
 const require = createRequire(new URL('../server/package.json', import.meta.url));
 const jwt = require('jsonwebtoken');
@@ -209,22 +209,9 @@ async function zeckathonLaunch(eventId, overrides = {}) {
   return { status: res.status, location: res.headers.get('location'), cookie: cookieOf(res), payload };
 }
 
-const PUZZLES_DONE = Object.fromEntries(['puzzle1', 'puzzle2', 'puzzle3', 'puzzle4', 'puzzle5']
-  .map((k) => [k, { completed: true, skipped: false }]));
-function runPayload(username, { complete = true } = {}) {
-  return {
-    username, totalTime: 321,
-    telemetry: { puzzles: complete ? PUZZLES_DONE : { puzzle2: { completed: true } }, actionsCount: 0, actionsLog: [] },
-    psychometrics: { complete, patternTask: 0.5 },
-  };
-}
-async function postRun(cookie, username, opts) {
+async function postRun(cookie) {
   await giveConsent(BASE, cookie);
-  const res = await fetch(`${BASE}/api/assessments`, {
-    method: 'POST', headers: { cookie, 'content-type': 'application/json' },
-    body: JSON.stringify(runPayload(username, opts)),
-  });
-  return { status: res.status, body: await res.json() };
+  return playRun(BASE, cookie, { seconds: 321 });
 }
 async function me(cookie) {
   const res = await fetch(`${BASE}/auth/me`, { headers: { cookie } });
@@ -412,9 +399,10 @@ try {
   });
 
   await test('F7: repeat finish returns the stored outcome; no re-score, no re-report', async () => {
-    const { fin, cookie, user, payload } = await finishWith(201);
+    const { fin, cookie, payload } = await finishWith(201);
     const before = psql(`SELECT score_profile::text FROM event_runs WHERE launch_id='${payload.jti}'`);
-    const again = await postRun(cookie, user.username, { complete: false });
+    const again = await fin.again();
+    assert.equal((await postRun(cookie)).status, 409, 'a finished contest run cannot be started again');
     assert.equal(again.status, 200);
     assert.equal(again.body.alreadyFinished, true);
     assert.equal(again.body.report, 'recorded');

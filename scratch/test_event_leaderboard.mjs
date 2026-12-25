@@ -8,7 +8,7 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
-import { giveConsent } from './lib/player.mjs';
+import { giveConsent, playRun } from './lib/player.mjs';
 
 const require = createRequire(new URL('../server/package.json', import.meta.url));
 const jwt = require('jsonwebtoken');
@@ -45,21 +45,6 @@ function signLaunch(overrides = {}) {
     iat: now, exp: now + 300, ...overrides,
   };
   return { token: jwt.sign(payload, privateKey, { algorithm: 'RS256', header: { kid: 'zeckathon-key' } }), payload };
-}
-
-function runPayload(username, totalTime) {
-  return {
-    username, totalTime,
-    telemetry: {
-      puzzles: {
-        puzzle1: { completed: true }, puzzle2: { completed: true, correctAnswers: 15, totalTrials: 15, averageResponseTime: 700, maxStreak: 15, trialResults: Array.from({ length: 15 }, () => ({ correct: true, responseTime: 700 })) },
-        puzzle3: { completed: true }, puzzle4: { completed: true, pairsMatched: 6, totalMoves: 12 },
-        puzzle5: { completed: true, accuracy: 1, successes: 10, totalErrors: 0, trialResults: Array.from({ length: 10 }, (_, i) => ({ trial: i, success: true })) },
-      },
-      actionsLog: [],
-    },
-    psychometrics: { complete: true, patternTask: 1, matchingTask: 1, trackingTask: 1 },
-  };
 }
 
 const server = spawn('node', ['index.js'], {
@@ -104,7 +89,7 @@ try {
   });
   const eventId = (await provRes.json()).eventId;
 
-  async function completeRunAs(name, totalTime) {
+  async function completeRunAs(name, totalTime, patternWrong = []) {
     const sub = `player-9301-${RUN}-${crypto.randomBytes(4).toString('hex')}`;
     const { token } = signLaunch({
       sub, name, email: `${sub}@zeckathon.test`,
@@ -115,24 +100,21 @@ try {
     const cookie = cookieHeader(res.headers.getSetCookie().find((c) => c.startsWith('auth.sid=')));
     const me = await (await fetch(`http://localhost:${BACKEND_PORT}/auth/me`, { headers: { cookie } })).json();
     await giveConsent(`http://localhost:${BACKEND_PORT}`, cookie);
-    const pres = await fetch(`http://localhost:${BACKEND_PORT}/api/assessments`, {
-      method: 'POST', headers: { 'content-type': 'application/json', cookie },
-      body: JSON.stringify(runPayload(me.user.username, totalTime)),
-    });
+    const pres = await playRun(`http://localhost:${BACKEND_PORT}`, cookie, { seconds: totalTime, patternWrong });
     assert.equal(pres.status, 201);
     return me.user.username;
   }
 
-  // primary is the interim constant (0/100 for everyone) → ordering exercises
-  // the durationSeconds tie-break; ranks 1..3 by ascending duration.
-  await test('seed: three completed runs (600s, 300s, 450s) + one abandoned', async () => {
+  // Score first, then the shorter time: Delta is fastest but got answers wrong.
+  await test('seed: four completed runs + one abandoned', async () => {
     await completeRunAs('Alpha Board', 600);
     await completeRunAs('Beta Board', 300);
     await completeRunAs('Gamma Board', 450);
+    await completeRunAs('Delta Board', 290, [1, 2, 3]);
     // abandoned: launch but never submit
     const sub = `player-9301-${RUN}-abandoned`;
     const { token } = signLaunch({
-      sub, name: 'Delta Board', email: `${sub}@zeckathon.test`,
+      sub, name: 'Epsilon Board', email: `${sub}@zeckathon.test`,
       event: { id: eventId, name: 'Board Round', ends_at: '2027-06-01T00:00:00Z', attempt_rule: 'best' },
     });
     const res = await fetch(`http://localhost:${BACKEND_PORT}/auth/zeckathon?token=${encodeURIComponent(token)}`, { redirect: 'manual' });
@@ -146,13 +128,13 @@ try {
     assert.equal(body.event.id, eventId);
     assert.equal(body.event.name, 'Board Round');
     assert.equal(body.event.status, 'ACTIVE');
-    assert.equal(body.standings.length, 3, 'abandoned run excluded');
+    assert.equal(body.standings.length, 4, 'abandoned run excluded');
     for (const s of body.standings) assert.match(s.handle, /^[A-Z][a-z]+-\d{5}$/, 'handles, not names');
     assert.ok(!JSON.stringify(body).includes('Board"') || !/Alpha|Beta|Gamma/.test(JSON.stringify(body)), 'no player names in the public payload');
-    assert.deepEqual(body.standings.map((s) => s.rank), [1, 2, 3]);
-    assert.deepEqual(body.standings.map((s) => s.durationSeconds), [300, 450, 600]);
+    assert.deepEqual(body.standings.map((s) => s.rank), [1, 2, 3, 4]);
+    assert.deepEqual(body.standings.map((s) => s.durationSeconds), [300, 450, 600, 290]);
+    assert.deepEqual(body.standings.map((s) => s.primary), [100, 100, 100, 93].map((score) => ({ score, maxScore: 100 })));
     for (const s of body.standings) {
-      assert.deepEqual(s.primary, { score: 0, maxScore: 100 });
       assert.ok(s.completedAt);
       assert.ok(!('facets' in s), 'facets must not leak into the public payload');
     }

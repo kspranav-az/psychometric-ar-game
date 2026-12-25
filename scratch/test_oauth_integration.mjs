@@ -12,7 +12,7 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
-import { giveConsent } from './lib/player.mjs';
+import { giveConsent, playRun } from './lib/player.mjs';
 
 const require = createRequire(new URL('../server/package.json', import.meta.url));
 const jwt = require('jsonwebtoken');
@@ -190,12 +190,7 @@ async function driveLoginFlow({ special = '', forceNonce = null } = {}) {
   return { cbRes, state, code: cbUrl.searchParams.get('code') };
 }
 
-const ASSESSMENT = {
-  username: 'OIDC User One',
-  totalTime: 60,
-  telemetry: { puzzles: {}, actionsCount: 0, actionsLog: [] },
-  psychometrics: { complete: false },
-};
+const ASSESSMENT = { username: 'OIDC User One', runId: 'run_x', log: [] };
 
 // ── Run ──────────────────────────────────────────────────────────────────────
 await new Promise((resolve) => idp.listen(STUB_PORT, resolve));
@@ -326,11 +321,7 @@ try {
     assert.equal(g.status, 200);
     const raw = g.headers.getSetCookie().find((c) => c.startsWith('auth.sid='));
     await giveConsent(`http://localhost:${BACKEND_PORT}`, cookieHeader(raw));
-    const res = await fetch(`http://localhost:${BACKEND_PORT}/api/assessments`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', cookie: cookieHeader(raw) },
-      body: JSON.stringify({ ...ASSESSMENT, username: 'OAuth Guest' }),
-    });
+    const res = await playRun(`http://localhost:${BACKEND_PORT}`, cookieHeader(raw));
     assert.equal(res.status, 201);
   });
 
@@ -338,11 +329,7 @@ try {
     const { cbRes } = await driveLoginFlow();
     const raw = cbRes.headers.getSetCookie().find((c) => c.startsWith('auth.sid='));
     await giveConsent(`http://localhost:${BACKEND_PORT}`, cookieHeader(raw));
-    const res = await fetch(`http://localhost:${BACKEND_PORT}/api/assessments`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', cookie: cookieHeader(raw) },
-      body: JSON.stringify(ASSESSMENT),
-    });
+    const res = await playRun(`http://localhost:${BACKEND_PORT}`, cookieHeader(raw));
     assert.equal(res.status, 201);
     const count = psql(`SELECT COUNT(*) FROM assessments WHERE username='OIDC User One'`);
     assert.ok(Number(count) >= 1);

@@ -20,16 +20,18 @@ import { createAuthRouter } from './auth/routes.js';
 import { createIdentityRepository, migrateIdentitySlots } from './auth/identities.js';
 import { createEventProvisioning } from './events/provisioning.js';
 import { createRateLimiter, rateLimitMiddleware } from './events/rateLimit.js';
-import { buildScoreProfile, isRunCompleted } from './events/scoreProfile.js';
+import { buildScoreProfile } from './events/scoreProfile.js';
 import { assembleReport, reportOnce, createReportDrain } from './events/report.js';
 import { normaliseReturnOrigin, validateReturnUrl } from './events/returnUrl.js';
 import {
   assemblePracticeReport, reportPracticeOnce, applyPracticeOutcome, createPracticeDrain, PRACTICE_REPORTS_DDL,
 } from './practice/report.js';
 
-import { createConsentRepository, platformSignal, CONSENT_DDL, NOTICE_VERSION } from './privacy/consent.js';
+import { createConsentRepository, platformSignal, CONSENT_DDL, NOTICE_VERSION, LOCALES } from './privacy/consent.js';
 import { createGuestIdentity, playerIdOf, handleFor } from './privacy/players.js';
 import { createPrivacyRouter } from './privacy/routes.js';
+import { cleanLog, scoreRun } from './scoring/score.js';
+import { createRunRepository, RUNS_DDL } from './scoring/runs.js';
 import { createRetentionJob, retentionDays } from './privacy/retention.js';
 
 dotenv.config();
@@ -38,6 +40,7 @@ const app = express();
 // One proxy hop (the sidecar nginx) sits in front: req.ip = the client IP it forwards.
 app.set('trust proxy', 1);
 app.use(cors());
+app.use('/api/assessments', express.json({ limit: '1mb' })); // a full action log
 app.use(express.json());
 
 const IS_PRODUCTION = process.env.NODE_ENV === 'production';
@@ -195,6 +198,7 @@ if (!PRIVACY_POLICY_URL || !PRIVACY_CONTACT) {
 }
 const HANDLE_SECRET = sessionConfig.secret;
 const consents = createConsentRepository({ getPool: () => pool, allowMemory: MOCK_MODE && !IS_PRODUCTION });
+const runs = createRunRepository({ getPool: () => pool, allowMemory: MOCK_MODE && !IS_PRODUCTION });
 const guestIdentity = createGuestIdentity({
   secret: sessionConfig.secret, secure: IS_PRODUCTION, maxAgeSeconds: DATA_RETENTION_DAYS * 86400,
 });
@@ -406,6 +410,7 @@ async function initDb() {
       CREATE INDEX IF NOT EXISTS assessments_player_idx ON assessments (player_id);
       CREATE INDEX IF NOT EXISTS event_runs_player_idx ON event_runs (player_id);
     `);
+    await pool.query(RUNS_DDL); // Result Record phase 2: runs started by the server
     await migrateIdentitySlots(pool, {
       zeckathonIssuer: HANDOFF_CONFIG.issuer && HANDOFF_CONFIG.issuer !== OAUTH_CONFIG?.issuer ? HANDOFF_CONFIG.issuer : '',
     });
@@ -852,8 +857,8 @@ async function applyInlineReportOutcome(outcome, { pendingId, runId }) {
 // regardless of how the session started). The "Back to ZeTheta" link follows
 // the SESSION: only ZeTheta sign-in sessions get returnUrl (A7).
 // Returns null (no practice block) or { report, returnUrl? } where report is
-// recorded | pending | failed | disabled | not_applicable | skipped.
-async function maybeReportPractice(sessionUser, { assessmentId, psychometrics, telemetry, totalTime }) {
+// recorded | pending | failed | disabled | not_applicable.
+async function maybeReportPractice(sessionUser, { assessmentId, result }) {
   const origin = sessionOrigin(sessionUser);
   if (origin === 'zeckathon' || sessionUser.role === 'guest') return null;
   const withReturn = (report) => ({ report, ...(origin === 'zetheta' ? { returnUrl: ZETHETA_GAMES_URL } : {}) });
@@ -866,10 +871,9 @@ async function maybeReportPractice(sessionUser, { assessmentId, psychometrics, t
   }
   if (!target) return origin === 'zetheta' ? withReturn('not_applicable') : null;
   if (!ZETHETA_PRACTICE_REPORTING) return withReturn('disabled');
-  if (telemetry?.synthetic === true) return withReturn('skipped');
 
-  const profile = buildScoreProfile({ psychometrics: psychometrics || {}, telemetry, totalTime, event: { name: 'Practice' } });
-  const completed = isRunCompleted(psychometrics || {}, telemetry);
+  const profile = buildScoreProfile({ result, event: { name: 'Practice' } });
+  const { completed } = result;
   const launchId = `practice-${crypto.randomUUID()}`;
   const body = assemblePracticeReport({ sub: target.sub, launchId, profile, completed, occurredAt: new Date() });
   let row;
@@ -906,10 +910,9 @@ function runView(mode, row) {
       durationSeconds: row.score_profile?.durationSeconds ?? null,
     };
   }
-  const puzzles = row.telemetry?.puzzles || {};
   return {
     mode, id: row.id, date: row.created_at, finished: true,
-    completed: ['puzzle1', 'puzzle2', 'puzzle3', 'puzzle4', 'puzzle5'].every((k) => puzzles[k]?.completed === true),
+    completed: row.psychometrics?.completed === true,
     durationSeconds: row.total_time,
   };
 }
@@ -943,19 +946,62 @@ async function requireConsent(req, res, next) {
 }
 
 // ── Assessment endpoint (session-authenticated) ──────────────────────────────
+// A run starts here: the server picks the item order, option positions, card
+// decks and tracking trials, and its clock starts.
+const runStartLimiter = createRateLimiter({ windowMs: 60_000, max: 30 });
+app.post(
+  '/api/runs/start',
+  requireAuth,
+  rateLimitMiddleware(runStartLimiter, (req) => `run:${playerIdOf(req.authUser)}`),
+  requireConsent,
+  async (req, res) => {
+    const { eventId, launchId } = req.authUser;
+    try {
+      if (eventId && pool) {
+        const q = await pool.query('SELECT status FROM event_runs WHERE launch_id = $1', [launchId]);
+        if (q.rows[0]?.status !== 'IN_PROGRESS') {
+          return res.status(409).json({ success: false, code: 'run_finished', error: 'This contest run is already finished.' });
+        }
+      }
+      const run = await runs.start(playerIdOf(req.authUser), eventId ? launchId : null);
+      return res.status(201).json({ success: true, runId: run.id, attempt: run.attempt, plan: run.plan });
+    } catch (err) {
+      console.error(`Run start failed: ${err.message}`);
+      return res.status(503).json({ success: false, error: 'Storage unavailable.' });
+    }
+  }
+);
+
+const DEVICE = { input: ['touch', 'mouse'], viewport: ['small', 'medium', 'large'] };
+const cleanDevice = (d) => ({
+  input: DEVICE.input.includes(d?.input) ? d.input : null,
+  viewport: DEVICE.viewport.includes(d?.viewport) ? d.viewport : null,
+});
+
+// Body: { username, runId, log, device, language }. Scores are worked out here
+// from the log; any score in the body is ignored.
 app.post('/api/assessments', requireAuth, requireConsent, async (req, res) => {
-  const { username, totalTime, telemetry, psychometrics } = req.body;
+  const { username } = req.body;
 
   if (req.authenticatedUser !== username) {
     return res.status(403).json({ success: false, error: 'Token username does not match payload username.' });
   }
 
-  // Server-side control of the synthetic flag (client cannot force false on a synthetic build)
-  const normalizedTelemetry = {
-    ...(telemetry || {}),
-    synthetic: req.body.synthetic === true,
-    device: req.body.device || null
-  };
+  const log = cleanLog(req.body.log);
+  if (!log) return res.status(400).json({ success: false, code: 'invalid_log', error: 'The action log is missing or cannot be read.' });
+  let run;
+  try {
+    run = await runs.find(playerIdOf(req.authUser), req.body.runId);
+  } catch (err) {
+    console.error(`Run lookup failed: ${err.message}`);
+    return res.status(503).json({ success: false, error: 'Storage unavailable.' });
+  }
+  if (!run || (run.launchId ?? null) !== (req.authUser.launchId ?? null)) {
+    return res.status(409).json({ success: false, code: 'run_unknown', error: 'This run was not started on the server.' });
+  }
+  const result = { ...scoreRun({ plan: run.plan, log, elapsedMs: run.elapsedMs }), attempt: run.attempt, contentVersion: run.contentVersion };
+  if (!result.verified) console.warn(`Run ${run.id}: log not accepted (${result.problem}); stored without results.`);
+  const telemetry = { log, device: cleanDevice(req.body.device), language: LOCALES.includes(req.body.language) ? req.body.language : 'en' };
 
   // ── Event mode path (decision #5): a session carrying eventId is a Zeckathon
   //    event run — the payload is persisted to event_runs and NEVER inserted
@@ -976,8 +1022,8 @@ app.post('/api/assessments', requireAuth, requireConsent, async (req, res) => {
         console.warn(`Event run finishing after ends_at for ${eventId} — accepting per spec §6.2 (no time enforcement on completion).`);
       }
 
-      const profile = buildScoreProfile({ psychometrics: psychometrics || {}, telemetry: normalizedTelemetry, totalTime, event });
-      const completed = isRunCompleted(psychometrics || {}, normalizedTelemetry);
+      const profile = buildScoreProfile({ result, event, telemetry });
+      const { completed } = result;
       const status = completed ? 'COMPLETED' : 'ABANDONED';
 
       // Internal record first, always (spec §8.3), keyed by launch_id. A run
@@ -986,19 +1032,19 @@ app.post('/api/assessments', requireAuth, requireConsent, async (req, res) => {
       // outcome instead of re-scoring or re-reporting.
       const upd = await pool.query(
         `UPDATE event_runs
-            SET score_profile = $1, status = $2, completed = $3, finished_at = CURRENT_TIMESTAMP
+            SET score_profile = $1, status = $2, completed = $3, finished_at = CURRENT_TIMESTAMP, run_id = $5
           WHERE launch_id = $4 AND status = 'IN_PROGRESS'
           RETURNING id`,
-        [JSON.stringify(profile), status, completed, launchId]
+        [JSON.stringify(profile), status, completed, launchId, run.id]
       );
       let runId = upd.rows[0]?.id;
       if (runId === undefined) {
         const ins = await pool.query(
-          `INSERT INTO event_runs (event_id, username, launch_id, score_profile, status, completed, finished_at, player_id)
-           VALUES ($1, $2, $3, $4, $5, $6, CURRENT_TIMESTAMP, $7)
+          `INSERT INTO event_runs (event_id, username, launch_id, score_profile, status, completed, finished_at, player_id, run_id)
+           VALUES ($1, $2, $3, $4, $5, $6, CURRENT_TIMESTAMP, $7, $8)
            ON CONFLICT (launch_id) DO NOTHING
            RETURNING id`,
-          [eventId, username, launchId, JSON.stringify(profile), status, completed, playerIdOf(req.authUser)]
+          [eventId, username, launchId, JSON.stringify(profile), status, completed, playerIdOf(req.authUser), run.id]
         );
         runId = ins.rows[0]?.id;
       }
@@ -1058,28 +1104,23 @@ app.post('/api/assessments', requireAuth, requireConsent, async (req, res) => {
 
   if (pool) {
     try {
-      const result = await pool.query(
-        `INSERT INTO assessments (username, total_time, telemetry, psychometrics, player_id)
-         VALUES ($1, $2, $3, $4, $5) RETURNING id`,
-        [
-          username,
-          totalTime,
-          JSON.stringify(normalizedTelemetry),
-          JSON.stringify(psychometrics),
-          playerIdOf(req.authUser),
-        ]
+      // One submission per run: a repeat (lost answer, retry) gets the stored result.
+      const saved = await pool.query(
+        `INSERT INTO assessments (username, total_time, telemetry, psychometrics, player_id, run_id)
+         VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (run_id) DO NOTHING RETURNING id`,
+        [username, result.durationSeconds, JSON.stringify(telemetry), JSON.stringify(result), playerIdOf(req.authUser), run.id]
       );
+      if (saved.rows.length === 0) {
+        const prior = await pool.query('SELECT id, psychometrics FROM assessments WHERE run_id = $1', [run.id]);
+        return res.status(200).json({
+          success: true, mode: 'postgres', id: prior.rows[0]?.id, result: prior.rows[0]?.psychometrics, alreadyFinished: true,
+        });
+      }
 
-      console.log(`✅ Assessment saved. Assigned Postgres ID: ${result.rows[0].id}`);
-      const practice = await maybeReportPractice(req.authUser, {
-        assessmentId: result.rows[0].id, psychometrics, telemetry: normalizedTelemetry, totalTime,
-      });
-      return res.status(201).json({
-        success: true,
-        mode: 'postgres',
-        id: result.rows[0].id,
-        ...(practice ? { practice } : {}),
-      });
+      const { id } = saved.rows[0];
+      console.log(`✅ Assessment saved. Assigned Postgres ID: ${id}`);
+      const practice = await maybeReportPractice(req.authUser, { assessmentId: id, result });
+      return res.status(201).json({ success: true, mode: 'postgres', id, result, ...(practice ? { practice } : {}) });
     } catch (error) {
       console.error('❌ Error inserting record into PostgreSQL:', error.message);
       return res.status(500).json({ success: false, error: 'Failed to save assessment.' });
@@ -1095,7 +1136,8 @@ app.post('/api/assessments', requireAuth, requireConsent, async (req, res) => {
   return res.status(200).json({
     success: true,
     mode: 'mock_postgres',
-    message: 'Mock save successful.'
+    message: 'Mock save successful.',
+    result,
   });
 });
 

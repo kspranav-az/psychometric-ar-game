@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { useTranslation } from 'react-i18next';
 import { Sparkles, Clock, HelpCircle, RotateCcw, AlertTriangle, ArrowRight, ArrowLeft, ArrowUp, ArrowDown, RotateCw, Trash2, Zap, TrendingUp, Activity, CheckCircle, Lock, Unlock, Copy } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import { generateP5Cones, PUZZLE_SEQUENCE } from '../App';
+import { generateP4Cards, generateP5Cones, PUZZLE_SEQUENCE } from '../App';
 import { patternShapeData, P2_TOTAL_TRIALS } from '../data/patterns';
 
 
@@ -561,7 +561,7 @@ const renderOptionShapeIcon = (shape, color) => {
 export default function PuzzleHUD({
   activePuzzle,
   onPuzzleComplete,
-  onMicroAction,
+  onAction,
   puzzleState,
   setPuzzleState,
   doorStatus,
@@ -780,12 +780,12 @@ export default function PuzzleHUD({
   ]);
 
   // Stable prop references to prevent infinite rendering cascades
-  const onMicroActionRef = useRef(onMicroAction);
+  const onActionRef = useRef(onAction);
   const onPuzzleCompleteRef = useRef(onPuzzleComplete);
   useEffect(() => {
-    onMicroActionRef.current = onMicroAction;
+    onActionRef.current = onAction;
     onPuzzleCompleteRef.current = onPuzzleComplete;
-  }, [onMicroAction, onPuzzleComplete]);
+  }, [onAction, onPuzzleComplete]);
 
   // Session clock
   useEffect(() => {
@@ -837,6 +837,20 @@ export default function PuzzleHUD({
     return () => clearInterval(timer);
   }, [activePuzzle, puzzleState.p4State, setPuzzleState]);
 
+  // Card decks and time-outs, logged when they happen on screen.
+  const deckLoggedRef = useRef({ start: 0, timeout: 0 });
+  useEffect(() => {
+    const deck = puzzleState.p4Deck;
+    const logged = deckLoggedRef.current;
+    if (puzzleState.p4State === 'memorizing' && logged.start < deck) {
+      logged.start = deck;
+      onActionRef.current(4, 'deck', { deck });
+    } else if (puzzleState.p4State === 'failed' && logged.timeout < deck) {
+      logged.timeout = deck;
+      onActionRef.current(4, 'timeout');
+    }
+  }, [puzzleState.p4State, puzzleState.p4Deck]);
+
   // Stable event handlers
   const formatTime = (secs) => {
     const m = Math.floor(secs / 60).toString().padStart(2, '0');
@@ -845,7 +859,7 @@ export default function PuzzleHUD({
   };
 
   const handleRequestHint = () => {
-    onMicroActionRef.current(`puzzle${activePuzzle}`, 'hint');
+    onActionRef.current(activePuzzle, 'hint');
     const text = t(`hud.hints.p${activePuzzle}`, { defaultValue: t('hud.hints.default') });
     setHintText(text);
     setShowHintModal(true);
@@ -874,8 +888,6 @@ export default function PuzzleHUD({
           nextSelectedCones = [...selectedCones, coneId];
         }
 
-        onMicroActionRef.current('puzzle5', 'cone_selection_toggle', { coneId, isSelected: !wasSelected });
-
         return {
           ...prev,
           p5SelectedCones: nextSelectedCones,
@@ -891,179 +903,100 @@ export default function PuzzleHUD({
   }, [setPuzzleState]);
 
   const handleP5Action = (action) => {
-    onMicroActionRef.current('puzzle5', 'hud_action', { action });
-
+    const trial = puzzleState.p5TrialIndex;
     if (action === 'start_shuffle') {
-      setPuzzleState(prev => ({
-        ...prev,
-        p5State: 'lowering'
-      }));
+      if (puzzleState.p5State !== 'briefing') return;
+      onActionRef.current(5, 'shuffle', { trial });
+      setPuzzleState(prev => ({ ...prev, p5State: 'lowering' }));
     } else if (action === 'confirm_selections') {
       const selected = puzzleState.p5Cones.filter(c => c.isSelected);
+      if (puzzleState.p5State !== 'guess') return;
       if (selected.length !== 1) {
         alert(t('hud.controls.phase5.selectExactlyOne'));
         return;
       }
-
-      setPuzzleState(prev => ({
-        ...prev,
-        p5State: 'reveal'
-      }));
-
-      const correctCount = selected.filter(c => c.hasBall).length;
-      const isCorrect = correctCount === 1;
+      onActionRef.current(5, 'guess', { trial, slot: selected[0].currentSlotIndex });
+      const isCorrect = selected[0].hasBall;
+      setPuzzleState(prev => ({ ...prev, p5State: 'reveal' }));
 
       setTimeout(() => {
-        if (isCorrect) {
-          confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
-          setPuzzleState(prev => ({
-            ...prev,
-            p5State: 'success',
-            p5Successes: prev.p5Successes + 1,
-            p5TrialResults: [...prev.p5TrialResults, { trial: prev.p5TrialIndex, success: true }],
-            p5History: [...prev.p5History, { trial: prev.p5TrialIndex, success: true, attempts: prev.p5IncorrectAttempts + 1 }]
-          }));
-        } else {
-          setPuzzleState(prev => ({
-            ...prev,
-            p5State: 'failed',
-            p5IncorrectAttempts: prev.p5IncorrectAttempts + 1,
-            p5TotalErrors: prev.p5TotalErrors + 1,
-            p5TrialResults: [...prev.p5TrialResults, { trial: prev.p5TrialIndex, success: false }],
-            p5History: [...prev.p5History, { trial: prev.p5TrialIndex, success: false }]
-          }));
-        }
+        if (isCorrect) confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+        setPuzzleState(prev => (isCorrect
+          ? { ...prev, p5State: 'success', p5Successes: prev.p5Successes + 1 }
+          : { ...prev, p5State: 'failed', p5IncorrectAttempts: prev.p5IncorrectAttempts + 1, p5TotalErrors: prev.p5TotalErrors + 1 }));
       }, 1000);
     } else if (action === 'next_trial') {
-      // One guess per trial: advance to a fresh layout regardless of the previous result
+      // One guess per trial: advance whatever the previous result was.
       setPuzzleState(prev => ({
         ...prev,
         p5State: 'briefing',
-        p5Cones: generateP5Cones(),
+        p5Cones: generateP5Cones(prev.plan.tracking[prev.p5TrialIndex].ball),
         p5TrialIndex: prev.p5TrialIndex + 1,
         p5SelectedCones: [],
-        p5IncorrectAttempts: 0,
-        p5TrialConfig: null
+        p5IncorrectAttempts: 0
       }));
     }
   };
 
   useEffect(() => {
-    if (activePuzzle === 5) {
-      setPuzzleState(prev => ({
-        ...prev,
-        p5State: 'briefing',
-        p5Cones: generateP5Cones(),
-        p5TrialIndex: 1,
-        p5TotalTrials: 10,
-        p5SelectedCones: [],
-        p5IncorrectAttempts: 0,
-        p5TotalErrors: 0,
-        p5Successes: 0,
-        p5TrialResults: [],
-        p5History: [],
-        p5TrialConfig: null,
-        p5InputHandler: handleP5Input
-      }));
-    }
+    if (activePuzzle === 5) setPuzzleState(prev => ({ ...prev, p5InputHandler: handleP5Input }));
   }, [activePuzzle, handleP5Input, setPuzzleState]);
 
-  const handleP2HUDAction = (action, val) => {
+  // The item on screen, with its options in this run's order. `position` is
+  // what gets logged; the letter shown is just the position.
+  const LETTERS = ['A', 'B', 'C', 'D'];
+  const patternOnScreen = () => {
+    const { id, options } = puzzleState.plan.patterns[puzzleState.p2CurrentTrialIndex];
+    const item = PATTERNS.find(p => p.id === id);
+    return {
+      ...item,
+      options: options.map((optionId, position) => ({
+        ...item.options.find(o => o.id === optionId), position, letter: LETTERS[position], isRight: optionId === item.correctOption
+      }))
+    };
+  };
+
+  const handleP2HUDAction = (action, position) => {
     if (action === 'start') {
-      setP2Toast(null);
-      setPuzzleState(prev => ({
-        ...prev,
-        p2Status: 'playing',
-        p2StartTime: Date.now(),
-        p2TrialStartTime: Date.now(),
-        p2CurrentTrialIndex: 0,
-        p2Score: 0,
-        p2IncorrectCount: 0,
-        p2Streak: 0,
-        p2MaxStreak: 0,
-        p2ResponseTimes: [],
-        p2TrialResults: [],
-        p2TotalTrials: P2_TOTAL_TRIALS
-      }));
+      if (puzzleState.p2Status !== 'briefing') return;
+      onActionRef.current(2, 'begin');
+      setPuzzleState(prev => ({ ...prev, p2Status: 'playing' }));
     } else if (action === 'submit') {
-      const prev = puzzleState;
-      if (prev.p2Status !== 'playing' || p2Toast) return;
+      if (puzzleState.p2Status !== 'playing' || p2Toast) return;
+      const trial = puzzleState.p2CurrentTrialIndex + 1;
+      onActionRef.current(2, 'answer', { trial, position });
 
-      const currentTrialData = PATTERNS[prev.p2CurrentTrialIndex] || PATTERNS[0];
-      const correct = val === currentTrialData.correctOption;
-      const responseTime = Date.now() - (prev.p2TrialStartTime || Date.now());
-      
-      const selectedOpt = currentTrialData.options.find(o => o.id === val);
-      const correctOpt = currentTrialData.options.find(o => o.id === currentTrialData.correctOption);
-
-      if (correct) {
-        confetti({ particleCount: 60, spread: 50, origin: { y: 0.7 } });
-      }
+      const { options } = patternOnScreen();
+      const selected = options[position];
+      const right = options.find(o => o.isRight);
+      const correct = selected.isRight;
+      if (correct) confetti({ particleCount: 60, spread: 50, origin: { y: 0.7 } });
 
       // Show small toast popup for 1.2s then auto-advance
       setP2Toast({
         isCorrect: correct,
         title: correct ? t('hud.controls.phase2.toast.correctTitle') : t('hud.controls.phase2.toast.wrongTitle'),
         message: correct
-          ? t('hud.controls.phase2.toast.correctMessage', { option: val, desc: selectedOpt?.desc || '' })
-          : t('hud.controls.phase2.toast.wrongMessage', { option: currentTrialData.correctOption, desc: correctOpt?.desc || '' })
+          ? t('hud.controls.phase2.toast.correctMessage', { option: selected.letter, desc: selected.desc })
+          : t('hud.controls.phase2.toast.wrongMessage', { option: right.letter, desc: right.desc })
       });
 
       setTimeout(() => {
         setP2Toast(null);
-
-        onMicroActionRef.current('puzzle2', 'trial_complete', {
-          trial: prev.p2CurrentTrialIndex + 1,
-          correct,
-          responseTime,
-          selected: val,
-          patternId: currentTrialData.id
+        setPuzzleState(p => {
+          const streak = correct ? p.p2Streak + 1 : 0;
+          return {
+            ...p,
+            p2Score: p.p2Score + (correct ? 1 : 0),
+            p2IncorrectCount: p.p2IncorrectCount + (correct ? 0 : 1),
+            p2Streak: streak,
+            p2MaxStreak: Math.max(p.p2MaxStreak, streak),
+            ...(trial < P2_TOTAL_TRIALS ? { p2CurrentTrialIndex: trial } : { p2Status: 'success' })
+          };
         });
-
-        const nextScore = prev.p2Score + (correct ? 1 : 0);
-        const nextIncorrect = prev.p2IncorrectCount + (correct ? 0 : 1);
-        const nextStreak = correct ? prev.p2Streak + 1 : 0;
-        const nextMaxStreak = Math.max(prev.p2MaxStreak, nextStreak);
-        const nextResponseTimes = [...prev.p2ResponseTimes, responseTime];
-
-        if (prev.p2CurrentTrialIndex < P2_TOTAL_TRIALS - 1) {
-          setPuzzleState(p => ({
-            ...p,
-            p2CurrentTrialIndex: p.p2CurrentTrialIndex + 1,
-            p2Score: nextScore,
-            p2IncorrectCount: nextIncorrect,
-            p2Streak: nextStreak,
-            p2MaxStreak: nextMaxStreak,
-            p2ResponseTimes: nextResponseTimes,
-            p2TrialResults: [...p.p2TrialResults, { correct, responseTime }],
-            p2TrialStartTime: Date.now()
-          }));
-        } else {
-          setPuzzleState(p => ({
-            ...p,
-            p2Score: nextScore,
-            p2IncorrectCount: nextIncorrect,
-            p2Streak: nextStreak,
-            p2MaxStreak: nextMaxStreak,
-            p2ResponseTimes: nextResponseTimes,
-            p2TrialResults: [...p.p2TrialResults, { correct, responseTime }],
-            p2Status: 'success'
-          }));
-        }
       }, 1200);
     } else if (action === 'complete') {
-      const totalTime = puzzleState.p2ResponseTimes.reduce((a, b) => a + b, 0);
-      const avgTime = puzzleState.p2ResponseTimes.length > 0 ? Math.round(totalTime / puzzleState.p2ResponseTimes.length) : 1000;
-
-      onPuzzleCompleteRef.current('puzzle2', {
-        correctAnswers: puzzleState.p2Score,
-        totalTrials: P2_TOTAL_TRIALS,
-        incorrectAnswers: puzzleState.p2IncorrectCount,
-        averageResponseTime: avgTime,
-        maxStreak: puzzleState.p2MaxStreak,
-        trialResults: puzzleState.p2TrialResults,
-        completed: true
-      });
+      onPuzzleCompleteRef.current(2);
     }
   };
 
@@ -1116,8 +1049,7 @@ export default function PuzzleHUD({
     } else if (activePuzzle === 3) {
       setPuzzleState(prev => ({
         ...prev,
-        p3InputHandler: handleP3HUDAction,
-        p3StartTime: Date.now()
+        p3InputHandler: handleP3HUDAction
       }));
     }
   }, [activePuzzle, setPuzzleState]);
@@ -1241,7 +1173,7 @@ export default function PuzzleHUD({
           <div style={{ display: 'flex', flexDirection: 'column', gap: '15px', textAlign: 'center', maxWidth: '480px', margin: '0 auto', width: '100%' }}>
             <WalkthroughDemo activePuzzle={1} />
             <button
-              onClick={() => setPuzzleState(prev => ({ ...prev, p1Status: 'playing', p1StartTime: Date.now() }))}
+              onClick={() => setPuzzleState(prev => ({ ...prev, p1Status: 'playing' }))}
               className="cyber-button btn-green"
               style={{ width: '100%', height: '42px', fontWeight: 600 }}
             >
@@ -1304,7 +1236,7 @@ export default function PuzzleHUD({
             <div className="matte-card animate-fade-in" style={{
               padding: '12px 14px',
               background: 'rgba(19, 22, 28, 0.65)',
-              minHeight: '75px',
+              minHeight: '116px', // room for the longest text: a box that grows moves the buttons away from the pointer
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'center',
@@ -1365,7 +1297,7 @@ export default function PuzzleHUD({
             const selectedItem = (puzzleState.p1Items || []).find(it => it.id === puzzleState.p1SelectedItem);
             if (!selectedItem) return null;
             return (
-              <div className="matte-card" style={{ padding: '12px 16px', background: 'var(--bg-dark)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div className="matte-card" style={{ padding: '8px 16px', minHeight: '64px', background: 'var(--bg-dark)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div>
                   <span style={{ fontSize: '0.7rem', color: 'var(--accent-purple)', fontWeight: 600 }}>{t('hud.controls.phase1.selectedLabel', { type: selectedItem.type.toUpperCase() })}</span>
                   <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)', display: 'block' }}>{t('hud.controls.phase1.adjustHint')}</span>
@@ -1386,7 +1318,7 @@ export default function PuzzleHUD({
               </div>
             );
           })() : (
-            <div style={{ textAlign: 'center', fontSize: '0.74rem', color: 'var(--text-muted)', border: '1px dashed var(--border-color)', padding: '10px', borderRadius: '4px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', minHeight: '64px', fontSize: '0.74rem', color: 'var(--text-muted)', border: '1px dashed var(--border-color)', padding: '8px', borderRadius: '4px' }}>
               {t('hud.controls.phase1.clickToolHint')}
             </div>
           )}
@@ -1448,7 +1380,7 @@ export default function PuzzleHUD({
         );
       }
 
-      const currentTrialData = PATTERNS[puzzleState.p2CurrentTrialIndex] || PATTERNS[0];
+      const currentTrialData = patternOnScreen();
       return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -1484,11 +1416,11 @@ export default function PuzzleHUD({
             </div>
           )}
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '10px' }}>
+          <div className="hud-options" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '10px' }}>
             {currentTrialData.options.map(opt => (
               <button
                 key={opt.id}
-                onClick={() => handleP2HUDAction('submit', opt.id)}
+                onClick={() => handleP2HUDAction('submit', opt.position)}
                 className="cyber-button outline-hover-purple"
                 style={{
                   padding: '8px',
@@ -1503,7 +1435,7 @@ export default function PuzzleHUD({
                 }}
                 disabled={!!p2Toast}
               >
-                <strong style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>{opt.id}</strong>
+                <strong style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>{opt.letter}</strong>
                 <div style={{ width: '48px', height: '48px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   {renderOptionShapeIcon(opt.shape, opt.color)}
                 </div>
@@ -1523,7 +1455,7 @@ export default function PuzzleHUD({
           <div style={{ display: 'flex', flexDirection: 'column', gap: '15px', textAlign: 'center', maxWidth: '480px', margin: '0 auto', width: '100%' }}>
             <WalkthroughDemo activePuzzle={3} />
             <button
-              onClick={() => setPuzzleState(prev => ({ ...prev, p3Status: 'inspecting', p3StartTime: Date.now() }))}
+              onClick={() => setPuzzleState(prev => ({ ...prev, p3Status: 'inspecting' }))}
               className="cyber-button btn-green"
               style={{ width: '100%', height: '42px', fontWeight: 600 }}
             >
@@ -1542,10 +1474,7 @@ export default function PuzzleHUD({
             return;
           }
 
-          onPuzzleCompleteRef.current('puzzle3', {
-            contactsMade: discovered.length,
-            completed: true
-          });
+          onPuzzleCompleteRef.current(3);
         };
 
         return (
@@ -1606,14 +1535,7 @@ export default function PuzzleHUD({
       if (puzzleState.p4State === 'success') {
         return (
           <button
-            onClick={() => onPuzzleCompleteRef.current('puzzle4', {
-              pairsMatched: puzzleState.p4PairsMatched || 0,
-              totalMoves: puzzleState.p4TotalMoves || 0,
-              timeRemaining: puzzleState.p4TimeRemaining || 0,
-              incorrectAttempts: puzzleState.p4IncorrectAttempts || 0,
-              shuffleSeed: puzzleState.p4ShuffleSeed,
-              completed: true
-            })}
+            onClick={() => onPuzzleCompleteRef.current(4)}
             className="cyber-button btn-green"
             style={{ width: '100%', height: '42px', fontWeight: 600 }}
           >
@@ -1627,20 +1549,17 @@ export default function PuzzleHUD({
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', alignItems: 'center' }}>
             <span style={{ fontSize: '0.8rem', color: 'var(--accent-red)', fontWeight: 600 }}>{t('hud.controls.phase4.timeoutTitle')}</span>
             <button
-              onClick={() => setPuzzleState(prev => {
-                const retrySeed = Math.floor(Math.random() * 2147483647);
-                return {
+              onClick={() => setPuzzleState(prev => (prev.p4State !== 'failed' ? prev : {
                 ...prev,
-                p4Cards: generateP4Cards(retrySeed),
-                p4ShuffleSeed: retrySeed,
+                p4Deck: prev.p4Deck + 1,
+                p4Cards: generateP4Cards(prev.plan.matchingSeed + prev.p4Deck + 1),
+                p4SelectedCards: [],
                 p4State: 'memorizing',
                 p4MemorizeTimeRemaining: 10,
                 p4TimeRemaining: 60,
-                p4IncorrectAttempts: 0,
-                p4PairsMatched: 0,
-                p4TotalMoves: 0
-                };
-              })}
+                p4PairsMatched: 0
+                // Turns and misses carry over: a retry is not a fresh start.
+              }))}
               className="cyber-button btn-yellow"
               style={{ width: '100%', height: '40px' }}
             >
@@ -1695,60 +1614,31 @@ export default function PuzzleHUD({
         );
       }
 
-      if (puzzleState.p5State === 'success') {
-        if (puzzleState.p5TrialIndex >= puzzleState.p5TotalTrials) {
-          return (
-            <div style={{ display: 'flex', gap: '10px' }}>
-              <button
-                onClick={() => {
-                  onPuzzleCompleteRef.current('puzzle5', {
-                    accuracy: puzzleState.p5TrialResults.filter(r => r.success).length / puzzleState.p5TrialResults.length,
-                    incorrectAttempts: puzzleState.p5TotalErrors,
-                    totalErrors: puzzleState.p5TotalErrors,
-                    successes: puzzleState.p5Successes,
-                    trialResults: puzzleState.p5TrialResults,
-                    completed: true
-                  });
-                }}
-                className="cyber-button btn-green"
-                style={{ flex: 1, height: '42px', fontWeight: 600 }}
-              >
-                {t('hud.controls.phase5.finishButton')}
-              </button>
-            </div>
-          );
-        }
-        return (
-          <button
-            onClick={() => handleP5Action('next_trial')}
-            className="cyber-button btn-green"
-            style={{ width: '100%', height: '42px', fontWeight: 600 }}
-          >
-            {t('hud.controls.phase5.nextTrialButton', { current: puzzleState.p5TrialIndex, total: puzzleState.p5TotalTrials })}
-          </button>
-        );
-      }
-
-      if (puzzleState.p5State === 'failed') {
+      if (puzzleState.p5State === 'success' || puzzleState.p5State === 'failed') {
+        const lastTrial = puzzleState.p5TrialIndex >= puzzleState.p5TotalTrials;
+        const missed = puzzleState.p5State === 'failed';
         return (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', alignItems: 'center' }}>
-            <span style={{ fontSize: '0.78rem', color: 'var(--accent-red)', fontWeight: 600 }}>{t('hud.controls.phase5.incorrectTitle')}</span>
+            {missed && <span style={{ fontSize: '0.78rem', color: 'var(--accent-red)', fontWeight: 600 }}>{t('hud.controls.phase5.incorrectTitle')}</span>}
             <button
-              onClick={() => handleP5Action('next_trial')}
-              className="cyber-button btn-yellow"
-              style={{ width: '100%', height: '40px' }}
+              onClick={() => (lastTrial ? onPuzzleCompleteRef.current(5) : handleP5Action('next_trial'))}
+              className={`cyber-button ${missed && !lastTrial ? 'btn-yellow' : 'btn-green'}`}
+              style={{ width: '100%', height: '42px', fontWeight: 600 }}
             >
-              {t('hud.controls.phase5.nextTrialButton', { current: puzzleState.p5TrialIndex, total: puzzleState.p5TotalTrials })}
+              {lastTrial
+                ? t('hud.controls.phase5.finishButton')
+                : t('hud.controls.phase5.nextTrialButton', { current: puzzleState.p5TrialIndex, total: puzzleState.p5TotalTrials })}
             </button>
           </div>
         );
       }
 
+      // Name the cup by where it is now: its id would give away where it started.
       const chosen = puzzleState.p5Cones.filter(c => c.isSelected);
       return (
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
-            {chosen.length === 1 ? t('hud.controls.phase5.selectedLabel', { id: chosen[0].id.toUpperCase() }) : t('hud.controls.phase5.chooseCup')}
+            {chosen.length === 1 ? t('hud.controls.phase5.selectedLabel', { id: t('game.p5.cupLabel', { num: chosen[0].currentSlotIndex + 1 }) }) : t('hud.controls.phase5.chooseCup')}
           </span>
           <button
             onClick={() => handleP5Action('confirm_selections')}
@@ -1766,7 +1656,7 @@ export default function PuzzleHUD({
   };
 
   return (
-    <div style={{
+    <div className="hud" style={{
       display: 'flex',
       flexDirection: 'column',
       height: '100vh',
@@ -1777,7 +1667,7 @@ export default function PuzzleHUD({
       overflow: 'hidden'
     }}>
       {/* 1. TOP BAR */}
-      <div style={{
+      <div className="hud-top" style={{
         height: '64px',
         borderBottom: '1px solid var(--border-color)',
         display: 'flex',
@@ -1811,7 +1701,7 @@ export default function PuzzleHUD({
         </div>
 
         {/* Progression tracker tabs */}
-        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+        <div className="hud-tabs" style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
           {(PUZZLE_SEQUENCE || [2, 4, 3, 1, 5]).map((num, idx) => {
             const isActive = num === activePuzzle;
             const isCompleted = (PUZZLE_SEQUENCE || [2, 4, 3, 1, 5]).indexOf(activePuzzle) > idx;
@@ -1874,7 +1764,7 @@ export default function PuzzleHUD({
       </div>
 
       {/* 2. MAIN BODY (3-Column Layout Grid) */}
-      <div style={{
+      <div className="hud-body" style={{
         display: 'flex',
         flex: 1,
         height: 'calc(100vh - 64px)',
@@ -1882,7 +1772,7 @@ export default function PuzzleHUD({
         overflow: 'hidden'
       }}>
         {/* LEFT COLUMN: BRIEFING & INSTRUCTIONS */}
-        <div style={{
+        <div className="hud-side hud-brief" style={{
           width: '280px',
           borderRight: '1px solid var(--border-color)',
           background: 'var(--bg-card)',
@@ -1983,7 +1873,7 @@ export default function PuzzleHUD({
         </div>
 
         {/* CENTER COLUMN: ACTIVE PUZZLE WORKSPACE + CONTROLS */}
-        <div style={{
+        <div className="hud-main" style={{
           flex: 1,
           background: 'var(--bg-dark)',
           display: 'flex',
@@ -1992,7 +1882,7 @@ export default function PuzzleHUD({
           position: 'relative'
         }}>
           {/* Workspace canvas container */}
-          <div style={{
+          <div className="hud-workspace" style={{
             flex: 1,
             position: 'relative',
             width: '100%',
@@ -2005,7 +1895,7 @@ export default function PuzzleHUD({
           </div>
 
           {/* Puzzle control panel docked at bottom center */}
-          <div style={{
+          <div className="hud-controls" style={{
             background: 'var(--bg-card)',
             padding: '16px 24px',
             zIndex: 4,
@@ -2019,7 +1909,7 @@ export default function PuzzleHUD({
         </div>
 
         {/* RIGHT COLUMN: RADAR COMPASS & UTILITIES */}
-        <div style={{
+        <div className="hud-side" style={{
           width: '280px',
           borderLeft: '1px solid var(--border-color)',
           background: 'var(--bg-card)',
@@ -2105,7 +1995,7 @@ export default function PuzzleHUD({
                   {activePuzzle === 2 && t('hud.progress.p2', { current: puzzleState.p2CurrentTrialIndex + 1, total: puzzleState.p2TotalTrials })}
                   {activePuzzle === 3 && t('hud.progress.p3', { count: puzzleState.p3DiscoveredNPCs?.length || 0 })}
                   {activePuzzle === 4 && t('hud.progress.p4', { count: puzzleState.p4PairsMatched || 0 })}
-                  {activePuzzle === 5 && ((puzzleState.p5State === 'success' && puzzleState.p5TrialIndex >= puzzleState.p5TotalTrials) ? t('hud.progress.p5Complete') : t('hud.progress.p5', { count: puzzleState.p5Successes || 0, total: puzzleState.p5TotalTrials }))}
+                  {activePuzzle === 5 && ((['success', 'failed'].includes(puzzleState.p5State) && puzzleState.p5TrialIndex >= puzzleState.p5TotalTrials) ? t('hud.progress.p5Complete') : t('hud.progress.p5', { count: puzzleState.p5Successes || 0, total: puzzleState.p5TotalTrials }))}
                 </span>
               </div>
 

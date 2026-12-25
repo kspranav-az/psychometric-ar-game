@@ -18,7 +18,7 @@ A browser-based **escape-room puzzle game**, branded **Escape Theta — A Zethet
 | Auth | Signed HTTP-only session cookie (`auth.sid`), Redis-backed. Three strategies: **zetheta handoff** (`/auth/login?token=…`), **OAuth/OIDC** (Authorization Code + PKCE against `https://zetheta.online`, production mode since 2026-12-02, `AUTH_MODE=oauth`), username/password + guest (`AUTH_MODE=local`, dev only); plus **Zeckathon event mode** (JWT launch handoff, `GET /auth/zeckathon?token=…`, production-live since 2026-12-03). Identities: separate ZeTheta (`oidc_*`) and Zeckathon (`zeckathon_*`) slots per account, two-way email linking with guards (`server/auth/identities.js`, production since 2026-12-06) |
 | Persistence | PostgreSQL only. Practice runs in `assessments`, contest runs in `event_runs`/`pending_reports`, practice results to ZeTheta queued in `practice_reports` (sending **off** until D5), notice answers in `player_consents`. The old Firestore and browser copies were removed 2026-12-25 (Firestore was never configured in production) |
 | i18n | i18next + http-backend; 4 locales: `en`, `hi`, `es`, `gu` (parity enforced by `scratch/check_locale_parity.py`; cache-bust `queryStringParams v` in `src/i18n.js`, bump when keys change) |
-| Tests | node suites, including `scratch/test_wording.mjs` (section 8 wording rules over all four languages), in `scratch/test_*.mjs` (consent and My data 14, auth 19, auth-integration 15, oauth 12, oauth-integration 19, jwt-handoff 9, event 15, score-profile 7, reporting 7, leaderboard 4, scoring fixtures, return-flow-linking 36); run all against freshly reset containers with `scratch/run_all_tests.sh` (several suites are not idempotent on a reused DB). Browser check of the notice and My data pages: `scratch/ui_notice.mjs` (after `npm run build`); shared test server in `scratch/lib/`; fixture harnesses `scratch/report-harness.html`, `scratch/event-harness.html` (via vite dev). No test command in `package.json` |
+| Tests | node suites, including `scratch/test_wording.mjs` (section 8 wording rules over all four languages), in `scratch/test_*.mjs` (consent and My data 14, auth 19, auth-integration 15, oauth 12, oauth-integration 19, jwt-handoff 9, event 15, score-profile 7, reporting 7, leaderboard 4, scoring 12, trusted-runs 10, return-flow-linking 36); run all against freshly reset containers with `scratch/run_all_tests.sh` (several suites are not idempotent on a reused DB). Browser check of the notice and My data pages: `scratch/ui_notice.mjs` (after `npm run build`); full playthrough on desktop and by touch on a phone size: `scratch/ui_play.mjs` (about four minutes); shared test server in `scratch/lib/`; fixture harnesses `scratch/report-harness.html`, `scratch/event-harness.html` (via vite dev). No test command in `package.json` |
 | Live URL | https://escaperoom.zetheta.online (Cloudflare → shared GCP VM `games-hub`, asia-south1-c, project `promptwars-497703`) since 2026-12-08; OAuth + event mode + Zeckathon return flow/account linking live. The old address was `escaperoom.zetheta.me` on the VM `escaperoom` |
 | Deployment | Deploy from the **`production`** branch. `games-hub` runs this repo's `docker-compose.yml` plus the hub override (postgres + redis + backend + nginx sidecar, no host ports) behind the shared `edge-nginx`; see "Deployment" below. Local mirror via `docker-compose.local.yml` |
 | Branches | `production` = exactly what is deployed; `main` = finished, tested work (default branch). Flow: `feature/*` → `main` → `production` → deployed. History only: `chore/zetheta-online-hub`, `feat/return-flow-account-linking`, `staging` (on origin) and `phase1-scoring-rebuild` (local only, never pushed); all fully contained in `production` |
@@ -37,6 +37,15 @@ Internal puzzle keys are unchanged from the original build; only display copy wa
 | 4 Trajectory Lab | `puzzle1` | Build a path that rolls a ball into a target | No |
 | 5 Signal Tracker | `puzzle5` | Follow the ball under 6 cups, 10 trials | Yes: trials answered correctly |
 
+### How a run is scored
+
+1. `POST /api/runs/start` creates a row in `game_runs` with a **plan**: order of the 15 pattern items, option positions, card seed, and ball, swaps and speed for each of the 10 cup trials. It also sets the attempt number (every started run counts, finished or not).
+2. The browser plays that plan and records actions only.
+3. `POST /api/assessments` sends `{ username, runId, log, device, language }`. Any score in the body is ignored. The server replays the log against the plan. Empty or unreadable log: 400. A log that breaks the rules or is faster than the screens allow: stored with `verified: false`, no results, score 0.
+4. Results: pattern = correct ÷ 15; matching = 6 ÷ turns, over all decks (a retry keeps its turns); tracking = correct ÷ 10. **Score = mean of the three × 100, rounded.** This is also the contest score. Duration is measured by the server.
+
+One submission counts per run; a repeat gets the stored result. Pages opened before this version is deployed cannot submit, so deploy when no contest round is live.
+
 ---
 
 ## Key Files
@@ -47,10 +56,10 @@ Internal puzzle keys are unchanged from the original build; only display copy wa
 | `src/components/GameScene2D.jsx` | Canvas rendering and per-puzzle input handling (P1/P3/P4 logic; very large) |
 | `src/components/PuzzleHUD.jsx` | Controls, timers, walkthrough, HUD, P2/P5 logic, phase transitions (very large) |
 | `src/components/WelcomeScreen.jsx` | Landing / login / register / guest screen |
-| `src/components/ResultsDashboard.jsx` | Final report with radar chart, grade, hardcoded percentile/benchmark |
-| `src/utils/telemetry.js` | Behavioral event logging |
-| `src/utils/scoring.js` | Telemetry → psychometric trait scores |
-| `src/saveRun.js` | Saves a finished run (POST `/api/assessments`, with retries); clears copies older versions left in the browser |
+| `src/components/ResultsDashboard.jsx` | The player's summary after a practice run |
+| `src/utils/telemetry.js` | The action log of a run: `{ t, puzzle, action, … }` |
+| `server/scoring/` | `plan.js` (what is random in a run, answer key), `score.js` (checks and replays the log, counts, score), `runs.js` (`game_runs` table, attempt number) |
+| `src/saveRun.js` | Starts a run (POST `/api/runs/start`) and saves a finished one (POST `/api/assessments`, with retries); clears copies older versions left in the browser |
 | `src/components/NoticeScreen.jsx`, `MyData.jsx`, `src/consent.js` | Notice and age question before the first run; "My data" page |
 | `src/i18n.js` | i18next config (fallback `en`, cache-bust `queryStringParams: { v }`) |
 | `server/index.js` | Express API, all three auth strategies + event launch route, assessment/event-run writes, DB schema init |
@@ -215,6 +224,7 @@ Backend (`server/index.js`):
 - Internal identifiers (DB name `psychometric`, container names, repo name) still use the old branding — changing `POSTGRES_DB` would orphan the existing volume data.
 - Locale tags (`LOGIC`/`MEMORY`/…) are Latin in en/hi/gu but Spanish in es; some untouched keys in hi/es/gu still use old module/phase vocabulary (see `REBRAND.md` follow-ups).
 - Components `GameScene2D.jsx` and `PuzzleHUD.jsx` are very large and mix rendering, physics, and game logic; P3/P5 handlers are duplicated across both.
-- Pattern data (`PATTERNS`) is duplicated across components.
+- The pattern answer key is in both `src/data/patterns.js` (the game shows the right answer after each item) and `server/scoring/plan.js`; `scratch/test_scoring.mjs` fails if they differ. Change `CONTENT_VERSION` in `plan.js` when the items change.
+- Because the right answers are in the browser, a log that is made up but keeps to every rule and time limit cannot be told apart from real play.
 - Password hashing uses SHA-256, not bcrypt/Argon2.
-- Radar chart defaults missing trait scores to 50 even when the grade shows "unassessed" (`ResultsDashboard.jsx:130,447`).
+

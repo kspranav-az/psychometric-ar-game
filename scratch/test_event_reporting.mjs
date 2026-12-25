@@ -8,7 +8,7 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
-import { giveConsent } from './lib/player.mjs';
+import { giveConsent, playRun } from './lib/player.mjs';
 
 const require = createRequire(new URL('../server/package.json', import.meta.url));
 const jwt = require('jsonwebtoken');
@@ -69,21 +69,6 @@ function signLaunch(overrides = {}) {
     iat: now, exp: now + 300, ...overrides,
   };
   return { token: jwt.sign(payload, privateKey, { algorithm: 'RS256', header: { kid: 'zeckathon-key' } }), payload };
-}
-
-function fullRunPayload(username) {
-  return {
-    username, totalTime: 300,
-    telemetry: {
-      puzzles: {
-        puzzle1: { completed: true }, puzzle2: { completed: true, correctAnswers: 14, totalTrials: 15, averageResponseTime: 800, maxStreak: 10, trialResults: Array.from({ length: 15 }, (_, i) => ({ correct: i !== 4, responseTime: 700 + i * 30 })) },
-        puzzle3: { completed: true }, puzzle4: { completed: true, pairsMatched: 6, totalMoves: 16, timeRemaining: 60 },
-        puzzle5: { completed: true, accuracy: 0.9, successes: 9, totalErrors: 1, trialResults: Array.from({ length: 10 }, (_, i) => ({ trial: i, success: i !== 5 })) },
-      },
-      actionsLog: [],
-    },
-    psychometrics: { complete: true, patternTask: 14 / 15, matchingTask: 0.75, trackingTask: 0.9 },
-  };
 }
 
 const server = spawn('node', ['index.js'], {
@@ -194,12 +179,9 @@ try {
     const cookie = cookieHeader(res.headers.getSetCookie().find((c) => c.startsWith('auth.sid=')));
     const me = await (await fetch(`http://localhost:${BACKEND_PORT}/auth/me`, { headers: { cookie } })).json();
     await giveConsent(`http://localhost:${BACKEND_PORT}`, cookie);
-    const pres = await fetch(`http://localhost:${BACKEND_PORT}/api/assessments`, {
-      method: 'POST', headers: { 'content-type': 'application/json', cookie },
-      body: JSON.stringify(fullRunPayload(me.user.username)),
-    });
+    const pres = await playRun(`http://localhost:${BACKEND_PORT}`, cookie, { seconds: 300, patternWrong: [4], misses: 2, trackingWrong: [6] });
     assert.equal(pres.status, 201);
-    return { jti: payload.jti, runId: (await pres.json()).runId };
+    return { jti: payload.jti, runId: pres.body.runId };
   }
 
   await test('happy report: 201 → SENT, outbox drained, body shape + Bearer header correct', async () => {
@@ -211,7 +193,7 @@ try {
     const req = stubRequests.find((r) => r.body?.launchId === jti);
     assert.ok(req, 'stub saw the launch');
     assert.equal(req.headers.authorization, `Bearer ${API_KEY}`);
-    assert.equal(req.body.score, 0);
+    assert.equal(req.body.score, 86, 'mean of 14/15, 6/8 and 9/10, out of 100');
     assert.equal(req.body.maxScore, 100);
     assert.equal(req.body.completed, true);
     assert.equal(req.body.durationSeconds, 300);

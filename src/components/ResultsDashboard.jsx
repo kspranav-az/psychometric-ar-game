@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { RefreshCw, Database, Star, AlertTriangle, CheckCircle2, Gamepad2, MessagesSquare, ArrowLeft } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
-export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatus, onRestart, session, onOpenMyData }) {
+export default function ResultsDashboard({ telemetry, result, dbSyncStatus, onRestart, session, onOpenMyData }) {
   const { t } = useTranslation();
   // "Back to ZeTheta" (RETURN_FLOW… A6): ZeTheta sign-in sessions only, shown
   // once the save has answered. The server gives the URL; if the save failed
@@ -15,7 +15,7 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
   const practiceLine = practice?.report === 'recorded' ? t('results.practice.recorded')
     : practice?.report === 'pending' || practice?.report === 'failed' ? t('results.practice.pending')
       : null;
-  const complete = psychometrics?.complete === true;
+  const complete = result?.completed === true;
 
   useEffect(() => {
     if (!complete) return;
@@ -43,30 +43,30 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
   };
 
   const missingModules = complete ? [] : [
-    psychometrics?.patternTask === null && moduleDisplayNames.patternTask,
-    psychometrics?.matchingTask === null && moduleDisplayNames.matchingTask,
-    psychometrics?.trackingTask === null && moduleDisplayNames.trackingTask
+    result?.patternTask == null && moduleDisplayNames.patternTask,
+    result?.matchingTask == null && moduleDisplayNames.matchingTask,
+    result?.trackingTask == null && moduleDisplayNames.trackingTask
   ].filter(Boolean);
 
   const scoreCards = [
     {
       key: 'patternReasoning',
       icon: <Star size={22} style={{ color: 'var(--accent-cyan)' }} />,
-      score: psychometrics?.patternTask,
+      score: result?.patternTask,
       label: t('results.modules.patternReasoning.label'),
       desc: t('results.modules.patternReasoning.desc')
     },
     {
       key: 'memoryEfficiency',
       icon: <Database size={22} style={{ color: 'var(--accent-green)' }} />,
-      score: psychometrics?.matchingTask,
+      score: result?.matchingTask,
       label: t('results.modules.memoryEfficiency.label'),
       desc: t('results.modules.memoryEfficiency.desc')
     },
     {
       key: 'attention',
       icon: <CheckCircle2 size={22} style={{ color: 'var(--accent-purple)' }} />,
-      score: psychometrics?.trackingTask,
+      score: result?.trackingTask,
       label: t('results.modules.attention.label'),
       desc: t('results.modules.attention.desc')
     }
@@ -138,7 +138,7 @@ export default function ResultsDashboard({ telemetry, psychometrics, dbSyncStatu
       </div>
 
       {/* 2. STATUS + SCORES */}
-      {complete ? (
+      {dbSyncStatus?.loading || (!result && !dbSyncStatus?.success) ? null : complete ? (
         <>
           <div className="matte-card animate-fade-in" style={{
             padding: '24px 30px',

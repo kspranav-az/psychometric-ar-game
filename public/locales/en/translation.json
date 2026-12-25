@@ -73,7 +73,8 @@
       "zeckathon_auth_failed": "Login failed. Please rejoin from the Zeckathon page.",
       "zeckathon_generic": "Login failed. Please rejoin from the Zeckathon page.",
       "backToZeckathon": "Back to Zeckathon",
-      "start": "The game could not start because the server did not answer. Please try again."
+      "start": "The game could not start because the server did not answer. Please try again.",
+      "finished": "This contest run is already finished. Start again from Zeckathon."
     },
     "language": {
       "label": "Change language",

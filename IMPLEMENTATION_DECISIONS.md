@@ -1,5 +1,7 @@
 # Implementation Brief — Decided Changes (psychometric-ar-game / Escape Theta)
 
+> Section 3 (scoring) is replaced by the server-side scoring described in `CONTEXT.md`, "How a run is scored".
+
 > **For the coding agent:** this document records decisions already taken. Do not re-litigate them; implement them.
 > If something here contradicts what you find in code, flag it in your final report — do not silently pick one.
 > Do NOT change puzzle gameplay/feel except where stated (trial counts, hooks). Do NOT reintroduce any number that

@@ -1,5 +1,7 @@
 # Game Mechanism & Data — psychometric-ar-game (Escape Theta)
 
+> **Historical audit of the original build.** Scoring, data collection and the report have been replaced since; see "How a run is scored" in `CONTEXT.md` and `RESULT_RECORD_STANDARD.md`.
+
 ## 1. Game Mechanism
 
 - Browser "escape ship" assessment: player boards as guest or account user, works through five fixed-order systems (`PUZZLE_SEQUENCE = [2,4,3,1,5]`, `src/App.jsx:219`), each completing → door transition → next, ending in a results report. [VERIFIED]

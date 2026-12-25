@@ -196,7 +196,7 @@ Content-Type: application/json
 ```json
 {
   "launchId": "abc123…",
-  "score": 0,
+  "score": 78,
   "maxScore": 100,
   "completed": true,
   "durationSeconds": 312,
@@ -206,32 +206,29 @@ Content-Type: application/json
     "game": "psychometric-ar-game",
     "eventId": "evt_9f3c2ab1d4e5f6078",
     "facets": {
-      "fluidReasoning":          { "score": 0.92, "scale": "ratio" },
-      "visualSpatialMemory":     { "score": 0.67, "scale": "ratio" },
-      "sustainedAttention":      { "score": 0.8,  "scale": "ratio" },
-      "p2Accuracy":              { "score": 0.87, "scale": "ratio" },
-      "p2AverageResponseTimeMs": { "score": 872,  "scale": "raw" },
-      "p2ResponseTimeMsP50":     { "score": 810,  "scale": "raw" },
-      "p2ResponseTimeMsP90":     { "score": 1140, "scale": "raw" },
-      "p2MaxStreak":             { "score": 9,    "scale": "raw" },
-      "p4TotalMoves":            { "score": 18,   "scale": "raw" },
-      "p4PairsMatched":          { "score": 6,    "scale": "raw" },
-      "p4TimeRemainingSeconds":  { "score": 47,   "scale": "raw" },
-      "p5Accuracy":              { "score": 0.8,  "scale": "ratio" },
-      "p5Successes":             { "score": 8,    "scale": "raw" },
-      "p5Errors":                { "score": 2,    "scale": "raw" },
-      "completion":              { "score": 1,    "scale": "ratio" }
+      "patternTask":    { "score": 0.8667, "scale": "ratio" },
+      "matchingTask":   { "score": 0.6667, "scale": "ratio" },
+      "trackingTask":   { "score": 0.8,    "scale": "ratio" },
+      "p2Correct":      { "score": 13,     "scale": "raw" },
+      "p4TotalMoves":   { "score": 9,      "scale": "raw" },
+      "p4PairsMatched": { "score": 6,      "scale": "raw" },
+      "p5Successes":    { "score": 8,      "scale": "raw" },
+      "hintsUsed":      { "score": 1,      "scale": "raw" },
+      "completion":     { "score": 1,      "scale": "ratio" }
     }
   }
 }
 ```
 
 - **`launchId` = your token's `jti`** — the correlation key for dedup.
-- **`score` is the interim constant `0`** (`maxScore: 100`) — the headline
-  primary score is deliberately not ratified yet (fairness review of a
-  competitive score on a psychometric instrument). **All current signal is in
-  `data.facets`.** The facet names are frozen (extend-only), so you can build
-  analytics against them safely.
+- **`score`** is the mean of the three scored tasks as a whole number out of
+  100: patterns correct ÷ 15, 6 ÷ turns used in the matching task, tracking
+  trials correct ÷ 10. The server counts them from the player's actions. It is
+  a plain game score, not a measure of ability. A run whose action log could
+  not have happened is sent with `score: 0` and `completed: false`.
+- The facet names changed in December 2026: `fluidReasoning`,
+  `visualSpatialMemory` and `sustainedAttention` are now `patternTask`,
+  `matchingTask` and `trackingTask`; response times and streaks are gone.
 - **`completed: false`** = the player abandoned mid-run (still reported;
   `durationSeconds`/`occurredAt` reflect the last submitted state).
 - `occurredAt` is the completion time and never in the future.

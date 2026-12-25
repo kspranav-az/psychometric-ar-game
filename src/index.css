@@ -751,3 +751,42 @@ h1, h2, h3, .heading-font {
 .paper-list > li { padding: 10px 12px; border: 1px solid var(--border-color); border-radius: 8px; overflow-wrap: anywhere; }
 .paper-confirm { border: 1px solid var(--accent-red); border-radius: 8px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
 .paper-select { background: var(--bg-dark); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 6px; padding: 8px 10px; font-size: 0.8rem; min-height: 40px; }
+
+/* The path board fits the space above the controls: no part of it is hidden */
+.hud-workspace { container-type: size; }
+.scene-board { width: min(100%, (100cqh - 110px) * 880 / 560); }
+
+/* Playing on a phone or a narrow window: one column that scrolls, board first */
+@media (max-width: 1023px) {
+  .hud { height: auto !important; min-height: 100vh; width: 100% !important; overflow: visible !important; }
+  .hud-top { height: auto !important; flex-wrap: wrap; gap: 8px; padding: 10px 14px !important; }
+  .hud-tabs { order: 3; width: 100%; overflow-x: auto; }
+  .hud-tabs > div { padding: 5px 8px !important; white-space: nowrap; }
+  .hud-body { flex-direction: column; height: auto !important; overflow: visible !important; }
+  .hud-main { order: 1; flex: none !important; overflow: visible !important; }
+  .hud-side { order: 2; width: 100% !important; border-left: 0 !important; border-right: 0 !important; border-top: 1px solid var(--border-color); padding-bottom: 64px; }
+  .hud-brief { padding-bottom: 0; }
+  .hud-workspace { container-type: normal; flex: none !important; height: auto !important; min-height: 200px; }
+  .scene-board { width: 100%; }
+  .hud-controls { padding: 14px !important; }
+  .hud-controls > div { flex-wrap: wrap; gap: 10px; }
+  .hud-controls > div[style*="column"] { flex-wrap: nowrap; }
+  .hud-controls .matte-card, .hud-controls .matte-card > div { flex-wrap: wrap; gap: 8px; }
+  .hud-controls .cyber-button { min-height: 44px; }
+  .scene { height: auto !important; padding: 12px !important; overflow: visible !important; }
+}
+@media (max-width: 640px) {
+  .hud-options { grid-template-columns: repeat(2, 1fr) !important; }
+  .hud-controls [style*="repeat(4, 1fr)"]:not(.hud-options) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .hud-controls .cyber-button { min-width: 0; }
+  .p4-card-name { font-size: 0.5rem !important; letter-spacing: 0 !important; }
+  .scene-sequence { gap: 6px !important; padding: 16px 8px !important; }
+  .scene-sequence > div { min-width: 0 !important; gap: 6px !important; }
+  .scene-sequence > div > div:nth-child(2) { height: 72px !important; padding: 6px !important; }
+  .scene-sequence > div > div:last-child { font-size: 0.62rem !important; text-align: center; overflow-wrap: anywhere; }
+  .scene-survivors { grid-template-columns: 1fr !important; }
+  .scene-cards { gap: 8px !important; padding: 10px !important; }
+  .scene-cups { height: 220px !important; }
+  .scene-cup { width: 48px !important; margin-left: -6%; }
+  .scene-cup > div { max-width: 46px; }
+}
