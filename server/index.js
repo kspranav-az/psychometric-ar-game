@@ -34,6 +34,7 @@ import { cleanLog, scoreRun } from './scoring/score.js';
 import { createRunRepository, RUNS_DDL } from './scoring/runs.js';
 import { createRecord, recordOfRun, withTransaction, RECORDS_DDL } from './records/store.js';
 import { textFor } from './records/text.js';
+import { createRecordPages } from './records/pages.js';
 import { createRetentionJob, retentionDays } from './privacy/retention.js';
 
 dotenv.config();
@@ -904,20 +905,31 @@ async function maybeReportPractice(sessionUser, { assessmentId, result }) {
   }
 }
 
-// A stored record with the headings of its own language, for the player's screens.
-const recordView = (record) => (record ? { record, headings: textFor(record.session.language).page } : null);
+// Result Record pages for people holding a link: /r/<token>, /verify/<recordId>.
+const recordPages = createRecordPages({
+  getPool: () => pool, consents, secret: HANDLE_SECRET, retentionDays: DATA_RETENTION_DAYS, contact: PRIVACY_CONTACT, baseUrl: PUBLIC_BASE_URL,
+});
+app.use(recordPages.router);
+
+// A stored record for the player's own screens: headings in its language, and
+// the link only while it would work.
+const recordView = (record, consent) => (record ? {
+  record,
+  headings: textFor(record.session.language).page,
+  link: consent.shareEmployers ? recordPages.links.reportUrl(record.recordId) : null,
+} : null);
 
 // ── Consent + My data ────────────────────────────────────────────────────────
-function runView(mode, row) {
+function runView(mode, row, record, consent) {
   if (mode === 'contest') {
     return {
-      mode, id: row.id, date: row.finished_at ?? row.started_at, event: row.event_name ?? null,
+      record: recordView(record, consent), mode, id: row.id, date: row.finished_at ?? row.started_at, event: row.event_name ?? null,
       completed: row.completed === true, finished: row.status !== 'IN_PROGRESS',
       durationSeconds: row.score_profile?.durationSeconds ?? null,
     };
   }
   return {
-    mode, id: row.id, date: row.created_at, finished: true,
+    record: recordView(record, consent), mode, id: row.id, date: row.created_at, finished: true,
     completed: row.psychometrics?.completed === true,
     durationSeconds: row.total_time,
   };
@@ -1135,14 +1147,14 @@ app.post('/api/assessments', requireAuth, requireConsent, async (req, res) => {
         const prior = await pool.query('SELECT id, psychometrics FROM assessments WHERE run_id = $1', [run.id]);
         return res.status(200).json({
           success: true, mode: 'postgres', id: prior.rows[0]?.id, result: prior.rows[0]?.psychometrics,
-          record: recordView(await recordOfRun(pool, run.id)), alreadyFinished: true,
+          record: recordView(await recordOfRun(pool, run.id), req.consent), alreadyFinished: true,
         });
       }
 
       const { id, record } = saved;
       console.log(`✅ Assessment saved. Assigned Postgres ID: ${id}`);
       const practice = await maybeReportPractice(req.authUser, { assessmentId: id, result });
-      return res.status(201).json({ success: true, mode: 'postgres', id, result, record: recordView(record), ...(practice ? { practice } : {}) });
+      return res.status(201).json({ success: true, mode: 'postgres', id, result, record: recordView(record, req.consent), ...(practice ? { practice } : {}) });
     } catch (error) {
       console.error('❌ Error inserting record into PostgreSQL:', error.message);
       return res.status(500).json({ success: false, error: 'Failed to save assessment.' });

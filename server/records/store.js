@@ -49,3 +49,8 @@ export async function recordOfRun(pool, runId) {
   if (!runId) return null;
   return (await pool.query('SELECT record FROM result_records WHERE run_id = $1', [runId])).rows[0]?.record ?? null;
 }
+
+export async function recordsByRun(pool, playerId) {
+  const { rows } = await pool.query('SELECT run_id, record FROM result_records WHERE player_id = $1', [playerId]);
+  return new Map(rows.map((r) => [r.run_id, r.record]));
+}

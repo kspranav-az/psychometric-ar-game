@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { NOTICE_VERSION } from './consent.js';
 import { listRuns, exportPlayer, deletePlayer } from './playerData.js';
 import { playerIdOf, handleFor } from './players.js';
+import { recordsByRun } from '../records/store.js';
 
 export function createPrivacyRouter({
   requireAuth, consents, getPool, handleSecret, onDeleted, runView, logger = console,
@@ -44,10 +45,11 @@ export function createPrivacyRouter({
     const pool = needPool(res);
     if (!pool) return;
     const player = playerOf(req);
-    const [history, state, runs, account] = await Promise.all([
+    const [history, state, runs, records, account] = await Promise.all([
       consents.history(player.playerId),
       consents.state(player.playerId),
       listRuns(pool, player),
+      recordsByRun(pool, player.playerId),
       player.isGuest ? null : pool.query('SELECT email FROM users WHERE username = $1', [player.username]),
     ]);
     res.json({
@@ -58,7 +60,7 @@ export function createPrivacyRouter({
       },
       consent: state,
       consentHistory: history,
-      runs: [...runs.practice.map((r) => runView('practice', r, state)), ...runs.contest.map((r) => runView('contest', r, state))]
+      runs: [...runs.practice.map((r) => runView('practice', r, records.get(r.run_id), state)), ...runs.contest.map((r) => runView('contest', r, records.get(r.run_id), state))]
         .sort((a, b) => new Date(b.date) - new Date(a.date)),
     });
   }));
