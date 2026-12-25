@@ -490,27 +490,6 @@ h1, h2, h3, .heading-font {
   animation: zethetaShimmer 3.5s linear infinite;
 }
 
-/* Print-only branding (official logo on light paper) */
-.zetheta-print-only {
-  display: none;
-}
-
-/* Report page: counteract the responsive root font-size inflation
-   and keep action buttons on one line. */
-.results-scale {
-  zoom: 0.85;
-}
-
-.results-scale .cyber-button {
-  white-space: nowrap;
-}
-
-@media print {
-  .results-scale {
-    zoom: 1;
-  }
-}
-
 /* Toast notifications */
 .toast-container {  position: fixed;
   bottom: 24px;
@@ -791,29 +770,28 @@ h1, h2, h3, .heading-font {
   .scene-cup > div { max-width: 46px; }
 }
 
-/* The player's view of a Result Record */
+/* Around a Result Record; the document itself: server/records/record.css */
 .record-screen { flex-direction: column; align-items: center; gap: 14px; }
-.record-screen > .paper-row { width: 100%; max-width: 800px; }
-.record { width: 100%; max-width: 800px; margin: 0 auto; padding: clamp(18px, 4vw, 36px); text-align: left; font-size: 0.9rem; line-height: 1.55; overflow-wrap: anywhere; }
-.record-brand { color: var(--accent-cyan); font-weight: 600; }
-.record h1 { font-size: 1.5rem; margin-bottom: 12px; }
-.record h2 { font-size: 1rem; margin: 22px 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--border-color); font-family: var(--font-title); }
-.record h3 { font-size: 0.86rem; margin: 10px 0 2px; }
-.record dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px 24px; }
-.record dt { color: var(--text-muted); font-size: 0.78rem; }
-.record table { width: 100%; border-collapse: collapse; }
-.record th, .record td { text-align: left; font-weight: 400; padding: 8px 4px; border-bottom: 1px solid var(--border-color); }
-.record td { text-align: right; font-weight: 600; white-space: nowrap; }
-.record ul { padding-left: 20px; margin: 6px 0; }
-.record-caution { border-left: 4px solid var(--accent-yellow); padding: 8px 14px; margin: 14px 0; }
+.record-screen > .paper-row { width: 100%; max-width: 860px; }
+.record-sheet { width: 100%; }
+.record-screen .cyber-button { font-size: 14px; }
+.record-tools { max-width: 860px; margin: 0 auto 14px; justify-content: flex-end; font-size: 14px; }
+
+/* The end of a practice run */
+.results { min-height: 100vh; width: 100%; max-width: 908px; margin: 0 auto; padding: 28px 24px; display: flex; flex-direction: column; gap: 22px; font-size: 15px; text-align: left; position: relative; z-index: 2; }
+.results .cyber-button { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; }
+.results-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px 24px; padding-bottom: 20px; border-bottom: 1px solid var(--border-color); }
+.results-top h1 { font-size: 22px; line-height: 1.25; }
+.results-name { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.results-name img { height: 36px; width: auto; }
+.results-state { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 4px; font-size: 14px; color: var(--text-muted); }
+.results-state .ok { color: var(--accent-green); }
+.results-note { padding: 20px 24px; display: flex; gap: 14px; align-items: flex-start; }
+.results-note svg { flex-shrink: 0; color: var(--accent-yellow); }
+.results-note h2 { font-size: 17px; margin-bottom: 4px; }
 
 @media print {
-  @page { margin: 16mm; }
-  html, body, #root, .results-scale, .paper-screen { background: #fff !important; min-height: 0 !important; padding: 0 !important; }
+  html, body, #root, .results, .paper-screen { background: #fff !important; min-height: 0 !important; padding: 0 !important; max-width: none !important; }
+  .paper-screen, .results { display: block !important; }
   .no-print, .zetheta-screen-only { display: none !important; }
-  .zetheta-print-only { display: flex !important; }
-  .record { background: #fff !important; border: 0 !important; box-shadow: none !important; padding: 0; max-width: none; }
-  .record, .record * { color: #000 !important; }
-  .record h2, .record h3 { break-after: avoid; }
-  .record tr, .record li, .record-caution { break-inside: avoid; }
 }

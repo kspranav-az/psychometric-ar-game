@@ -1008,21 +1008,19 @@
   },
   "results": {
     "header": {
-      "badge": "SESSION SUMMARY",
       "title": "Session summary",
       "profileLabel": "Player:",
       "playAgain": "Play Again"
     },
     "status": {
-      "incompleteTitle": "RUN NOT COMPLETE",
+      "incompleteTitle": "Run not complete",
       "incompleteDesc": "A Result Record is made when all five systems are completed."
     },
     "sync": {
       "saving": "Saving your results...",
       "cloud": "Your results have been saved.",
-      "local": "The server could not be reached. This run was not saved there."
+      "local": "This run could not be saved."
     },
-    "referenceIdPrefix": "Reference ID: #",
     "event": {
       "badge": "ZECKATHON ROUND",
       "completeTitle": "Run complete",

@@ -1008,21 +1008,19 @@
   },
   "results": {
     "header": {
-      "badge": "RESUMEN DE LA SESIÓN",
       "title": "Resumen de la sesión",
       "profileLabel": "Jugador:",
       "playAgain": "Jugar de nuevo"
     },
     "status": {
-      "incompleteTitle": "PARTIDA INCOMPLETA",
+      "incompleteTitle": "Partida incompleta",
       "incompleteDesc": "El registro de resultados se crea al completar los cinco sistemas."
     },
     "sync": {
       "saving": "Guardando tus resultados...",
       "cloud": "Tus resultados se han guardado.",
-      "local": "No se pudo contactar con el servidor. Esta partida no se guardó allí."
+      "local": "No se pudo guardar esta partida."
     },
-    "referenceIdPrefix": "ID de Referencia: #",
     "event": {
       "badge": "RONDA ZECKATHON",
       "completeTitle": "Partida completada",
