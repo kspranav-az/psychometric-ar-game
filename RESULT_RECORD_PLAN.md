@@ -125,23 +125,43 @@ Build section 9 of the standard: `/r/<token>`, `/verify/<recordId>`, the "My dat
 
 Apply section 10 of the standard to both reporters:
 
-- [ ] `server/practice/report.js:30-43` and `server/events/report.js:27-45`: apply the three cases.
-- [ ] Contest score: mean of the three task percentages, out of 100, computed on the server.
-- [ ] Allowed keys in `data.facets`: patternTask, matchingTask, trackingTask, their counts, hints, completion. Remove the P50 and P90 response times and maximum streak.
-- [ ] Add `RESULT_RECORD_REPORTING` (default off) and `DATA_RETENTION_DAYS` to `.env.example`, and list them for the deployment session.
-- [ ] Tests assert the exact payload for the three cases in section 10: adult with consent, adult without, minor or unknown.
+- [x] `server/practice/report.js:30-43` and `server/events/report.js:27-45`: apply the three cases. _Done in one place for both: `server/records/payload.js`. Results still waiting in an outbox lose `facets` and `report` when the player turns sharing off._
+- [x] Contest score: mean of the three task percentages, out of 100, computed on the server.
+- [x] Allowed keys in `data.facets`: patternTask, matchingTask, trackingTask, their counts, hints, completion. Remove the P50 and P90 response times and maximum streak.
+- [x] Add `RESULT_RECORD_REPORTING` (default off) and `DATA_RETENTION_DAYS` to `.env.example`, and list them for the deployment session.
+- [x] Tests assert the exact payload for the three cases in section 10: adult with consent, adult without, minor or unknown. _`scratch/test_result_payloads.mjs`, with the setting off and on._
 
 ## Done when
 
-- [ ] Every box in section 12 of the standard is ticked, with a test for each.
-- [ ] Every box in this plan is ticked.
-- [ ] A request that posts a perfect `psychometrics` object with an empty log is rejected or scored from the log.
-- [ ] Puzzle 1 can be completed on a phone.
-- [ ] Scoring has unit tests.
-- [ ] The repo's own docs describe the consent step, the record and the new settings.
+- [x] Every box in section 12 of the standard is ticked, with a test for each.
+- [x] Every box in this plan is ticked.
+- [x] A request that posts a perfect `psychometrics` object with an empty log is rejected or scored from the log.
+- [x] Puzzle 1 can be completed on a phone.
+- [x] Scoring has unit tests.
+- [x] The repo's own docs describe the consent step, the record and the new settings.
+
+### Acceptance checks (section 12 of the standard) and their tests
+
+All in `scratch/`.
+
+| Check | Test |
+|---|---|
+| [x] Notice before the first run, optional box unticked, play works without it | `ui_notice.mjs`, `ui_play.mjs`, `test_consent_and_data.mjs` |
+| [x] Consent row stored with version, time, choices, age; visible in My data | `test_consent_and_data.mjs` |
+| [x] Minor or unknown age: no link, no `report`, no facets in either payload | `test_result_payloads.mjs`, `test_record_pages.mjs` |
+| [x] Adult without employer consent: same payload as a minor | `test_result_payloads.mjs` |
+| [x] A forged or altered submission cannot change a fact | `test_result_record.mjs`, `test_trusted_runs.mjs` |
+| [x] Record built once; rebuilding the page does not change it | `test_result_record.mjs`, `test_record_pages.mjs` |
+| [x] None of the section 8 words, every language | `test_wording.mjs`, `test_result_payloads.mjs` |
+| [x] `/r/<token>` "withdrawn" after sharing off, delete, retention | `test_record_pages.mjs` |
+| [x] `/verify/<recordId>` shows only game, date, status | `test_record_pages.mjs` |
+| [x] Download and delete, signed-in player and guest | `test_consent_and_data.mjs`, `test_result_record.mjs` |
+| [x] Retention deletes old runs and records (no free text is stored) | `test_consent_and_data.mjs`, `test_result_record.mjs` |
+| [x] No email on any page reachable without signing in | `test_record_pages.mjs`, `test_consent_and_data.mjs` |
+| [x] On-screen text agrees with the notice | `test_wording.mjs` (withdrawn statements), `ui_notice.mjs` |
 
 ## Questions to put to the owner before or during the work
 
-1. Confirm the contest score: mean of the three task percentages.
-2. Should guest runs be saved at all? If not, the simplest fix is to stop storing them.
-3. Is Firestore configured in production?
+1. Confirm the contest score: mean of the three task percentages. _Built as proposed; still to be confirmed._
+2. Should guest runs be saved at all? If not, the simplest fix is to stop storing them. _Built: saved after the notice, with view, download and delete on the same device. Still the owner's decision._
+3. Is Firestore configured in production? _No. The fallback is removed._

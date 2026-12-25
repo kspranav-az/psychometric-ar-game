@@ -18,7 +18,7 @@ A browser-based **escape-room puzzle game**, branded **Escape Theta — A Zethet
 | Auth | Signed HTTP-only session cookie (`auth.sid`), Redis-backed. Three strategies: **zetheta handoff** (`/auth/login?token=…`), **OAuth/OIDC** (Authorization Code + PKCE against `https://zetheta.online`, production mode since 2026-12-02, `AUTH_MODE=oauth`), username/password + guest (`AUTH_MODE=local`, dev only); plus **Zeckathon event mode** (JWT launch handoff, `GET /auth/zeckathon?token=…`, production-live since 2026-12-03). Identities: separate ZeTheta (`oidc_*`) and Zeckathon (`zeckathon_*`) slots per account, two-way email linking with guards (`server/auth/identities.js`, production since 2026-12-06) |
 | Persistence | PostgreSQL only. Practice runs in `assessments`, contest runs in `event_runs`/`pending_reports`, practice results to ZeTheta queued in `practice_reports` (sending **off** until D5), notice answers in `player_consents`. The old Firestore and browser copies were removed 2026-12-25 (Firestore was never configured in production) |
 | i18n | i18next + http-backend; 4 locales: `en`, `hi`, `es`, `gu` (parity enforced by `scratch/check_locale_parity.py`; cache-bust `queryStringParams v` in `src/i18n.js`, bump when keys change) |
-| Tests | node suites, including `scratch/test_wording.mjs` (section 8 wording rules over all four languages), in `scratch/test_*.mjs` (consent and My data 14, auth 19, auth-integration 15, oauth 12, oauth-integration 19, jwt-handoff 9, event 15, score-profile 7, reporting 7, leaderboard 4, scoring 12, trusted-runs 10, result-record 13, record-pages 13, return-flow-linking 36); run all against freshly reset containers with `scratch/run_all_tests.sh` (several suites are not idempotent on a reused DB). Browser check of the notice and My data pages: `scratch/ui_notice.mjs` (after `npm run build`); record view, link and PDF: `scratch/ui_record.mjs`; full playthrough on desktop and by touch on a phone size: `scratch/ui_play.mjs` (about four minutes); shared test server in `scratch/lib/`; fixture harnesses `scratch/report-harness.html`, `scratch/event-harness.html` (via vite dev). No test command in `package.json` |
+| Tests | node suites, including `scratch/test_wording.mjs` (section 8 wording rules over all four languages), in `scratch/test_*.mjs` (consent and My data 14, auth 19, auth-integration 15, oauth 12, oauth-integration 19, jwt-handoff 9, event 15, score-profile 7, reporting 7, leaderboard 4, scoring 12, trusted-runs 10, result-record 13, record-pages 13, result-payloads 20, return-flow-linking 36); run all against freshly reset containers with `scratch/run_all_tests.sh` (several suites are not idempotent on a reused DB). Browser check of the notice and My data pages: `scratch/ui_notice.mjs` (after `npm run build`); record view, link and PDF: `scratch/ui_record.mjs`; full playthrough on desktop and by touch on a phone size: `scratch/ui_play.mjs` (about four minutes); shared test server in `scratch/lib/`; fixture harnesses `scratch/report-harness.html`, `scratch/event-harness.html` (via vite dev). No test command in `package.json` |
 | Live URL | https://escaperoom.zetheta.online (Cloudflare → shared GCP VM `games-hub`, asia-south1-c, project `promptwars-497703`) since 2026-12-08; OAuth + event mode + Zeckathon return flow/account linking live. The old address was `escaperoom.zetheta.me` on the VM `escaperoom` |
 | Deployment | Deploy from the **`production`** branch. `games-hub` runs this repo's `docker-compose.yml` plus the hub override (postgres + redis + backend + nginx sidecar, no host ports) behind the shared `edge-nginx`; see "Deployment" below. Local mirror via `docker-compose.local.yml` |
 | Branches | `production` = exactly what is deployed; `main` = finished, tested work (default branch). Flow: `feature/*` → `main` → `production` → deployed. History only: `chore/zetheta-online-hub`, `feat/return-flow-account-linking`, `staging` (on origin) and `phase1-scoring-rebuild` (local only, never pushed); all fully contained in `production` |
@@ -68,7 +68,7 @@ One submission counts per run; a repeat gets the stored result. Pages opened bef
 | `server/auth/` | `jwtHandoff.js` (Zeckathon launch tokens), `oauth.js` + `oauthVerify.js` (OIDC + PKCE), `zetheta.js` (platform handoff), `session.js` (Redis sessions), `middleware.js`, `routes.js`, `identities.js` (external identity → account, two slots + linking rules, boot migration `migrateIdentitySlots`) |
 | `server/events/` | `provisioning.js` (event CRUD), `scoreProfile.js` (frozen facets), `report.js` (§8.1 body + outbox drain), `rateLimit.js`, `returnUrl.js` (validate Zeckathon `return_url`) |
 | `server/privacy/` | `players.js` (player ids, guest cookie, public handles), `consent.js` (append-only consent rows), `playerData.js` (view, download, delete), `retention.js` (purge), `routes.js` |
-| `server/records/` | The Result Record: `build.js` (rules), `text.js` (all wording, four languages), `store.js` (`result_records` table), `links.js` + `pages.js` (hosted pages `/r/<token>` and `/verify/<recordId>`, server-rendered; consent is read on every request). Rule sheet: `docs/RESULT_RECORD_RULES.md` |
+| `server/records/` | The Result Record: `build.js` (rules), `text.js` (all wording, four languages), `store.js` (`result_records` table), `links.js` + `pages.js` (hosted pages `/r/<token>` and `/verify/<recordId>`, server-rendered; consent is read on every request), `payload.js` (what a result sent to a platform may contain). Rule sheet: `docs/RESULT_RECORD_RULES.md` |
 | `server/practice/report.js` | ZeTheta practice-results outbox + drain (off unless `ZETHETA_PRACTICE_REPORTING=true`) |
 | `src/components/EventEndScreen.jsx` / `EventLeaveControl.jsx`, `src/session.js` | Zeckathon end screen + "Back to Zeckathon", leave-mid-run control, `/auth/me` loader |
 | `sidecar.conf` | nginx config for static + `/api`, `/auth/`, `/r/` and `/verify/` proxy (single exposed port in compose) |
@@ -186,6 +186,7 @@ Backend (`server/index.js`):
   - `ZECKATHON_RETURN_ORIGIN` (default `https://www.zeckathon.com`) — the only origin a launch token's `return_url` may use; also the "Back to Zeckathon" fallback
   - `REPORT_DRAIN_INTERVAL_MS` (default 30000) — drain tick for both outboxes (tests use 1000)
 - **Practice reporting to ZeTheta (oauth mode only; not set on the VM):**
+  - `RESULT_RECORD_REPORTING` — `true` adds the full record (`data.report`) to results, for adults who agreed to employer sharing; **leave off** until both platforms confirm how they treat it
   - `ZETHETA_PRACTICE_REPORTING` — `true` to send normal runs to ZeTheta; **leave unset** until the practice score mapping (decision D5, `IMPLEMENTATION_DECISIONS.md` §8) is ratified
   - `ZETHETA_RESULTS_URL` (default `https://zetheta.online/api/v1/games/results`), `ZETHETA_GAMES_URL` (default `https://zetheta.online/candidate/games`, the "Back to ZeTheta" target)
 
@@ -213,9 +214,21 @@ Backend (`server/index.js`):
 ## Open Items (as of 2026-12-24)
 
 - **Old address is down** (checked 2026-12-24): `https://escaperoom.zetheta.me` times out instead of redirecting to `.zetheta.online`, so old links and any Zeckathon launch URL still on it fail. `ZECKATHON_INTEGRATION.md`, `EVENT_VERIFICATION.md` and `AUTH_VERIFICATION.md` still show the old address.
-- **D5 — practice score mapping** (`IMPLEMENTATION_DECISIONS.md` §8): until ratified, `ZETHETA_PRACTICE_REPORTING` stays unset and normal runs are not sent to ZeTheta (the "Back to ZeTheta" button on the report is live regardless).
+- **D5 — practice score mapping** (`IMPLEMENTATION_DECISIONS.md` §8): the score now exists (mean of the three tasks, same as a contest run) but until the owner confirms it for practice, `ZETHETA_PRACTICE_REPORTING` stays unset and normal runs are not sent to ZeTheta (the "Back to ZeTheta" button on the report is live regardless).
 - **First real Zeckathon round on the new code**: end screen → "Back to Zeckathon", leave-mid-run and launch-error return are covered by `scratch/test_return_flow_linking.mjs` but not yet exercised by a live Zeckathon launch.
 - **Stale test runs in prod**: `Escape Theta Tester` and `test` each hold one abandoned `IN_PROGRESS` event run (no outbox rows; harmless).
+
+---
+
+## Before the Result Record version goes to production
+
+- New settings for the VM `.env`: `PRIVACY_POLICY_URL`, `PRIVACY_CONTACT`; optional `DATA_RETENTION_DAYS` (365), `PUBLIC_BASE_URL` (record links; defaults to `https://escaperoom.zetheta.online`). Leave `RESULT_RECORD_REPORTING` unset.
+- Deploy while no contest round is live: open pages of the old version cannot submit, and older runs in a round have score 0 while new ones have a real score.
+- Check that `pending_reports` is empty first: a result queued by the old version still carries its old facets.
+- The database changes only add tables and columns (checked by starting this version on a database made by the production code).
+- `/r/` and `/verify/` must reach this app through the hub's edge nginx (the sidecar here already forwards them).
+- Server and proxy logs hold IP addresses: they must not be kept longer than `DATA_RETENTION_DAYS`. This repo cannot enforce that.
+- `SESSION_SECRET` also signs record links and derives display handles: changing it breaks every link already given out.
 
 ---
 
