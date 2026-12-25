@@ -1013,35 +1013,9 @@
       "profileLabel": "Player:",
       "playAgain": "Play Again"
     },
-    "phases": {
-      "prefix": "System ",
-      "phase1": "System 1",
-      "phase2": "System 2",
-      "phase3": "System 3",
-      "phase4": "System 4",
-      "phase5": "System 5"
-    },
     "status": {
-      "completeTitle": "Run complete",
       "incompleteTitle": "RUN NOT COMPLETE",
-      "incompleteDesc": "No scores are shown until all three scored systems are completed.",
-      "missingModules": "Missing scored systems: {{modules}}"
-    },
-    "modules": {
-      "engagementTitle": "OTHER SYSTEMS",
-      "engagementNotScored": "Not scored",
-      "patternReasoning": {
-        "label": "Pattern task",
-        "desc": "Share of the 15 pattern items answered correctly."
-      },
-      "memoryEfficiency": {
-        "label": "Matching task",
-        "desc": "Turns used in the card-matching task compared with the fewest possible."
-      },
-      "attention": {
-        "label": "Tracking task",
-        "desc": "Share of the 10 cup-tracking trials answered correctly."
-      }
+      "incompleteDesc": "A Result Record is made when all five systems are completed."
     },
     "sync": {
       "saving": "Saving your results...",
@@ -1058,7 +1032,8 @@
       "sending": "Sending your result to Zeckathon…",
       "recorded": "Your result is recorded on Zeckathon.",
       "pending": "Your score will appear on Zeckathon shortly.",
-      "backButton": "Back to Zeckathon"
+      "backButton": "Back to Zeckathon",
+      "myRecord": "See my record"
     },
     "practice": {
       "backButton": "Back to ZeTheta",
@@ -1133,6 +1108,10 @@
     "confirmAccount": "This deletes your runs, records, answers to the notice, and your account in this game with its name and email. It cannot be undone.",
     "confirmPlatforms": "Scores already sent to ZeTheta or Zeckathon stay with that platform.",
     "confirmDelete": "Delete everything",
-    "keep": "Keep my data"
+    "keep": "Keep my data",
+    "openRecord": "Open record / PDF",
+    "copyLink": "Copy link",
+    "linkCopied": "Link copied.",
+    "linkOff": "No link: showing records to employers is off."
   }
 }

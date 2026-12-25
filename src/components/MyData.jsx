@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Download, Trash2 } from 'lucide-react';
+import { ArrowLeft, Download, FileText, Trash2 } from 'lucide-react';
 import { loadMyData, setSharing, deleteMyData } from '../consent';
 import { deleteOldCopies } from '../saveRun';
 import { formatDuration } from '../session';
+import RecordView from './RecordView';
+import RecordLink from './RecordLink';
 
 // "My data" (RESULT_RECORD_STANDARD.md §6): view, download, change sharing,
 // delete. Works for signed-in players and for guests on the same device.
@@ -13,6 +15,8 @@ export default function MyData({ onBack, onDeleted, onAnswerAgain }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
+
+  const [openId, setOpenId] = useState(null); // record on screen
 
   const reload = useCallback(() => loadMyData().then(setData).catch(() => setError(t('mydata.error'))), [t]);
   useEffect(() => { reload(); }, [reload]);
@@ -26,6 +30,18 @@ export default function MyData({ onBack, onDeleted, onAnswerAgain }) {
 
   const date = (d) => (d ? new Date(d).toLocaleString(i18n.language) : '—');
   const consent = data?.consent;
+
+  const open = data?.runs.find((r) => r.record && r.record.record.recordId === openId)?.record;
+  if (open) {
+    return (
+      <main className="paper-screen record-screen">
+        <div className="paper-row no-print">
+          <button type="button" className="cyber-button" onClick={() => setOpenId(null)}><ArrowLeft size={15} /> {t('mydata.back')}</button>
+        </div>
+        <RecordView view={open}><RecordLink link={open.link} /></RecordView>
+      </main>
+    );
+  }
 
   return (
     <main className="paper-screen">
@@ -76,6 +92,12 @@ export default function MyData({ onBack, onDeleted, onAnswerAgain }) {
                     <strong>{r.mode === 'contest' ? (r.event || t('mydata.contest')) : t('mydata.practice')}</strong>
                     {' · '}{date(r.date)}{' · '}{formatDuration(r.durationSeconds)}{' · '}
                     {r.completed ? t('mydata.completed') : t('mydata.notCompleted')}
+                    {r.record && (
+                      <div className="paper-row" style={{ marginTop: '8px' }}>
+                        <button type="button" className="cyber-button" onClick={() => { setOpenId(r.record.record.recordId); window.scrollTo(0, 0); }}><FileText size={15} /> {t('mydata.openRecord')}</button>
+                        <RecordLink link={r.record.link} />
+                      </div>
+                    )}
                   </li>
                 ))}
               </ul>

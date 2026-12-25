@@ -790,3 +790,30 @@ h1, h2, h3, .heading-font {
   .scene-cup { width: 48px !important; margin-left: -6%; }
   .scene-cup > div { max-width: 46px; }
 }
+
+/* The player's view of a Result Record */
+.record-screen { flex-direction: column; align-items: center; gap: 14px; }
+.record-screen > .paper-row { width: 100%; max-width: 800px; }
+.record { width: 100%; max-width: 800px; margin: 0 auto; padding: clamp(18px, 4vw, 36px); text-align: left; font-size: 0.9rem; line-height: 1.55; overflow-wrap: anywhere; }
+.record-brand { color: var(--accent-cyan); font-weight: 600; }
+.record h1 { font-size: 1.5rem; margin-bottom: 12px; }
+.record h2 { font-size: 1rem; margin: 22px 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--border-color); font-family: var(--font-title); }
+.record h3 { font-size: 0.86rem; margin: 10px 0 2px; }
+.record dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px 24px; }
+.record dt { color: var(--text-muted); font-size: 0.78rem; }
+.record table { width: 100%; border-collapse: collapse; }
+.record th, .record td { text-align: left; font-weight: 400; padding: 8px 4px; border-bottom: 1px solid var(--border-color); }
+.record td { text-align: right; font-weight: 600; white-space: nowrap; }
+.record ul { padding-left: 20px; margin: 6px 0; }
+.record-caution { border-left: 4px solid var(--accent-yellow); padding: 8px 14px; margin: 14px 0; }
+
+@media print {
+  @page { margin: 16mm; }
+  html, body, #root, .results-scale, .paper-screen { background: #fff !important; min-height: 0 !important; padding: 0 !important; }
+  .no-print, .zetheta-screen-only { display: none !important; }
+  .zetheta-print-only { display: flex !important; }
+  .record { background: #fff !important; border: 0 !important; box-shadow: none !important; padding: 0; max-width: none; }
+  .record, .record * { color: #000 !important; }
+  .record h2, .record h3 { break-after: avoid; }
+  .record tr, .record li, .record-caution { break-inside: avoid; }
+}

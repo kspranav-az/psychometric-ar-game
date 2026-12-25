@@ -340,6 +340,10 @@ export default function App() {
     if (telemetry) logAction(telemetry, puzzle, action, details);
   };
 
+  // My data goes back to the screen it was opened from.
+  const myDataFrom = useRef('welcome');
+  const openMyData = () => { myDataFrom.current = screen; setScreen('mydata'); };
+
   const handleRestart = () => {
     setScreen('welcome');
     setTelemetry(null);
@@ -349,7 +353,7 @@ export default function App() {
   return (
     <>
       {screen === 'welcome' && (
-        <WelcomeScreen onStart={handleStartGame} startError={startError} onOpenMyData={() => setScreen('mydata')} />
+        <WelcomeScreen onStart={handleStartGame} startError={startError} onOpenMyData={openMyData} />
       )}
 
       {screen === 'notice' && (
@@ -366,7 +370,7 @@ export default function App() {
 
       {screen === 'mydata' && (
         <MyData
-          onBack={() => setScreen('welcome')}
+          onBack={() => setScreen(myDataFrom.current)}
           onAnswerAgain={() => { pendingStart.current = null; setScreen('notice'); }}
           onDeleted={async () => {
             sessionRef.current = await loadSession({ refresh: true });
@@ -404,16 +408,16 @@ export default function App() {
           telemetry={telemetry}
           syncStatus={dbSyncStatus}
           fallbackReturnUrl={session.returnUrl}
+          onOpenMyData={openMyData}
         />
       )}
 
       {screen === 'results' && !isEventSession && (
         <ResultsDashboard
           telemetry={telemetry}
-          result={dbSyncStatus?.result ?? null}
           dbSyncStatus={dbSyncStatus}
           onRestart={handleRestart}
-          onOpenMyData={() => setScreen('mydata')}
+          onOpenMyData={openMyData}
           session={session}
         />
       )}
