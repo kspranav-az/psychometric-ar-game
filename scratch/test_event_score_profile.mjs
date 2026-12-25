@@ -12,11 +12,11 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
-import { giveConsent } from './lib/player.mjs';
+import { giveConsent, playRun } from './lib/player.mjs';
 
 const require = createRequire(new URL('../server/package.json', import.meta.url));
 const jwt = require('jsonwebtoken');
-const { buildScoreProfile, isRunCompleted } = require('../server/events/scoreProfile.js');
+const { buildScoreProfile } = require('../server/events/scoreProfile.js');
 
 const REDIS_CONTAINER = 'psy-auth-test-redis';
 const PG_CONTAINER = 'psy-auth-test-pg';
@@ -60,27 +60,12 @@ function signLaunch(overrides = {}) {
   return { token: jwt.sign(payload, privateKey, { algorithm: 'RS256', header: { kid: 'zeckathon-key' } }), payload };
 }
 
-// ── Fixture: a full 5-puzzle run payload (mirrors what App.jsx submits) ──────
-function fullRunPayload(username, totalTime = 420) {
-  const p2trials = Array.from({ length: 15 }, (_, i) => ({
-    correct: i !== 3 && i !== 9, responseTime: 600 + i * 40,
-  }));
-  p2trials[7].responseTime = 150; // anticipatory — excluded from latency percentiles
-  return {
-    username, totalTime,
-    telemetry: {
-      puzzles: {
-        puzzle1: { completed: true, clicks: 12, hintsUsed: 1, errors: 0, foundClues: ['c1', 'c2'] },
-        puzzle2: { completed: true, correctAnswers: 13, totalTrials: 15, incorrectAnswers: 2, averageResponseTime: 872, maxStreak: 9, trialResults: p2trials },
-        puzzle3: { completed: true, resets: 1, errors: 2, hintsUsed: 0 },
-        puzzle4: { completed: true, pairsMatched: 6, totalMoves: 18, timeRemaining: 47, incorrectAttempts: 3 },
-        puzzle5: { completed: true, accuracy: 0.8, incorrectAttempts: 2, totalErrors: 2, successes: 8, trialResults: Array.from({ length: 10 }, (_, i) => ({ trial: i, success: i < 8 })) },
-      },
-      actionsLog: [{ timestamp: 1, puzzleId: 'puzzle1', actionType: 'start' }],
-    },
-    psychometrics: { complete: true, patternTask: 0.9231, matchingTask: 0.6667, trackingTask: 0.8 },
-  };
-}
+// A scored run as server/scoring/score.js returns it (scoring itself: test_scoring.mjs).
+const RESULT = {
+  verified: true, completed: true, durationSeconds: 420, puzzlesCompleted: 5,
+  patternTask: 0.8667, matchingTask: 0.6667, trackingTask: 0.8, score: 78,
+  counts: { patternCorrect: 13, matchingTurns: 9, matchingPairs: 6, trackingCorrect: 8, hints: 1 },
+};
 
 const server = spawn('node', ['index.js'], {
   cwd: new URL('../server/', import.meta.url).pathname,
@@ -116,51 +101,28 @@ await new Promise((resolve) => jwksServer.listen(JWKS_PORT, resolve));
 
 try {
   // ── Unit: builder contract ────────────────────────────────────────────────
-  await test('unit: primary is interim {score:0,maxScore:100} and label is set', () => {
-    const p = buildScoreProfile({ psychometrics: {}, telemetry: {}, totalTime: 10, event: { name: 'R1' } });
-    assert.deepEqual(p.primary, { score: 0, maxScore: 100 });
+  await test('unit: primary is the run score out of 100 and the label is set', () => {
+    const p = buildScoreProfile({ result: RESULT, event: { name: 'R1' } });
+    assert.deepEqual(p.primary, { score: 78, maxScore: 100 });
     assert.equal(p.activityLabel, 'Escape Thea — R1');
-    assert.equal(p.durationSeconds, 10);
+    assert.equal(p.durationSeconds, 420);
     assert.equal(p.activityGame, 'psychometric-ar-game');
   });
 
-  await test('unit: facet inventory — every audited score type present, P1/P3 never fabricated', () => {
-    const { psychometrics, telemetry, totalTime } = fullRunPayload('u');
-    const p = buildScoreProfile({ psychometrics, telemetry, totalTime, event: { name: 'R' } });
-    for (const k of ['patternTask', 'matchingTask', 'trackingTask',
-      'p2Accuracy', 'p2AverageResponseTimeMs', 'p2ResponseTimeMsP50', 'p2ResponseTimeMsP90', 'p2MaxStreak',
-      'p4TotalMoves', 'p4PairsMatched', 'p4TimeRemainingSeconds',
-      'p5Accuracy', 'p5Successes', 'p5Errors', 'completion']) {
-      assert.ok(p.facets[k], `facet ${k} missing`);
-      assert.ok('score' in p.facets[k] && 'scale' in p.facets[k]);
-    }
-    assert.ok(!('p1Score' in p.facets) && !('puzzle1' in p.facets) && !('p3Score' in p.facets));
-    // dimension scores flow verbatim
-    assert.equal(p.facets.patternTask.score, 0.9231);
-    assert.equal(p.facets.matchingTask.score, 0.6667);
-    assert.equal(p.facets.trackingTask.score, 0.8);
-    // latency percentiles exclude the anticipatory 150ms trial
-    assert.ok(p.facets.p2ResponseTimeMsP50.score > 300);
-    assert.equal(p.facets.completion.score, 1);
-    // telemetry retained internally, never in facets
-    assert.ok(p.telemetry.actionsLog.length === 1);
+  await test('unit: facets are the three tasks, their counts, hints and completion, nothing else', () => {
+    const values = Object.fromEntries(Object.entries(buildScoreProfile({ result: RESULT }).facets).map(([k, f]) => [k, f.score]));
+    assert.deepEqual(values, {
+      patternTask: 0.8667, matchingTask: 0.6667, trackingTask: 0.8,
+      p2Correct: 13, p4TotalMoves: 9, p4PairsMatched: 6, p5Successes: 8, hintsUsed: 1, completion: 1,
+    });
   });
 
-  await test('unit: duration clamped to 0..604800; unscored modules → null scores', () => {
-    const p = buildScoreProfile({ psychometrics: {}, telemetry: {}, totalTime: 999999, event: {} });
+  await test('unit: duration clamped to 0..604800; a task without a result has null facets', () => {
+    const none = { ...RESULT, matchingTask: null, durationSeconds: 999999 };
+    const p = buildScoreProfile({ result: none });
     assert.equal(p.durationSeconds, 604800);
-    const q = buildScoreProfile({ psychometrics: {}, telemetry: {}, totalTime: -5, event: {} });
-    assert.equal(q.durationSeconds, 0);
-    assert.equal(p.facets.patternTask.score, null);
-  });
-
-  await test('unit: isRunCompleted requires complete=true AND all five puzzles', () => {
-    const { psychometrics, telemetry, totalTime } = fullRunPayload('u');
-    assert.equal(isRunCompleted(psychometrics, telemetry), true);
-    const missing = JSON.parse(JSON.stringify(telemetry));
-    delete missing.puzzles.puzzle3;
-    assert.equal(isRunCompleted(psychometrics, missing), false);
-    assert.equal(isRunCompleted({ ...psychometrics, complete: false }, telemetry), false);
+    assert.equal(p.facets.p4TotalMoves.score, null);
+    assert.equal(buildScoreProfile({ result: { ...RESULT, durationSeconds: -5 } }).durationSeconds, 0);
   });
 
   // ── Integration: event path in POST /api/assessments ──────────────────────
@@ -186,28 +148,21 @@ try {
     return { cookie: cookieHeader(raw), jti: payload.jti, username: null };
   }
 
-  await test('happy event run: COMPLETED, facets identical to builder output, no assessments row, guard released', async () => {
+  await test('happy event run: COMPLETED, facets counted by the server, no assessments row, guard released', async () => {
     const { cookie, jti } = await launchSession();
     const me = await (await fetch(`http://localhost:${BACKEND_PORT}/auth/me`, { headers: { cookie } })).json();
     const username = me.user.username;
 
-    const payload = fullRunPayload(username);
-    const expected = buildScoreProfile({ psychometrics: payload.psychometrics, telemetry: { ...payload.telemetry, synthetic: false, device: null }, totalTime: payload.totalTime, event: { id: eventId, name: 'Scoring Round' } });
-
-    const res = await fetch(`http://localhost:${BACKEND_PORT}/api/assessments`, {
-      method: 'POST', headers: { 'content-type': 'application/json', cookie }, body: JSON.stringify(payload),
-    });
+    const res = await playRun(`http://localhost:${BACKEND_PORT}`, cookie, { seconds: 420, patternWrong: [4, 10], misses: 3, trackingWrong: [1, 2], hints: 1 });
     assert.equal(res.status, 201);
-    const body = await res.json();
-    assert.equal(body.mode, 'event');
-    assert.equal(body.completed, true);
+    assert.equal(res.body.mode, 'event');
+    assert.equal(res.body.completed, true);
 
     const row = psql(`SELECT status, completed, score_profile FROM event_runs WHERE launch_id='${jti}'`);
     assert.match(row, /COMPLETED/);
     const stored = JSON.parse(row.split('|')[2]);
-    // Regression guard: same payload → identical facets in both paths.
-    assert.deepEqual(stored.facets, expected.facets);
-    assert.deepEqual(stored.primary, { score: 0, maxScore: 100 });
+    assert.deepEqual(stored.facets, buildScoreProfile({ result: RESULT }).facets);
+    assert.deepEqual(stored.primary, { score: 78, maxScore: 100 });
     assert.equal(stored.durationSeconds, 420);
 
     // Isolation: nothing landed in assessments.
@@ -219,19 +174,9 @@ try {
 
   await test('abandoned run: incomplete puzzles → ABANDONED, completed=false, still persisted', async () => {
     const { cookie, jti } = await launchSession();
-    const me = await (await fetch(`http://localhost:${BACKEND_PORT}/auth/me`, { headers: { cookie } })).json();
-    const username = me.user.username;
-
-    const payload = fullRunPayload(username);
-    delete payload.telemetry.puzzles.puzzle4;
-    delete payload.telemetry.puzzles.puzzle5;
-    payload.psychometrics = { complete: false, patternTask: 0.5, matchingTask: null, trackingTask: null };
-
-    const res = await fetch(`http://localhost:${BACKEND_PORT}/api/assessments`, {
-      method: 'POST', headers: { 'content-type': 'application/json', cookie }, body: JSON.stringify(payload),
-    });
+    const res = await playRun(`http://localhost:${BACKEND_PORT}`, cookie, { stopAfter: 2 });
     assert.equal(res.status, 201);
-    assert.equal((await res.json()).completed, false);
+    assert.equal(res.body.completed, false);
 
     const row = psql(`SELECT status, completed FROM event_runs WHERE launch_id='${jti}'`);
     assert.match(row, /ABANDONED/);
@@ -242,7 +187,7 @@ try {
     const { cookie } = await launchSession();
     const res = await fetch(`http://localhost:${BACKEND_PORT}/api/assessments`, {
       method: 'POST', headers: { 'content-type': 'application/json', cookie },
-      body: JSON.stringify(fullRunPayload('someone-else')),
+      body: JSON.stringify({ username: 'someone-else', runId: 'x', log: [] }),
     });
     assert.equal(res.status, 403);
   });

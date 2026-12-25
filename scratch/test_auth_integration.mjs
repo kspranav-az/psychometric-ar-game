@@ -9,7 +9,7 @@
 import { spawn, execFileSync } from 'node:child_process';
 import http from 'node:http';
 import assert from 'node:assert/strict';
-import { giveConsent } from './lib/player.mjs';
+import { giveConsent, playRun } from './lib/player.mjs';
 
 const REDIS_CONTAINER = 'psy-auth-test-redis';
 const PG_CONTAINER = 'psy-auth-test-pg';
@@ -130,14 +130,7 @@ function sessionIdFrom(rawSetCookie) {
   return decodeURIComponent(value).split('.')[0];
 }
 
-const ASSESSMENT = (username) => ({
-  username,
-  totalTime: 60,
-  device: { input: 'mouse', viewport: 'large' },
-  synthetic: false,
-  telemetry: { puzzles: {}, actionsCount: 0, actionsLog: [] },
-  psychometrics: { complete: false, patternTask: null, matchingTask: null, trackingTask: null },
-});
+const ASSESSMENT = (username) => ({ username, runId: 'run_x', log: [] });
 
 // ── Boot infrastructure ──────────────────────────────────────────────────────
 console.log('🔧 Starting Zetheta stub…');
@@ -209,11 +202,7 @@ try {
     const cookie = cookieHeader(sessionCookie(res));
     await giveConsent(`http://localhost:${Z_PORT}`, cookie);
 
-    const save = await fetch(`http://localhost:${Z_PORT}/api/assessments`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', cookie },
-      body: JSON.stringify(ASSESSMENT('Guest Player')),
-    });
+    const save = await playRun(`http://localhost:${Z_PORT}`, cookie);
     assert.equal(save.status, 201);
     assert.equal(psql(`SELECT count(*) FROM assessments WHERE username='Guest Player'`), '1');
   });
@@ -379,11 +368,7 @@ try {
       const cookie = cookieHeader(sessionCookie(res));
       await giveConsent(`http://localhost:${L_PORT}`, cookie);
 
-      const save = await fetch(`http://localhost:${L_PORT}/api/assessments`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', cookie },
-        body: JSON.stringify(ASSESSMENT('local_user')),
-      });
+      const save = await playRun(`http://localhost:${L_PORT}`, cookie);
       assert.equal(save.status, 201);
     });
 
@@ -413,6 +398,7 @@ try {
     const pServer = startServer(P_PORT, { AUTH_MODE: 'zetheta', NODE_ENV: 'production' });
     try {
       await waitFor(`http://localhost:${P_PORT}/health`);
+      await waitForDb(P_PORT);
       await test('production: Secure cookie flag set on login', async () => {
         const res = await fetch(`http://localhost:${P_PORT}/auth/login?token=good-token`, { redirect: 'manual' });
         assert.equal(res.status, 302);
