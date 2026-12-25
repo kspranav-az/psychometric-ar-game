@@ -9,6 +9,7 @@
 // =============================================================================
 
 import { randomUUID } from 'crypto';
+import { stripPending } from '../records/payload.js';
 
 const RUNS_OF_PLAYER = `(player_id = $1 OR (player_id IS NULL AND $2::text IS NOT NULL
   AND id IN (SELECT assessment_id FROM practice_reports WHERE username = $2)))`;
@@ -62,9 +63,7 @@ export async function deletePlayer(pool, player) {
     await client.query('DELETE FROM practice_reports WHERE assessment_id = ANY($1::int[])', [ids]);
     await client.query('DELETE FROM assessments WHERE id = ANY($1::int[])', [ids]);
     // A result still waiting for Zeckathon goes out as the bare score.
-    await client.query(
-      `UPDATE pending_reports SET body = body #- '{data,facets}' #- '{data,report}'
-        WHERE event_run_id IN (SELECT id FROM event_runs WHERE ${EVENT_RUNS_OF_PLAYER})`, p);
+    await stripPending(client, player);
     const anonymous = `deleted-${randomUUID()}`;
     const events = await client.query(
       `UPDATE event_runs

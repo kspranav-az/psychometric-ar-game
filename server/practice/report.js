@@ -5,7 +5,8 @@
 // ZeTheta's games-results API so it shows on the player's Games page:
 //   POST $ZETHETA_RESULTS_URL   (default https://zetheta.online/api/v1/games/results)
 //   Authorization: Bearer $OAUTH_CLIENT_SECRET
-//   { sub, launchId, score, maxScore, completed, durationSeconds, occurredAt }
+//   { sub, launchId, score, maxScore, completed, durationSeconds, occurredAt,
+//     activity, data }   data: records/payload.js
 //
 //   ✓ internal record first (the `assessments` row), then an outbox row in
 //     practice_reports, then one awaited attempt (≈5 s); retry only on network
@@ -13,9 +14,9 @@
 //   ✓ `sub` is ALWAYS the ZeTheta sub (never the Zeckathon one); event runs
 //     never come here (B3)
 //   ✓ `launchId` is our idempotency key for the attempt (practice-<uuid>)
-//   ✓ score/maxScore: the same interim primary as event mode (0/100) until a
-//     practice score mapping is ratified (D5) — which is why the whole feature
-//     ships behind ZETHETA_PRACTICE_REPORTING=true (default off)
+//   ✓ score/maxScore: the same score as a contest run. The whole feature stays
+//     behind ZETHETA_PRACTICE_REPORTING=true (default off) until the owner
+//     confirms D5
 // =============================================================================
 
 const REPORT_TIMEOUT_MS = 10_000;
@@ -27,7 +28,7 @@ export function nextPracticeDelaySeconds(attempts) {
   return Math.min(BASE_DELAYS_S.at(-1) * 2 ** (attempts - BASE_DELAYS_S.length), 24 * 3600);
 }
 
-export function assemblePracticeReport({ sub, launchId, profile, completed, occurredAt }) {
+export function assemblePracticeReport({ sub, launchId, profile, completed, occurredAt, data }) {
   const at = new Date(occurredAt);
   const now = Date.now();
   const occurred = Number.isNaN(at.getTime()) || at.getTime() > now ? new Date(now) : at;
@@ -39,6 +40,8 @@ export function assemblePracticeReport({ sub, launchId, profile, completed, occu
     completed: completed === true,
     durationSeconds: profile.durationSeconds,
     occurredAt: occurred.toISOString(),
+    activity: 'Escape Theta — Practice',
+    data,
   };
 }
 

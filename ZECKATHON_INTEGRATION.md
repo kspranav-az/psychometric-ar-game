@@ -220,6 +220,23 @@ Content-Type: application/json
 }
 ```
 
+- **What is in `data` depends on the player's own choice in the game:**
+
+  | Player | `game`, `eventId` | `facets` | `report` |
+  |---|---|---|---|
+  | 18 or older and agreed to employers seeing the record | yes | yes | only once you have confirmed how you treat it |
+  | 18 or older, did not agree | yes | no | no |
+  | Under 18, or age not answered | yes | no | no |
+
+  All other fields are always sent. **Do not rely on `facets` being there.**
+- **`report`** (off today) is the Result Record: the counts of the run, fixed
+  sentences, conditions and how to read it, plus `reportUrl` (stops working
+  when the player withdraws) and `verifyUrl`. `data` stays under 16 KB. Please
+  tell us whether you store, show or ignore unknown keys in `data` before we
+  switch it on.
+- You may send `is_minor: true`, `age_band` (`"adult"` or `"minor"`) or
+  `share_employers: false` in the launch token. The stricter of your signal and
+  the player's answer applies.
 - **`launchId` = your token's `jti`** — the correlation key for dedup.
 - **`score`** is the mean of the three scored tasks as a whole number out of
   100: patterns correct ÷ 15, 6 ÷ turns used in the matching task, tracking
@@ -232,8 +249,7 @@ Content-Type: application/json
 - **`completed: false`** = the player abandoned mid-run (still reported;
   `durationSeconds`/`occurredAt` reflect the last submitted state).
 - `occurredAt` is the completion time and never in the future.
-- Modules P1/P3 are unscored this phase — no facets exist for them (their raw
-  telemetry stays internal to the game).
+- Two of the five puzzles are not scored, so no facets exist for them.
 
 ### 4.2 Response contract — please implement exactly
 

@@ -13,7 +13,8 @@ import { giveConsent, playRun } from './lib/player.mjs';
 const require = createRequire(new URL('../server/package.json', import.meta.url));
 const jwt = require('jsonwebtoken');
 const { Client } = require('pg');
-const { assembleReport, reportOnce, nextDelaySeconds, createReportDrain, GAME_NAME } = require('../server/events/report.js');
+const { assembleReport, reportOnce, nextDelaySeconds, createReportDrain } = require('../server/events/report.js');
+const { GAME_NAME } = require('../server/records/payload.js');
 
 const REDIS_CONTAINER = 'psy-auth-test-redis';
 const PG_CONTAINER = 'psy-auth-test-pg';
@@ -127,9 +128,9 @@ try {
   // ── Unit: assembleReport exact §8.1 body ──────────────────────────────────
   await test('unit: assembleReport emits exact §8.1 body, occurredAt never future', () => {
     const profile = { primary: { score: 0, maxScore: 100 }, facets: { f: { score: 1, scale: 'ratio' } }, durationSeconds: 60, activityLabel: 'Escape Thea — R' };
-    const body = assembleReport({ launchId: 'launch-1', profile, completed: true, eventId: 'evt_1', occurredAt: new Date(Date.now() + 3600_000) });
+    const body = assembleReport({ launchId: 'launch-1', profile, completed: true, data: { game: GAME_NAME, eventId: 'evt_1' }, occurredAt: new Date(Date.now() + 3600_000) });
     assert.deepEqual(Object.keys(body).sort(), ['activity', 'completed', 'data', 'durationSeconds', 'launchId', 'maxScore', 'occurredAt', 'score'].sort());
-    assert.deepEqual(Object.keys(body.data).sort(), ['eventId', 'facets', 'game'].sort());
+    assert.deepEqual(body.data, { game: GAME_NAME, eventId: 'evt_1' });
     assert.equal(body.score, 0);
     assert.equal(body.maxScore, 100);
     assert.equal(body.completed, true);
@@ -200,7 +201,7 @@ try {
     assert.equal(req.body.activity, 'Escape Thea — Reporting Round');
     assert.equal(req.body.data.eventId, eventId);
     assert.equal(req.body.data.game, GAME_NAME);
-    assert.ok(req.body.data.facets.patternTask);
+    assert.equal(req.body.data.facets, undefined, 'the player did not agree to employer sharing');
   });
 
   await test('5xx → stays in outbox, drain recovers and delivers on 200-duplicate', async () => {

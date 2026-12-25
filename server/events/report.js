@@ -11,7 +11,6 @@
 //   ✓ At-least-once from our side; Zeckathon dedupes by launch_id (200 duplicate)
 // =============================================================================
 
-export const GAME_NAME = 'psychometric-ar-game';
 const REPORT_TIMEOUT_MS = 10_000;
 const MAX_ATTEMPTS = 8;
 // attempts 1,2,3 → 1m, 5m, 30m; then exponential doubling capped at 24h.
@@ -23,8 +22,8 @@ export function nextDelaySeconds(attempts) {
   return Math.min(BASE_DELAYS_S.at(-1) * 2 ** extra, 24 * 3600);
 }
 
-// §8.1 exact body. occurredAt = completion time, never future.
-export function assembleReport({ launchId, profile, completed, eventId, occurredAt }) {
+// §8.1 exact body; data comes from records/payload.js. occurredAt = completion time, never future.
+export function assembleReport({ launchId, profile, completed, occurredAt, data }) {
   const at = new Date(occurredAt);
   const now = Date.now();
   const occurred = Number.isNaN(at.getTime()) ? new Date(now) : (at.getTime() > now ? new Date(now) : at);
@@ -36,11 +35,7 @@ export function assembleReport({ launchId, profile, completed, eventId, occurred
     durationSeconds: profile.durationSeconds,
     occurredAt: occurred.toISOString(),
     activity: profile.activityLabel,
-    data: {
-      facets: profile.facets,
-      game: GAME_NAME,
-      eventId,
-    },
+    data,
   };
 }
 

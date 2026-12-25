@@ -2,7 +2,8 @@
 // Score profile: a scored run (server/scoring/score.js) in the shape stored on
 // event_runs and used for the reports to Zeckathon and ZeTheta.
 // =============================================================================
-const GAME_NAME = 'psychometric-ar-game';
+import { GAME_NAME } from '../records/payload.js';
+
 const MAX_DURATION_SECONDS = 604800; // 7 days
 
 const clampDuration = (n) => (Number.isFinite(n) && n > 0 ? Math.min(Math.round(n), MAX_DURATION_SECONDS) : 0);

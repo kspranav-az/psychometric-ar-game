@@ -72,6 +72,7 @@ export async function startHarness({ port, stubPort, env = {} }) {
   const { privateKey, publicKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
   const jwk = Object.assign(publicKey.export({ format: 'jwk' }), { kid: 'k', use: 'sig', alg: 'RS256' });
   const received = { zeckathon: [], zetheta: [] };
+  const answer = { status: 201 }; // what both platforms reply to a result
   const codes = new Map();
   let claims = {};
   const server = http.createServer((req, res) => {
@@ -81,8 +82,8 @@ export async function startHarness({ port, stubPort, env = {} }) {
       const url = new URL(req.url, stub);
       const json = (code, o) => { res.statusCode = code; res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(o)); };
       if (url.pathname === '/jwks') return json(200, { keys: [jwk] });
-      if (url.pathname === '/zk') { received.zeckathon.push(JSON.parse(body)); return json(201, {}); }
-      if (url.pathname === '/zt') { received.zetheta.push(JSON.parse(body)); return json(201, {}); }
+      if (url.pathname === '/zk') { received.zeckathon.push(JSON.parse(body)); return json(answer.status, {}); }
+      if (url.pathname === '/zt') { received.zetheta.push(JSON.parse(body)); return json(answer.status, {}); }
       if (url.pathname === '/authorize') {
         const code = crypto.randomUUID();
         codes.set(code, { nonce: url.searchParams.get('nonce'), ...claims });
@@ -142,7 +143,7 @@ export async function startHarness({ port, stubPort, env = {} }) {
   const device = () => new Device(base);
   return {
     secret: SECRET,
-    base, received, device,
+    base, received, answer, device,
     get log() { return log; },
     async restart(extra) { await halt(); log = ''; await boot(extra); },
     async stop() { await halt(); server.close(); server.closeAllConnections?.(); },

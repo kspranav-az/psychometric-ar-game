@@ -42,8 +42,9 @@ POST /api/assessments                     event path: build Score Profile →
                                            Authorization: Bearer $ZECKATHON_API_KEY
                                            exact §8.1 body (launchId, score,
                                            maxScore, completed, durationSeconds,
-                                           occurredAt, activity, data{facets,
-                                           game, eventId})
+                                           occurredAt, activity, data{game, eventId,
+                                           facets* , report*})  * only with the
+                                           player's consent: records/payload.js
 ```
 
 Public in-game leaderboard:
@@ -59,7 +60,7 @@ standings-only — no facets, no launchId.
 | `server/events/provisioning.js` | `POST /api/events/external` (idempotent on `externalRoundId` → 201 new / 200 same eventId), `PATCH` (rename/endsAt/CLOSED → 409 if already closed), `GET` read-back with participants/results/reported counts. Bearer key vs sha256 hashes (`crypto.timingSafeEqual`). Config whitelist: `timeLimitSeconds` / `roundCount` / `maxAttemptsPerPlayer`. |
 | `server/events/rateLimit.js` | In-memory sliding-window limiter + middleware. 30/min provisioning, 120/min launch, 240/min leaderboard. |
 | `server/index.js` (launch route) | `GET /auth/zeckathon` — the gate order is: 503 if unconfigured → missing_token → verify (replay/invalid) → event.id ∈ provisioned ACTIVE events (`unknown_event`, CLOSED → `event_closed`) → `identities.mapZeckathonClaims` (real account keyed `(zeckathon_issuer, zeckathon_sub)`; email-links only onto a student account that holds a ZeTheta identity and an empty Zeckathon slot — see `server/auth/identities.js`) → validated `return_url` (https, origin `ZECKATHON_RETURN_ORIGIN`, else fallback = that origin) → one-live-run guard `SET auth:event:live:<eventId>:<username> NX EX <ttl>` (fail → `run_in_progress`) → `INSERT event_runs … ON CONFLICT (launch_id) DO NOTHING` → session `{…, origin: 'zeckathon', returnUrl}` → 302 `AUTH_LOGIN_REDIRECT`. Failures redirect `AUTH_LOGOUT_REDIRECT?error=<code>&src=zeckathon`, plus `&return=<validated url>` only once the token verified. `ends_at` mismatch → warning only. |
-| `server/events/scoreProfile.js` | Pure `buildScoreProfile` → `primary {0,100}` (interim), 15 frozen facets, `durationSeconds` clamped 0–604800, `activityLabel` "Escape Thea — <event>", internal-only `telemetry`. `isRunCompleted` = `psychometrics.complete === true` AND all five puzzle keys completed. P1/P3 emit no scores (Phase D audit finding, `EVENT_MODE_REQUIREMENTS.md` §2.4). |
+| `server/events/scoreProfile.js` | Pure `buildScoreProfile` from the server's own scoring (`server/scoring/score.js`) → `primary {score, 100}` (mean of the three scored tasks), 9 facets (three tasks, their counts, hints, completion), `durationSeconds` clamped 0–604800, `activityLabel` "Escape Thea — <event>", internal-only `telemetry`. |
 | `server/index.js` (event path) | `POST /api/assessments` branches on `req.authUser.eventId` — event runs go to `event_runs` **never** `assessments` (spec §9 isolation); non-event sessions are byte-identical to prior behavior. Mid-run CLOSED/ended events still complete (spec §6.2, warn log). |
 | `server/events/report.js` | `assembleReport` (exact §8.1 body, `occurredAt` never future), `reportOnce` (201 SENT / 200 DUPLICATE / 400,401,404 FAILED_NO_RETRY / 5xx+network RETRY; 10 s timeout; key never logged), `createReportDrain` (30 s ticks, `FOR UPDATE SKIP LOCKED`, backoff 1m→5m→30m doubling capped 24h, ≤8 attempts then loud ops alert). |
 | `server/index.js` (finish) | A run finishes once: only an `IN_PROGRESS` row is updated; a repeat finish returns the stored outcome (`alreadyFinished: true`). Outbox row is enqueued with a 60 s drain deferral, then ONE awaited attempt (5 s timeout); response `{eventRun: true, report: recorded\|pending\|failed, returnUrl, summary}`; a retryable outcome makes the row due immediately. |
