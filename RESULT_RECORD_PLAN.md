@@ -10,7 +10,7 @@ Goal: make this game's results presentable to employers. That means consent, tru
 
 File and line references below come from a code read on 25 December 2026 at commit `5e3cbce`. Confirm each one before changing it; the code may have moved.
 
-Work phase by phase. After each phase run the checks (`npm run build` in the repo root. This repo has no tests; Phase 2 adds the first ones for scoring) and report to the owner before starting the next. Rules for commits, branches and pushes are in section 13 of the standard.
+Work phase by phase. After each phase run the checks (`npm run build` in the repo root. `bash scratch/run_all_tests.sh`; `node scratch/ui_play.mjs` after a build) and report to the owner before starting the next. Rules for commits, branches and pushes are in section 13 of the standard.
 
 ## Where this game stands
 
@@ -64,14 +64,14 @@ Notes (2026-12-25): Firestore is not configured in production (checked in the li
 
 Nothing enters the record until it is computed on the server from raw actions (rule 4 of the standard).
 
-- [ ] **Score on the server.** `POST /api/assessments` stores `psychometrics` exactly as the browser sends it (`server/index.js:970-977`). Move the formulas in `src/utils/scoring.js:27-47` to the server and compute from the stored action log and per-trial data. Ignore any score the browser sends.
-- [ ] **Check the log.** Reject or flag a run whose log is impossible: fewer events than the puzzles need, trials faster than the animation allows, times out of order.
-- [ ] **Matching formula.** Memory = min(1, 12 ÷ totalMoves), but `totalMoves` counts pair-turns (`src/components/GameScene2D.jsx:342-346`), so the fewest possible is 6 and anyone under 12 gets 100%. Use 6 as the minimum, and count turns across retries (`src/components/PuzzleHUD.jsx:1634-1646` resets them).
-- [ ] **Pattern task replays.** 15 fixed items, and the right option is revealed after an error. Record the attempt number; shuffle item order and option positions per run.
-- [ ] **Tracking task difficulty.** Swap count and speed per trial are not stored (`GameScene2D.jsx:485-506`). Store them so the 10 trials can be described.
-- [ ] **Touch.** Puzzle 1 has mouse handlers only (`GameScene2D.jsx:1482-1485`) and is required to complete. Add touch handlers.
-- [ ] The `synthetic` flag is client-supplied (`server/index.js:864`). Remove it or set it on the server.
-- [ ] **Contest score.** Replace the fixed 0 with the mean of the three task results as a percentage, out of 100 (owner decision: a plain score, no ranking claim).
+- [x] **Score on the server.** `POST /api/assessments` stores `psychometrics` exactly as the browser sends it (`server/index.js:970-977`). Move the formulas in `src/utils/scoring.js:27-47` to the server and compute from the stored action log and per-trial data. Ignore any score the browser sends. _Done: `server/scoring/score.js` replays the log; `src/utils/scoring.js` is gone._
+- [x] **Check the log.** Reject or flag a run whose log is impossible: fewer events than the puzzles need, trials faster than the animation allows, times out of order. _Done: an unreadable or empty log is refused (400); a log that could not have happened is stored without results and scores 0. A made-up log that keeps to every rule cannot be told apart from play._
+- [x] **Matching formula.** Memory = min(1, 12 ÷ totalMoves), but `totalMoves` counts pair-turns (`src/components/GameScene2D.jsx:342-346`), so the fewest possible is 6 and anyone under 12 gets 100%. Use 6 as the minimum, and count turns across retries (`src/components/PuzzleHUD.jsx:1634-1646` resets them). _Done: 6 ÷ turns, over all decks of the run._
+- [x] **Pattern task replays.** 15 fixed items, and the right option is revealed after an error. Record the attempt number; shuffle item order and option positions per run. _Done: the server makes the order and positions (`server/scoring/plan.js`) and counts every started run as an attempt._
+- [x] **Tracking task difficulty.** Swap count and speed per trial are not stored (`GameScene2D.jsx:485-506`). Store them so the 10 trials can be described. _Done: stored per trial in the plan and the result._
+- [x] **Touch.** Puzzle 1 has mouse handlers only (`GameScene2D.jsx:1482-1485`) and is required to complete. Add touch handlers. _Done, and the whole game now fits a phone. Played end to end by `scratch/ui_play.mjs`._
+- [x] The `synthetic` flag is client-supplied (`server/index.js:864`). Remove it or set it on the server. _Done: removed._
+- [x] **Contest score.** Replace the fixed 0 with the mean of the three task results as a percentage, out of 100 (owner decision: a plain score, no ranking claim). _Done: rounded to a whole number._
 
 ## Phase 3: the Result Record
 
