@@ -147,6 +147,10 @@ async function play(label, contextOptions, { timeout }) {
   await press(button(s.hud.controls.phase5.finishButton));
   await page.getByRole('heading', { name: s.results.header.title }).waitFor({ timeout: 15000 });
   await page.waitForTimeout(1500);
+  await page.locator('.record').waitFor();
+  const shown = await page.locator('.record').innerText();
+  for (const part of ['13 of 15', '6 of 6', '9 of 10', 'Completed the matching task in 7 turns', 'not a validated assessment', s.mydata.linkOff]) assert.ok(shown.includes(part), `record shows: ${part}`);
+  assert.ok(!(await page.locator('body').innerText()).includes('%'), 'no percentages');
   await shot('results');
   await noSideScroll('results');
 
