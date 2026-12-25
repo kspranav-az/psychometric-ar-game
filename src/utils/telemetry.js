@@ -5,7 +5,7 @@
  */
 
 const detectDevice = () => {
-  const touch = ('ontouchstart' in window) || (navigator.maxTouchPoints || 0) > 0;
+  const touch = window.matchMedia('(pointer: coarse)').matches; // main pointer; many laptops also have a touch screen
   const w = window.innerWidth;
   const viewport = w < 768 ? 'small' : w < 1200 ? 'medium' : 'large';
   return { input: touch ? 'touch' : 'mouse', viewport };

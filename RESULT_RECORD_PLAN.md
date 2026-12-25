@@ -75,6 +75,8 @@ Nothing enters the record until it is computed on the server from raw actions (r
 
 ## Phase 3: the Result Record
 
+- [x] Record built and stored with the run (`server/records/`), rule sheet in `docs/RESULT_RECORD_RULES.md`, tests in `scratch/test_result_record.mjs`. _`session.attempt` counts completed runs, as the standard says; earlier unfinished runs are a note. A run whose log could not have happened gets a level-0 record that says only that the player took part, not "Completed the activity", because that could not be confirmed either._
+
 Build the record described in section 7 of the standard, with this content. Write the facts and statement rules into a rule sheet in the repo (`docs/RESULT_RECORD_RULES.md`), with `rulesVersion: 1`.
 
 **Task text**

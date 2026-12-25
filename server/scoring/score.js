@@ -178,6 +178,10 @@ function replay(plan, log, elapsedMs) {
   return s;
 }
 
+// No action for this long counts as an interruption. The longest screens (10 s
+// of cards, 60 s to clear them) are far shorter.
+const INTERRUPTION = 5 * 60_000;
+
 const longestRun = (answers) => {
   let best = 0;
   let now = 0;
@@ -209,6 +213,7 @@ export function scoreRun({ plan, log, elapsedMs }) {
   return {
     verified: true,
     completed: s.completed.length === SEQUENCE.length,
+    interrupted: log.some((e, i) => i > 0 && e.t - log[i - 1].t > INTERRUPTION),
     durationSeconds,
     puzzlesCompleted: s.completed.length,
     patternTask,
