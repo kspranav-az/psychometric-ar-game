@@ -28,10 +28,12 @@ import {
 } from './practice/report.js';
 
 import { createConsentRepository, platformSignal, CONSENT_DDL, NOTICE_VERSION, LOCALES } from './privacy/consent.js';
-import { createGuestIdentity, playerIdOf, handleFor } from './privacy/players.js';
+import { createGuestIdentity, playerIdOf, handleFor, displayNameFor } from './privacy/players.js';
 import { createPrivacyRouter } from './privacy/routes.js';
 import { cleanLog, scoreRun } from './scoring/score.js';
 import { createRunRepository, RUNS_DDL } from './scoring/runs.js';
+import { createRecord, recordOfRun, withTransaction, RECORDS_DDL } from './records/store.js';
+import { textFor } from './records/text.js';
 import { createRetentionJob, retentionDays } from './privacy/retention.js';
 
 dotenv.config();
@@ -411,6 +413,7 @@ async function initDb() {
       CREATE INDEX IF NOT EXISTS event_runs_player_idx ON event_runs (player_id);
     `);
     await pool.query(RUNS_DDL); // Result Record phase 2: runs started by the server
+    await pool.query(RECORDS_DDL); // phase 3: the stored records
     await migrateIdentitySlots(pool, {
       zeckathonIssuer: HANDOFF_CONFIG.issuer && HANDOFF_CONFIG.issuer !== OAUTH_CONFIG?.issuer ? HANDOFF_CONFIG.issuer : '',
     });
@@ -901,6 +904,9 @@ async function maybeReportPractice(sessionUser, { assessmentId, result }) {
   }
 }
 
+// A stored record with the headings of its own language, for the player's screens.
+const recordView = (record) => (record ? { record, headings: textFor(record.session.language).page } : null);
+
 // ── Consent + My data ────────────────────────────────────────────────────────
 function runView(mode, row) {
   if (mode === 'contest') {
@@ -1003,6 +1009,14 @@ app.post('/api/assessments', requireAuth, requireConsent, async (req, res) => {
   if (!result.verified) console.warn(`Run ${run.id}: log not accepted (${result.problem}); stored without results.`);
   const telemetry = { log, device: cleanDevice(req.body.device), language: LOCALES.includes(req.body.language) ? req.body.language : 'en' };
 
+  // The Result Record is written in the same transaction as the run it describes.
+  const playerId = playerIdOf(req.authUser);
+  const recordFor = (client, mode) => createRecord(client, {
+    runId: run.id, playerId, startedRuns: run.attempt, result, mode,
+    language: telemetry.language, device: telemetry.device, consent: req.consent,
+    displayName: displayNameFor(username, playerId, HANDLE_SECRET),
+  });
+
   // ── Event mode path (decision #5): a session carrying eventId is a Zeckathon
   //    event run — the payload is persisted to event_runs and NEVER inserted
   //    into `assessments` (screening data and event data stay isolated, spec §9).
@@ -1030,24 +1044,28 @@ app.post('/api/assessments', requireAuth, requireConsent, async (req, res) => {
       // finishes exactly once: only an IN_PROGRESS row is updated, and the
       // fallback insert never overwrites — a repeat finish returns the stored
       // outcome instead of re-scoring or re-reporting.
-      const upd = await pool.query(
+      const runId = await withTransaction(pool, async (client) => {
+      const upd = await client.query(
         `UPDATE event_runs
             SET score_profile = $1, status = $2, completed = $3, finished_at = CURRENT_TIMESTAMP, run_id = $5
           WHERE launch_id = $4 AND status = 'IN_PROGRESS'
           RETURNING id`,
         [JSON.stringify(profile), status, completed, launchId, run.id]
       );
-      let runId = upd.rows[0]?.id;
-      if (runId === undefined) {
-        const ins = await pool.query(
+      let id = upd.rows[0]?.id;
+      if (id === undefined) {
+        const ins = await client.query(
           `INSERT INTO event_runs (event_id, username, launch_id, score_profile, status, completed, finished_at, player_id, run_id)
            VALUES ($1, $2, $3, $4, $5, $6, CURRENT_TIMESTAMP, $7, $8)
            ON CONFLICT (launch_id) DO NOTHING
            RETURNING id`,
           [eventId, username, launchId, JSON.stringify(profile), status, completed, playerIdOf(req.authUser), run.id]
         );
-        runId = ins.rows[0]?.id;
+        id = ins.rows[0]?.id;
       }
+      if (id !== undefined) await recordFor(client, 'contest');
+      return id;
+      });
       if (runId === undefined) {
         const prior = await pool.query(
           'SELECT id, completed, report_status, score_profile FROM event_runs WHERE launch_id = $1',
@@ -1105,22 +1123,26 @@ app.post('/api/assessments', requireAuth, requireConsent, async (req, res) => {
   if (pool) {
     try {
       // One submission per run: a repeat (lost answer, retry) gets the stored result.
-      const saved = await pool.query(
-        `INSERT INTO assessments (username, total_time, telemetry, psychometrics, player_id, run_id)
-         VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (run_id) DO NOTHING RETURNING id`,
-        [username, result.durationSeconds, JSON.stringify(telemetry), JSON.stringify(result), playerIdOf(req.authUser), run.id]
-      );
-      if (saved.rows.length === 0) {
+      const saved = await withTransaction(pool, async (client) => {
+        const { rows } = await client.query(
+          `INSERT INTO assessments (username, total_time, telemetry, psychometrics, player_id, run_id)
+           VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (run_id) DO NOTHING RETURNING id`,
+          [username, result.durationSeconds, JSON.stringify(telemetry), JSON.stringify(result), playerId, run.id]
+        );
+        return rows[0] ? { id: rows[0].id, record: await recordFor(client, 'practice') } : null;
+      });
+      if (!saved) {
         const prior = await pool.query('SELECT id, psychometrics FROM assessments WHERE run_id = $1', [run.id]);
         return res.status(200).json({
-          success: true, mode: 'postgres', id: prior.rows[0]?.id, result: prior.rows[0]?.psychometrics, alreadyFinished: true,
+          success: true, mode: 'postgres', id: prior.rows[0]?.id, result: prior.rows[0]?.psychometrics,
+          record: recordView(await recordOfRun(pool, run.id)), alreadyFinished: true,
         });
       }
 
-      const { id } = saved.rows[0];
+      const { id, record } = saved;
       console.log(`✅ Assessment saved. Assigned Postgres ID: ${id}`);
       const practice = await maybeReportPractice(req.authUser, { assessmentId: id, result });
-      return res.status(201).json({ success: true, mode: 'postgres', id, result, ...(practice ? { practice } : {}) });
+      return res.status(201).json({ success: true, mode: 'postgres', id, result, record: recordView(record), ...(practice ? { practice } : {}) });
     } catch (error) {
       console.error('❌ Error inserting record into PostgreSQL:', error.message);
       return res.status(500).json({ success: false, error: 'Failed to save assessment.' });

@@ -25,6 +25,7 @@ export async function purgeExpired(pool, days) {
       `DELETE FROM pending_reports WHERE event_run_id IN
         (SELECT id FROM event_runs WHERE COALESCE(finished_at, started_at) < $1)`, [cutoff]);
     const eventRuns = await client.query('DELETE FROM event_runs WHERE COALESCE(finished_at, started_at) < $1', [cutoff]);
+    await client.query('DELETE FROM result_records WHERE created_at < $1', [cutoff]);
     await client.query('DELETE FROM game_runs WHERE started_at < $1', [cutoff]);
     // Consent history outlives a player's last run only until it is itself expired.
     const consents = await client.query(

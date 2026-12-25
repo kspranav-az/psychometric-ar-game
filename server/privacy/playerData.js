@@ -37,11 +37,13 @@ export async function exportPlayer(pool, player, consentHistory) {
     [runs.practice.map((r) => r.id)]
   );
   const started = await pool.query('SELECT * FROM game_runs WHERE player_id = $1 ORDER BY started_at', [player.playerId]);
+  const records = await pool.query('SELECT record FROM result_records WHERE player_id = $1 ORDER BY created_at', [player.playerId]);
   return {
     exportedAt: new Date().toISOString(),
     game: 'Escape Theta',
     player: { name: player.username, guest: player.isGuest, account },
     consentHistory,
+    resultRecords: records.rows.map((r) => r.record),
     startedRuns: started.rows,
     practiceRuns: runs.practice,
     contestRuns: runs.contest,
@@ -72,6 +74,7 @@ export async function deletePlayer(pool, player) {
                 'durationSeconds', score_profile->'durationSeconds',
                 'completedPuzzles', score_profile->'completedPuzzles') END
         WHERE ${EVENT_RUNS_OF_PLAYER}`, [...p, anonymous]);
+    await client.query('DELETE FROM result_records WHERE player_id = $1', [player.playerId]);
     await client.query('DELETE FROM game_runs WHERE player_id = $1', [player.playerId]);
     await client.query('DELETE FROM player_consents WHERE player_id = $1', [player.playerId]);
     if (!player.isGuest) await client.query('DELETE FROM users WHERE username = $1', [player.username]);
