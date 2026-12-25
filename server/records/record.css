@@ -1,0 +1,89 @@
+/* The Result Record as a document. One file for the hosted page, the player's
+   own view (imported by src/components/RecordView.jsx) and both PDFs, so they
+   cannot drift apart. No colours for good or bad: the record does not judge. */
+.record { --ink: #16212c; --soft: #556372; --line: #dbe1e7; --accent: #0b5f6e;
+  width: 100%; max-width: 860px; margin: 0 auto; padding: 44px 52px; background: #fff; color: var(--ink); border-radius: 6px;
+  text-align: left; font-size: 15px; line-height: 1.55; overflow-wrap: anywhere; box-shadow: 0 1px 2px rgba(10, 20, 30, .12), 0 12px 32px rgba(10, 20, 30, .14); }
+.record, .record * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Noto Sans Gujarati", sans-serif; }
+.record * { margin: 0; padding: 0; }
+
+.record-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; padding-bottom: 18px; border-bottom: 2px solid var(--ink); }
+.record-logo svg, .record-logo img { display: block; height: 34px; width: auto; }
+.record-title { text-align: right; }
+.record-brand { color: var(--accent); font-size: 14px; font-weight: 600; }
+.record h1 { color: var(--ink); font-size: 27px; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; }
+
+.record dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 24px; }
+.record dt { color: var(--soft); font-size: 12.5px; line-height: 1.4; }
+.record dd { font-weight: 600; }
+.record dd::first-letter { text-transform: uppercase; }
+.record .record-main { padding: 20px 0; }
+.record .record-main dd { font-size: 17px; line-height: 1.35; }
+.record .record-meta { padding: 16px 0; border-top: 1px solid var(--line); }
+.record .record-meta dd { font-size: 14px; font-weight: 500; }
+.record .record-id { grid-column: span 2; }
+.record .record-id dd { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+.record .record-id dd::first-letter { text-transform: none; }
+
+.record section { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 8px 28px; padding: 22px 0; border-top: 1px solid var(--line); }
+.record section:last-child { padding-bottom: 0; }
+.record h2 { color: var(--accent); font-size: 15px; line-height: 1.45; font-weight: 700; }
+.record h3 { color: var(--ink); font-size: 14px; font-weight: 700; margin-bottom: 3px; }
+
+.record table { width: 100%; border-collapse: collapse; }
+.record th, .record td { padding: 9px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; font-weight: 400; }
+.record tr:first-child > * { padding-top: 0; }
+.record tr:last-child > * { border-bottom: 0; padding-bottom: 0; }
+.record td { text-align: right; font-size: 16px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.record .record-bar { width: 168px; padding-left: 24px; padding-right: 20px; }
+.record .record-bar svg { display: block; width: 100%; height: 6px; }
+.record-bar .track { fill: #e6ebef; }
+.record-bar .fill { fill: var(--accent); }
+.record .record-context th { color: var(--soft); }
+.record .record-context td { font-size: 15px; font-weight: 500; }
+
+.record ul { padding-left: 18px; }
+.record li + li { margin-top: 4px; }
+.record dl + ul { margin-top: 14px; padding-top: 14px; padding-left: 18px; border-top: 1px solid var(--line); }
+.record-read { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 28px; }
+.record-caution { grid-column: 1 / -1; }
+.record .record-caution { padding: 12px 16px; border: 1px solid #d9c48f; border-left-width: 4px; border-radius: 4px; background: #fdf9ee; font-weight: 500; }
+.record footer { padding-top: 18px; border-top: 2px solid var(--ink); color: var(--soft); font-size: 13px; }
+.record footer p + p { margin-top: 4px; }
+.record a { color: var(--accent); }
+
+@media screen and (max-width: 680px) {
+  .record { padding: 26px 20px; }
+  .record-logo svg, .record-logo img { height: 26px; }
+  .record h1 { font-size: 22px; }
+  .record dl { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; }
+  .record section { grid-template-columns: minmax(0, 1fr); padding: 18px 0; }
+  .record th { padding-right: 14px; }
+  .record .record-bar { width: 0; padding-left: 0; padding-right: 0; } /* stays a column: other rows span it */
+  .record .record-bar svg { display: none; }
+  .record-read { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media print {
+  @page { size: A4; margin: 11mm 15mm; }
+  .record { max-width: none; padding: 0; border-radius: 0; box-shadow: none; font-size: 9.2pt; line-height: 1.4; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .record-head { padding-bottom: 10pt; }
+  .record-logo svg, .record-logo img { height: 26pt; }
+  .record h1 { font-size: 18pt; }
+  .record-brand, .record h2, .record h3 { font-size: 9.5pt; }
+  .record dt { font-size: 8pt; }
+  .record dl { gap: 8pt 16pt; }
+  .record .record-main { padding: 9pt 0; }
+  .record .record-main dd { font-size: 11pt; }
+  .record .record-meta { padding: 9pt 0; }
+  .record .record-meta dd, .record .record-id dd { font-size: 8.5pt; }
+  .record section { grid-template-columns: 108pt minmax(0, 1fr); padding: 8.5pt 0; }
+  .record th, .record td { padding: 4pt 0; }
+  .record td, .record .record-context td { font-size: 10pt; }
+  .record li + li { margin-top: 2pt; }
+  .record dl + ul { margin-top: 7pt; padding-top: 7pt; columns: 2; column-gap: 20pt; }
+  .record .record-caution { padding: 7pt 10pt; }
+  .record footer { padding-top: 9pt; font-size: 8pt; }
+  .record h2, .record h3, .record-head { break-after: avoid; }
+  .record tr, .record li, .record dl, .record-caution, .record-read > div, .record footer { break-inside: avoid; }
+}

@@ -6,6 +6,7 @@
 // nothing loaded from elsewhere, not indexed. Consent is read on every request.
 // =============================================================================
 import { randomBytes } from 'crypto';
+import { readFileSync } from 'fs';
 import { Router } from 'express';
 import { textFor, fill, TEXT } from './text.js';
 import { GAME_TITLE } from './build.js';
@@ -13,23 +14,20 @@ import { linkToken, readLinkToken } from './links.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const dateIn = (iso, lang) => new Intl.DateTimeFormat(lang, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(iso));
-const row = (k, v) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`;
+const row = (k, v, cls) => `<div${cls ? ` class="${cls}"` : ''}><dt>${esc(k)}</dt><dd>${v}</dd></div>`;
 
-const CSS = `
-:root{color-scheme:light}*{box-sizing:border-box}
-body{margin:0;background:#eef1f4;color:#15202b;font:16px/1.55 system-ui,-apple-system,"Segoe UI","Noto Sans","Noto Sans Devanagari","Noto Sans Gujarati",sans-serif}
-main{max-width:800px;margin:24px auto;padding:clamp(20px,5vw,44px);background:#fff;border:1px solid #d5dce3;border-radius:10px;overflow-wrap:anywhere}
-.brand{margin:0;color:#0b6b7a;font-weight:600}h1{margin:2px 0 18px;font-size:1.8rem;line-height:1.2}
-h2{margin:28px 0 8px;font-size:1.08rem;border-bottom:1px solid #d5dce3;padding-bottom:6px}h3{margin:14px 0 2px;font-size:.95rem}p{margin:6px 0}
-dl{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px 24px}dt{color:#526170;font-size:.85rem}dd{margin:0}
-table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 4px;border-bottom:1px solid #e5eaef;font-weight:400}td{text-align:right;font-weight:600;white-space:nowrap}
-ul{margin:6px 0;padding-left:20px}.caution{border-left:4px solid #b7791f;background:#fdf8ec;padding:10px 14px;margin-top:14px}
-footer{margin-top:30px;padding-top:12px;border-top:1px solid #d5dce3;font-size:.9rem;color:#3c4a57}a{color:#0b6b7a}
-button{margin-top:12px;min-height:44px;padding:8px 18px;border:1px solid #0b6b7a;border-radius:8px;background:#fff;color:#0b6b7a;font:inherit;font-weight:600;cursor:pointer}
-@media print{@page{margin:16mm}body{background:#fff;font-size:11pt}main{margin:0;padding:0;border:0;max-width:none}button{display:none}h2,h3{break-after:avoid}tr,.caution,li{break-inside:avoid}.caution{background:none}}
+const file = (name) => readFileSync(new URL(name, import.meta.url), 'utf8');
+const LOGO = file('./logo.svg'); // inline: the page loads nothing
+const CSS = `${file('./record.css')}
+:root{color-scheme:light}body{margin:0;padding:28px 16px 48px;background:#e9edf1}
+.tools{max-width:860px;margin:0 auto 14px;display:flex;justify-content:flex-end}
+button{min-height:44px;padding:8px 18px;border:1px solid #0b5f6e;border-radius:6px;background:#0b5f6e;color:#fff;font:600 15px system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer}
+button:focus-visible{outline:3px solid #16212c;outline-offset:2px}
+.record.short{max-width:560px}.short>p,.short>dl{margin-top:20px}.short dl{grid-template-columns:1fr}
+@media print{body{padding:0;background:#fff}.tools{display:none}}
 `;
 
-function send(res, { status, lang, title, body, print = false }) {
+function send(res, { status, lang, title, body, print = '' }) {
   const nonce = randomBytes(16).toString('base64');
   res.status(status);
   res.set({
@@ -43,31 +41,41 @@ function send(res, { status, lang, title, body, print = false }) {
   res.send(`<!doctype html>
 <html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive"><title>${esc(title)} · ${GAME_TITLE}</title><style nonce="${nonce}">${CSS}</style></head>
-<body><main>${body}</main>${print ? `<script nonce="${nonce}">document.getElementById('print').addEventListener('click',()=>window.print())</script>` : ''}</body></html>`);
+<body>${print ? `<div class="tools"><button id="print" type="button">${esc(print)}</button></div>` : ''}<main class="record${print ? '' : ' short'}">${body}</main>${print ? `<script nonce="${nonce}">document.getElementById('print').addEventListener('click',()=>window.print())</script>` : ''}</body></html>`);
 }
 
+const head = (title) => `<header class="record-head"><div class="record-logo">${LOGO}</div><div class="record-title"><p class="record-brand">${GAME_TITLE}</p><h1>${esc(title)}</h1></div></header>`;
+
 const message = (res, status, lang, title, text) => send(res, {
-  status, lang, title, body: `<p class="brand">${GAME_TITLE}</p><h1>${esc(title)}</h1><p>${esc(text)}</p>`,
+  status, lang, title, body: `${head(title)}<p>${esc(text)}</p>`,
 });
 
+const hasBar = (f) => Boolean(f.outOf) && !f.context;
+const bar = (f) => `<td class="record-bar"><svg viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect class="track" width="100" height="6"/><rect class="fill" width="${(100 * f.value) / f.outOf}" height="6"/></svg></td>`;
+
 // Order of the sections is fixed by the standard and the same in every game.
+// src/components/RecordView.jsx builds the same document for the player.
 function recordBody(record, { verifyUrl, contact }) {
   const { session: s, conditions: c, howToRead: how } = record;
   const h = textFor(s.language).page;
   const yesNo = (v) => esc(v ? h.yes : h.no);
   const list = (items) => `<ul>${items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
-  return `<header><p class="brand">${GAME_TITLE}</p><h1>${esc(h.title)}</h1><dl>
-${row(h.player, esc(record.player.displayName))}${row(h.date, esc(dateIn(s.occurredAt, s.language)))}
-${row(h.duration, esc(fill(h.minutes, { m: Math.floor(s.durationSeconds / 60), s: s.durationSeconds % 60 })))}${row(h.mode, esc(h[s.mode]))}
-${row(h.attempt, s.attempt)}${row(h.language, esc(new Intl.DisplayNames([s.language], { type: 'language' }).of(s.language)))}
+  // The stored text repeats the task, which is already on the page.
+  const shows = how.shows.replace(record.task, '').trim() || how.shows;
+  const section = (title, body) => `<section><h2>${esc(title)}</h2><div>${body}</div></section>`;
+  const fact = (f) => `<tr${f.context ? ' class="record-context"' : ''}><th scope="row"${hasBar(f) ? '' : ' colspan="2"'}>${esc(f.label)}</th>${hasBar(f) ? bar(f) : ''}<td>${esc(f.outOf ? fill(h.outOf, { n: f.value, m: f.outOf }) : f.value)}</td></tr>`;
+  return `${head(h.title)}
+<dl class="record-main">${row(h.player, esc(record.player.displayName))}${row(h.date, esc(dateIn(s.occurredAt, s.language)))}
+${row(h.duration, esc(fill(h.minutes, { m: Math.floor(s.durationSeconds / 60), s: s.durationSeconds % 60 })))}${row(h.mode, esc(h[s.mode]))}</dl>
+<dl class="record-meta">${row(h.attempt, s.attempt)}${row(h.language, esc(new Intl.DisplayNames([s.language], { type: 'language' }).of(s.language)))}
 ${row(h.device, esc(h[s.device]))}${row(h.level, esc(h[`level${record.evidenceLevel}`]))}
-${row(h.rules, esc(record.rulesVersion))}${row(h.content, esc(s.contentVersion))}${row(h.recordId, esc(record.recordId))}</dl></header>
-<section><h2>${esc(h.task)}</h2><p>${esc(record.task)}</p></section>
-${record.facts.length ? `<section><h2>${esc(h.facts)}</h2><table><tbody>${record.facts.map((f) => `<tr><th scope="row">${esc(f.label)}</th><td>${esc(f.outOf ? fill(h.outOf, { n: f.value, m: f.outOf }) : f.value)}</td></tr>`).join('')}</tbody></table></section>` : ''}
-<section><h2>${esc(h.statements)}</h2>${record.statements.length ? list(record.statements.map((x) => x.text)) : `<p>${esc(h.noStatements)}</p>`}</section>
-<section><h2>${esc(h.conditions)}</h2><dl>${row(h.interrupted, yesNo(c.interrupted))}${row(h.skipped, c.skipped)}${row(h.timedOut, yesNo(c.timedOut))}${row(h.assistanceUsed, yesNo(c.assistanceUsed))}</dl>${c.notes.length ? list(c.notes) : ''}</section>
-<section><h2>${esc(h.howToRead)}</h2><h3>${esc(h.shows)}</h3><p>${esc(how.shows)}</p><h3>${esc(h.doesNotShow)}</h3><p>${esc(how.doesNotShow)}</p><p class="caution">${esc(how.caution)}</p></section>
-<footer><p>${esc(h.sharing)}</p><p>${esc(h.verify)}: <a href="${esc(verifyUrl)}">${esc(verifyUrl)}</a></p>${contact ? `<p>${esc(h.contact)}: ${esc(contact)}</p>` : ''}<button id="print" type="button">${esc(h.print)}</button></footer>`;
+${row(h.rules, esc(record.rulesVersion))}${row(h.content, esc(s.contentVersion))}${row(h.recordId, esc(record.recordId), 'record-id')}</dl>
+${section(h.task, `<p>${esc(record.task)}</p>`)}
+${record.facts.length ? section(h.facts, `<table><tbody>${record.facts.map(fact).join('')}</tbody></table>`) : ''}
+${section(h.statements, record.statements.length ? list(record.statements.map((x) => x.text)) : `<p>${esc(h.noStatements)}</p>`)}
+${section(h.conditions, `<dl>${row(h.interrupted, yesNo(c.interrupted))}${row(h.skipped, c.skipped)}${row(h.timedOut, yesNo(c.timedOut))}${row(h.assistanceUsed, yesNo(c.assistanceUsed))}</dl>${c.notes.length ? list(c.notes) : ''}`)}
+${section(h.howToRead, `<div class="record-read"><div><h3>${esc(h.shows)}</h3><p>${esc(shows)}</p></div><div><h3>${esc(h.doesNotShow)}</h3><p>${esc(how.doesNotShow)}</p></div><p class="record-caution">${esc(how.caution)}</p></div>`)}
+<footer><p>${esc(h.sharing)}</p><p>${esc(h.verify)}: <a href="${esc(verifyUrl)}">${esc(verifyUrl)}</a></p>${contact ? `<p>${esc(h.contact)}: ${esc(contact)}</p>` : ''}</footer>`;
 }
 
 export function createRecordPages({ getPool, consents, secret, retentionDays, contact, baseUrl, logger = console }) {
@@ -110,7 +118,7 @@ export function createRecordPages({ getPool, consents, secret, retentionDays, co
     if (!found?.shared) return message(res, 410, lang, h.withdrawnTitle, h.withdrawnText);
     const { record } = found;
     return send(res, {
-      status: 200, lang: record.session.language, title: textFor(record.session.language).page.title, print: true,
+      status: 200, lang: record.session.language, title: textFor(record.session.language).page.title, print: textFor(record.session.language).page.print,
       body: recordBody(record, { verifyUrl: links.verifyUrl(recordId), contact }),
     });
   }));
@@ -123,7 +131,7 @@ export function createRecordPages({ getPool, consents, secret, retentionDays, co
     const status = found?.shared ? 'valid' : found && found.ageBand === 'adult' ? 'withdrawn' : 'notFound';
     send(res, {
       status: status === 'notFound' ? 404 : 200, lang, title: h.verifyTitle,
-      body: `<h1>${esc(h.verifyTitle)}</h1><dl>${row(h.game, GAME_TITLE)}${status === 'notFound' ? '' : row(h.date, esc(dateIn(found.record.session.occurredAt, lang)))}${row(h.status, `<strong>${esc(h[status])}</strong>`)}</dl>`,
+      body: `${head(h.verifyTitle)}<dl>${row(h.game, GAME_TITLE)}${status === 'notFound' ? '' : row(h.date, esc(dateIn(found.record.session.occurredAt, lang)))}${row(h.status, `<strong>${esc(h[status])}</strong>`)}</dl>`,
     });
   }));
 

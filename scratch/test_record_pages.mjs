@@ -124,10 +124,10 @@ try {
     const { html, status } = await get(verify);
     assert.equal(status, 200);
     const date = new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date());
-    assert.equal(text(html.slice(html.indexOf('<body>'))).trim(), `Record check Game Escape Theta Date ${date} Status Valid`);
+    assert.equal(text(html.slice(html.indexOf('<body>'))).trim(), `Escape Theta Record check Game Escape Theta Date ${date} Status Valid`);
     const none = await get('/verify/rr_doesnotexist');
     assert.equal(none.status, 404);
-    assert.equal(text(none.html.slice(none.html.indexOf('<body>'))).trim(), 'Record check Game Escape Theta Status Not found');
+    assert.equal(text(none.html.slice(none.html.indexOf('<body>'))).trim(), 'Escape Theta Record check Game Escape Theta Status Not found');
   });
 
   await test('altered and invented addresses: not found', async () => {

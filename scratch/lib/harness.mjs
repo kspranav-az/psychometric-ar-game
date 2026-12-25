@@ -14,7 +14,11 @@ export const RUN = Date.now().toString(36);
 const ISSUER = 'https://www.zeckathon.test';
 const PROV_KEY = 'provkey-result-record';
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-export const psql = (sql) => execFileSync('docker', ['exec', 'psy-auth-test-pg', 'psql', '-U', 'psytest', '-d', 'psytest', '-tAc', sql], { encoding: 'utf8' }).trim();
+// Another pair of test containers, so groups of suites can run side by side.
+const PG = process.env.TEST_PG_CONTAINER || 'psy-auth-test-pg';
+const PG_PORT = process.env.TEST_PG_PORT || '5435';
+const REDIS_PORT = process.env.TEST_REDIS_PORT || '6390';
+export const psql = (sql) => execFileSync('docker', ['exec', PG, 'psql', '-U', 'psytest', '-d', 'psytest', '-tAc', sql], { encoding: 'utf8' }).trim();
 
 export function createRunner() {
   let passed = 0;
@@ -109,8 +113,8 @@ export async function startHarness({ port, stubPort, env = {} }) {
       cwd: new URL('../../server/', import.meta.url).pathname,
       env: {
         ...process.env, PORT: String(port),
-        POSTGRES_HOST: 'localhost', POSTGRES_PORT: '5435', POSTGRES_USER: 'psytest', POSTGRES_PASSWORD: 'psytest', POSTGRES_DB: 'psytest',
-        REDIS_URL: 'redis://localhost:6390', SESSION_SECRET: SECRET, PUBLIC_BASE_URL: base,
+        POSTGRES_HOST: 'localhost', POSTGRES_PORT: PG_PORT, POSTGRES_USER: 'psytest', POSTGRES_PASSWORD: 'psytest', POSTGRES_DB: 'psytest',
+        REDIS_URL: `redis://localhost:${REDIS_PORT}`, SESSION_SECRET: SECRET, PUBLIC_BASE_URL: base,
         AUTH_MODE: 'oauth', OAUTH_CLIENT_ID: 'client', OAUTH_CLIENT_SECRET: 'secret',
         OAUTH_AUTHORIZATION_URL: `${stub}/authorize`, OAUTH_TOKEN_URL: `${stub}/token`, OAUTH_JWKS_URL: `${stub}/jwks`,
         OAUTH_REDIRECT_URI: `${base}/auth/callback`, OAUTH_ISSUER: 'https://zetheta.test', OAUTH_AUDIENCE: 'client',

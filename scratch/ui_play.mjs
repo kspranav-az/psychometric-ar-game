@@ -9,7 +9,7 @@ import { finalSlot } from '../server/scoring/score.js';
 
 const [, , shots, only] = process.argv;
 const t = createRunner();
-const h = await startHarness({ port: 5634, stubPort: 5664 });
+const h = await startHarness(only === 'phone' ? { port: 5639, stubPort: 5669 } : { port: 5634, stubPort: 5664 });
 const browser = await chromium.launch();
 
 // The path puzzle's layout comes from Math.random, which the page has fixed at
@@ -149,8 +149,10 @@ async function play(label, contextOptions, { timeout }) {
   await page.waitForTimeout(1500);
   await page.locator('.record').waitFor();
   const shown = await page.locator('.record').innerText();
-  for (const part of ['13 of 15', '6 of 6', '9 of 10', 'Completed the matching task in 7 turns', 'not a validated assessment', s.mydata.linkOff]) assert.ok(shown.includes(part), `record shows: ${part}`);
-  assert.ok(!(await page.locator('body').innerText()).includes('%'), 'no percentages');
+  for (const part of ['13 of 15', '6 of 6', '9 of 10', 'Completed the matching task in 7 turns', 'not a validated assessment']) assert.ok(shown.includes(part), `record shows: ${part}`);
+  const screen = await page.locator('body').innerText();
+  for (const part of [s.mydata.linkOff, s.results.sync.cloud]) assert.ok(screen.includes(part), `screen shows: ${part}`);
+  assert.ok(!screen.includes('%'), 'no percentages');
   await shot('results');
   await noSideScroll('results');
 
