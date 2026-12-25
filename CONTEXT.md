@@ -1,8 +1,10 @@
 # Project Context
 
+> **State on 2026-12-25:** `main` and `production` both contain the Result Record version (`ace7f05`), but it is **not deployed**. The live site still runs the old version (last recorded deploy: `e180415`). Everything below about consent, My data, server-side scoring, records and record pages describes the code, not yet the live site. Next step: "Before deploying the Result Record version".
+
 ## What This Is
 
-A browser-based **escape-room puzzle game**, branded **Escape Theta — A Zetheta Rescue Mission**. Players board a drifting ship and restore five systems. The game records what they do and shows a summary of the session. Three of the five systems are scored. The game makes no claim about the person (`RESULT_RECORD_STANDARD.md`).
+A browser-based **escape-room puzzle game**, branded **Escape Theta — A Zetheta Rescue Mission**. Players board a drifting ship and restore five systems. The game records what they do and shows the player a Result Record of the session. Three of the five systems are scored. The game makes no claim about the person (`RESULT_RECORD_STANDARD.md`).
 
 > **Naming history:** the project was originally the "Psychometric Assessment Game" (files, DB, containers still carry `psychometric-ar-game` names — internal identifiers were deliberately left unchanged). In Sept 2026 the UI copy was rebranded to "Escape Theta"; see `REBRAND.md` for the full checklist and follow-ups.
 >
@@ -16,18 +18,18 @@ A browser-based **escape-room puzzle game**, branded **Escape Theta — A Zethet
 |------|-------|
 | Stack | React 18, Vite, HTML5 Canvas, Node.js, Express, PostgreSQL |
 | Auth | Signed HTTP-only session cookie (`auth.sid`), Redis-backed. Three strategies: **zetheta handoff** (`/auth/login?token=…`), **OAuth/OIDC** (Authorization Code + PKCE against `https://zetheta.online`, production mode since 2026-12-02, `AUTH_MODE=oauth`), username/password + guest (`AUTH_MODE=local`, dev only); plus **Zeckathon event mode** (JWT launch handoff, `GET /auth/zeckathon?token=…`, production-live since 2026-12-03). Identities: separate ZeTheta (`oidc_*`) and Zeckathon (`zeckathon_*`) slots per account, two-way email linking with guards (`server/auth/identities.js`, production since 2026-12-06) |
-| Persistence | PostgreSQL only. Practice runs in `assessments`, contest runs in `event_runs`/`pending_reports`, practice results to ZeTheta queued in `practice_reports` (sending **off** until D5), notice answers in `player_consents`. The old Firestore and browser copies were removed 2026-12-25 (Firestore was never configured in production) |
+| Persistence | PostgreSQL only. Practice runs in `assessments`, contest runs in `event_runs`/`pending_reports`, practice results to ZeTheta queued in `practice_reports` (sending **off** until D5), notice answers in `player_consents`. Started runs are in `game_runs`, records in `result_records`. The old Firestore and browser copies were removed from the code on 2026-12-25 (Firestore was never configured in production) |
 | i18n | i18next + http-backend; 4 locales: `en`, `hi`, `es`, `gu` (parity enforced by `scratch/check_locale_parity.py`; cache-bust `queryStringParams v` in `src/i18n.js`, bump when keys change) |
 | Tests | node suites, including `scratch/test_wording.mjs` (section 8 wording rules over all four languages), in `scratch/test_*.mjs` (consent and My data 14, auth 19, auth-integration 15, oauth 12, oauth-integration 19, jwt-handoff 9, event 15, score-profile 7, reporting 7, leaderboard 4, scoring 12, trusted-runs 10, result-record 13, record-pages 13, result-payloads 20, return-flow-linking 36); run all against freshly reset containers with `scratch/run_all_tests.sh` (several suites are not idempotent on a reused DB). Browser check of the notice and My data pages: `scratch/ui_notice.mjs` (after `npm run build`); record view, link and PDF: `scratch/ui_record.mjs`; full playthrough on desktop and by touch on a phone size: `scratch/ui_play.mjs` (about four minutes); shared test server in `scratch/lib/`; fixture harnesses `scratch/report-harness.html`, `scratch/event-harness.html` (via vite dev). No test command in `package.json` |
 | Live URL | https://escaperoom.zetheta.online (Cloudflare → shared GCP VM `games-hub`, asia-south1-c, project `promptwars-497703`) since 2026-12-08; OAuth + event mode + Zeckathon return flow/account linking live. The old address was `escaperoom.zetheta.me` on the VM `escaperoom` |
 | Deployment | Deploy from the **`production`** branch. `games-hub` runs this repo's `docker-compose.yml` plus the hub override (postgres + redis + backend + nginx sidecar, no host ports) behind the shared `edge-nginx`; see "Deployment" below. Local mirror via `docker-compose.local.yml` |
-| Branches | `production` = exactly what is deployed; `main` = finished, tested work (default branch). Flow: `feature/*` → `main` → `production` → deployed. History only: `chore/zetheta-online-hub`, `feat/return-flow-account-linking`, `staging` (on origin) and `phase1-scoring-rebuild` (local only, never pushed); all fully contained in `production` |
+| Branches | `production` = what is approved for deployment (right now ahead of the live site, see the top); `main` = finished, tested work (default branch). Flow: `feature/*` → `main` → `production` → deployed. History only: `feature/result-record-phase-0` to `-5`, `chore/zetheta-online-hub`, `feat/return-flow-account-linking`, `staging` (on origin) and `phase1-scoring-rebuild` (local only, never pushed); all fully contained in `production` |
 
 ---
 
 ## The Five Systems (UI order)
 
-Internal puzzle keys are unchanged from the original build; only display copy was rebranded. Display order is still `2 → 4 → 3 → 1 → 5` (defined by `PUZZLE_SEQUENCE` in `src/App.jsx:219`):
+Internal puzzle keys are unchanged from the original build; only display copy was rebranded. Display order is still `2 → 4 → 3 → 1 → 5` (defined by `PUZZLE_SEQUENCE` in `src/App.jsx`):
 
 | System (UI) | Internal puzzle | Gameplay | Scored |
 |-------------|-----------------|----------|--------|
@@ -97,7 +99,7 @@ npm install && docker compose -f docker-compose.local.yml up -d   # API on :5001
 npm install && npm run dev                                        # Vite dev server, proxies /api + /auth → :5001
 ```
 
-Frontend dev server proxies `/api` and `/auth` to `localhost:5001` (`vite.config.js`); set `VITE_AUTH_MODE=local` as a shell env to get the username/password form in dev (`.env*` files are git-ignored except `.env.example`).
+Frontend dev server proxies `/api`, `/auth`, `/r/` and `/verify/` to `localhost:5001` (`vite.config.js`); set `VITE_AUTH_MODE=local` as a shell env to get the username/password form in dev (`.env*` files are git-ignored except `.env.example`).
 
 ---
 
@@ -109,7 +111,7 @@ Frontend dev server proxies `/api` and `/auth` to `localhost:5001` (`vite.config
 feature/*  ->  main  ->  production  ->  deployed
 ```
 
-- `main` holds finished, tested work. `production` holds exactly what is deployed; every push or merge to it is a deploy request and needs the owner's go-ahead.
+- `main` holds finished, tested work. `production` holds what is approved for deployment and should match the live site; deploy soon after merging, because the next deploy ships whatever is on it. Every push or merge to it is a deploy request and needs the owner's go-ahead.
 - `production` only moves forward by merging `main` into it (fast-forward where possible). Never commit directly on it, and never force-push `production` or `main`.
 - Deploys are still started by hand; there is no CI/CD yet. Rollout status: `PRODUCTION_BRANCH_PLAN.md`.
 
@@ -131,6 +133,7 @@ Always pass `origin/production`: as of 2026-12-24 the script's default is still 
 **Old setup (until 2026-12-08, history only):** GCP VM `escaperoom` (asia-south1-c, project `promptwars-497703`), app dir `~/psychometric-ar-game` (rsync mirror, **no `.git`**). Edge: Cloudflare terminates TLS → origin VM `:80` (the compose sidecar). The VM's `.env` (survives rsync; `--exclude '.env*'`) holds `NGINX_PORT`, `POSTGRES_USER/PASSWORD/DB`, and since 2026-11-22 `SESSION_SECRET`.
 
 **Deploy log** (entries before 2026-12-08 are about the old VM; its backups are there, not on `games-hub`):
+- **2026-12-25** — repo only, **no deploy yet**: the Result Record work (phases 0 to 5) merged into `main`, and `production` fast-forwarded `e180415` → `ace7f05` with the owner's approval. Checked the same day: the live `/api/status` has no `notice` block, so the old version is still running.
 - **2026-12-24** — repo only, no redeploy: `production` created at `e180415` and `main` fast-forwarded to the same commit.
 - **2026-12-08** — moved to `games-hub` and `escaperoom.zetheta.online` (`e180415`): sidecar takes the client IP from the edge proxy, Express `trust proxy` = 1, default `PUBLIC_BASE_URL` on the new host. Details: `games-hub/DOMAIN_MIGRATION.md`.
 - **2026-12-06** — Return flow + account linking deployed (`main` @ merge of `feat/return-flow-account-linking`). Pre-deploy: B4 read-only audit clean (IMPLEMENTATION_PLAN_RETURN_FLOW.md §4); backups `~/db-backup-20261206-1042-pre-returnflow.sql` and `.env.bak-20261206-1042-returnflow` on the VM. No `.env` change (practice reporting stays off — D5 open). Boot log: `✅ Identity slots: moved 3 Zeckathon identities out of the oidc slot.` — Escape Theta Tester/zk:385, Test Admin/zk:386, test/zk:6 now in `zeckathon_*`; `Harsh_Company` keeps its ZeTheta identity in `oidc_*`. Live verified: bundle hash matches local build, `/api/status` has `zeckathon_return_origin`, `/auth/login` → zetheta.online with PKCE, launch error → `/login?error=missing_token&src=zeckathon`, `/api/events/run-status` + `/leave` 401 unauthenticated, locales v=4 served with the new keys, `practice_reports` table created (empty).
@@ -156,6 +159,8 @@ Git remote is SSH: `git@github.com:kspranav-az/psychometric-ar-game.git`.
 
 **Verification for the return-flow features:** `/api/status` includes `zeckathon_return_origin`; `/auth/zeckathon` with no token → 302 `/login?error=missing_token&src=zeckathon`; `/api/events/run-status` and `POST /api/events/leave` → 401 when signed out. A `return_url` is honoured only from inside a verified launch token (query-string values are ignored by design).
 
+**Verification for the Result Record features:** `/api/status` includes a `notice` block with the privacy policy address and contact filled in; `/verify/rr_x` → 404 with the record check page (a 200 with the game's start page means the request does not reach the backend: old sidecar config or the hub's edge nginx); `POST /api/runs/start` signed out → 401; then one guest run in the browser: notice, five puzzles, record, My data, delete.
+
 ---
 
 ## Environment Variables
@@ -167,7 +172,7 @@ Backend (`server/index.js`):
 - `DATABASE_URL` (preferred), or `POSTGRES_HOST` / `POSTGRES_PORT` / `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB`
 - `PORT` (default 5000)
 - **Auth (required in production; backend fails fast if missing):**
-  - `SESSION_SECRET` — min 32 chars; signs session cookies. **Must be present in the VM `.env` before deploy.**
+  - `SESSION_SECRET` — min 32 chars; signs session cookies and record links, and derives the display handles, so changing it breaks links already given out. **Must be present in the VM `.env` before deploy.**
   - `REDIS_URL` — session store (compose wires `redis://redis:6379`; in-memory dev fallback only when not production)
   - `ZETHETA_API_URL` — token validation endpoint (default `https://www.zetheta.com/wp-json/promptwar/v1/user`)
   - `AUTH_MODE` — `zetheta` (default; platform login only, register/login endpoints 404) | `local` (adds username/password + guest) | `oauth` (OIDC Authorization Code + PKCE against any standards IdP; §3.6 of AUTH_INTEGRATION_REQUIREMENTS.md, implemented 2026-11-29 — pending-state in Redis `auth:oauth:<state>` per the doc, diverging from the promptwars reference's cookie storage)
@@ -178,15 +183,15 @@ Backend (`server/index.js`):
 - **Result Record (`RESULT_RECORD_STANDARD.md`):**
   - `DATA_RETENTION_DAYS` (default 365; an unusable value falls back to 365): runs, reports and notice answers older than this are deleted at boot and once a day
   - `PRIVACY_POLICY_URL` (https only), `PRIVACY_CONTACT`: shown on the notice screen; while unset it shows a "not set yet" placeholder and the server warns at boot
+  - `RESULT_RECORD_REPORTING` — `true` adds the full record (`data.report`) to results sent to either platform, for adults who agreed to employer sharing; **leave off** until both platforms confirm how they treat it
 - **Event mode (Zeckathon; all optional — missing vars boot-WARN and event endpoints 503, deliberate staged-rollout policy, `EVENT_MODE_REQUIREMENTS.md` §4.5; implemented 2026-12-03, see `EVENT_VERIFICATION.md`):**
   - `JWT_HANDOFF_JWKS_URL`, `JWT_HANDOFF_ISSUER`, `JWT_HANDOFF_AUDIENCE` — RS256 launch-token verification (third auth strategy, `server/auth/jwtHandoff.js`)
   - `EVENT_PROVISIONING_API_KEYS` — comma-separated **sha256 hashes** of provisioning keys
   - `ZECKATHON_RESULTS_URL` (default `https://www.zeckathon.com/api/games/round-results`), `ZECKATHON_API_KEY` — completion-time score report (server-side only, never logged)
-  - `PUBLIC_BASE_URL` (default `https://escaperoom.zetheta.online`) — used to build the `launchUrl` returned by provisioning
+  - `PUBLIC_BASE_URL` (default `https://escaperoom.zetheta.online`) — used to build the `launchUrl` returned by provisioning, and record links (`/r/`, `/verify/`)
   - `ZECKATHON_RETURN_ORIGIN` (default `https://www.zeckathon.com`) — the only origin a launch token's `return_url` may use; also the "Back to Zeckathon" fallback
   - `REPORT_DRAIN_INTERVAL_MS` (default 30000) — drain tick for both outboxes (tests use 1000)
 - **Practice reporting to ZeTheta (oauth mode only; not set on the VM):**
-  - `RESULT_RECORD_REPORTING` — `true` adds the full record (`data.report`) to results, for adults who agreed to employer sharing; **leave off** until both platforms confirm how they treat it
   - `ZETHETA_PRACTICE_REPORTING` — `true` to send normal runs to ZeTheta; **leave unset** until the practice score mapping (decision D5, `IMPLEMENTATION_DECISIONS.md` §8) is ratified
   - `ZETHETA_RESULTS_URL` (default `https://zetheta.online/api/v1/games/results`), `ZETHETA_GAMES_URL` (default `https://zetheta.online/candidate/games`, the "Back to ZeTheta" target)
 
@@ -195,7 +200,7 @@ Backend (`server/index.js`):
 ## Testing & Debugging
 
 - All server suites: `bash scratch/run_all_tests.sh` (needs the two test containers; slow or busy machines can make the 2 s database connection limit fail, so rerun when idle)
-- Browser checks: `npm run build && node scratch/ui_notice.mjs [screenshot folder]`
+- Browser checks, after `npm run build`: `node scratch/ui_notice.mjs`, `ui_record.mjs`, `ui_play.mjs` (each takes an optional screenshot folder)
 - The old `?autosolve`, `?bypass` and `?puzzle=N` shortcuts no longer exist, so `scratch/verify_puzzles.js`, which used them, does not work.
 
 ---
@@ -206,13 +211,19 @@ Backend (`server/index.js`):
 - **Notice:** shown before the first run and again when `NOTICE_VERSION` in `server/privacy/consent.js` changes. The server refuses to save a run without a current answer (403 `consent_required`).
 - **Age:** one yes/no question. "No" or no answer means sharing with employers is stored as false and cannot be turned on. A platform "minor" signal (`age_band: "minor"` or `is_minor: true` in the verified claims) always wins; neither platform sends one today.
 - **My data:** see, download, change sharing, delete. Deleting an account's data removes the account too; contest rows keep only score and time, without a name.
+- **Record links** work only for an adult with sharing on, and stop when sharing is turned off, the data is deleted or retention has passed. Results still waiting to be sent then lose their details too.
 - **Old runs** saved without a `player_id`: contest runs and practice runs that were reported to ZeTheta are matched to the account. Other old practice runs carry only a typed name that anyone could have used, so they are shown to nobody and leave through retention.
 - **Contest standings** show a derived handle (for example `Orion-04217`), never a name. Changing `SESSION_SECRET` changes the handles.
 
 ---
 
-## Open Items (as of 2026-12-24)
+## Open Items (as of 2026-12-25)
 
+- **Deploy the Result Record version** (section below). Needs the privacy policy address and a contact from the owner.
+- **Owner decisions:** confirm the contest score (mean of the three tasks); keep saving guest runs or not; show the score on the contest end screen or not (D4, shows none today).
+- **To settle with ZeTheta and Zeckathon:** how they treat `data.report`; that facet names changed and facets are now often absent; whether the game id `psychometric-ar-game` can change, since it contains a word the standard forbids. The contest activity label also still reads "Escape Thea".
+- **Translations:** the Hindi, Spanish and Gujarati texts of the notice, My data and the record still need a check by a native speaker.
+- **Not tried yet:** a physical phone (touch was tested at phone size in a browser) and a live contest run on this version.
 - **Old address is down** (checked 2026-12-24): `https://escaperoom.zetheta.me` times out instead of redirecting to `.zetheta.online`, so old links and any Zeckathon launch URL still on it fail. `ZECKATHON_INTEGRATION.md`, `EVENT_VERIFICATION.md` and `AUTH_VERIFICATION.md` still show the old address.
 - **D5 — practice score mapping** (`IMPLEMENTATION_DECISIONS.md` §8): the score now exists (mean of the three tasks, same as a contest run) but until the owner confirms it for practice, `ZETHETA_PRACTICE_REPORTING` stays unset and normal runs are not sent to ZeTheta (the "Back to ZeTheta" button on the report is live regardless).
 - **First real Zeckathon round on the new code**: end screen → "Back to Zeckathon", leave-mid-run and launch-error return are covered by `scratch/test_return_flow_linking.mjs` but not yet exercised by a live Zeckathon launch.
@@ -220,7 +231,9 @@ Backend (`server/index.js`):
 
 ---
 
-## Before the Result Record version goes to production
+## Before deploying the Result Record version
+
+It is on `production` but not live (2026-12-25). Do these first, then deploy as above and run the Result Record verification.
 
 - New settings for the VM `.env`: `PRIVACY_POLICY_URL`, `PRIVACY_CONTACT`; optional `DATA_RETENTION_DAYS` (365), `PUBLIC_BASE_URL` (record links; defaults to `https://escaperoom.zetheta.online`). Leave `RESULT_RECORD_REPORTING` unset.
 - Deploy while no contest round is live: open pages of the old version cannot submit, and older runs in a round have score 0 while new ones have a real score.
@@ -239,7 +252,7 @@ Backend (`server/index.js`):
 - No test command is wired into `package.json`.
 - Internal identifiers (DB name `psychometric`, container names, repo name) still use the old branding — changing `POSTGRES_DB` would orphan the existing volume data.
 - Locale tags (`LOGIC`/`MEMORY`/…) are Latin in en/hi/gu but Spanish in es; some untouched keys in hi/es/gu still use old module/phase vocabulary (see `REBRAND.md` follow-ups).
-- Components `GameScene2D.jsx` and `PuzzleHUD.jsx` are very large and mix rendering, physics, and game logic; P3/P5 handlers are duplicated across both.
+- Components `GameScene2D.jsx` and `PuzzleHUD.jsx` are very large and mix rendering, physics, and game logic; P3 handlers are split across both.
 - The pattern answer key is in both `src/data/patterns.js` (the game shows the right answer after each item) and `server/scoring/plan.js`; `scratch/test_scoring.mjs` fails if they differ. Change `CONTENT_VERSION` in `plan.js` when the items change.
 - Because the right answers are in the browser, a log that is made up but keeps to every rule and time limit cannot be told apart from real play.
 - Password hashing uses SHA-256, not bcrypt/Argon2.
