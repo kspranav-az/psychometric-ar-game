@@ -550,7 +550,8 @@ try {
     const sent = ztFor(`zt-p4-${RUN}`);
     assert.equal(sent.length, 1);
     assert.equal(sent[0].headers.authorization, 'Bearer zt-client-secret');
-    assert.deepEqual(Object.keys(sent[0].body).sort(), ['completed', 'durationSeconds', 'launchId', 'maxScore', 'occurredAt', 'score', 'sub']);
+    assert.deepEqual(Object.keys(sent[0].body).sort(), ['activity', 'completed', 'data', 'durationSeconds', 'launchId', 'maxScore', 'occurredAt', 'score', 'sub']);
+    assert.deepEqual(sent[0].body.data, { game: 'psychometric-ar-game' });
     assert.match(sent[0].body.launchId, /^practice-/);
     assert.equal(sent[0].body.completed, true);
     assert.equal(sent[0].body.durationSeconds, 321);
